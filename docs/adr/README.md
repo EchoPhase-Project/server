@@ -19,3 +19,4 @@ English.
 | [0001](0001-idempotency-keys.md) | Idempotency keys for incoming webhooks and for creating requests | Proposed |
 | [0002](0002-responses-without-a-mapping-library.md) | Responses without a mapping library | Accepted |
 | [0003](0003-close-sockets-when-a-session-ends.md) | Close a session's sockets when it ends, with close code 4000 | Accepted |
+| [0004](0004-gateway-event-log.md) | A per-user event log in Scylla, replayed when a client reconnects | Accepted |
