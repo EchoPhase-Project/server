@@ -82,7 +82,7 @@ namespace EchoPhase.Server.Tests
             await Create(_carol, "carol's");
             await Notes().ShareAsync(_bob.Id, bobs.Id, "alice", canEdit: false, Ct);
 
-            var list = await Notes().ListAsync(_alice.Id, null, 100, Ct);
+            var list = (await Notes().ListAsync(_alice.Id, null, 100, null, Ct)).Ok().Items;
 
             // Pinned first, then the latest change first.
             Assert.Equal(["old", "bob's", "recent"], list.Select(v => v.Note.Title));
@@ -98,9 +98,53 @@ namespace EchoPhase.Server.Tests
             await Create(_alice, "Shopping", "Milk and bread");
             await Create(_alice, "Ideas", "a bot that says hi");
 
-            var found = await Notes().ListAsync(_alice.Id, "MILK", 100, Ct);
+            var found = (await Notes().ListAsync(_alice.Id, "MILK", 100, null, Ct)).Ok().Items;
 
             Assert.Equal(["Shopping"], found.Select(v => v.Note.Title));
+        }
+
+        [Fact]
+        public async Task List_InPages_HasEveryNoteOnce_InOrder_AndNoCursorAfterTheLast()
+        {
+            var expected = new List<string>();
+            for (int i = 0; i < 5; i++)
+            {
+                await Create(_alice, $"n{i}", pinned: i == 1);
+                _time.Advance(TimeSpan.FromMinutes(1));
+            }
+            // Two with the same time: the id decides, and neither is lost.
+            await Create(_alice, "same-a");
+            await Create(_alice, "same-b");
+            var all = (await Notes().ListAsync(_alice.Id, null, 100, null, Ct)).Ok().Items.Select(v => v.Note.Title).ToList();
+
+            var seen = new List<string>();
+            string? after = null;
+            int pages = 0;
+            do
+            {
+                var page = (await Notes().ListAsync(_alice.Id, null, 2, after, Ct)).Ok();
+                seen.AddRange(page.Items.Select(v => v.Note.Title));
+                after = page.Next;
+                pages++;
+            }
+            while (after is not null && pages < 10);
+
+            Assert.Equal(7, all.Count);
+            Assert.Equal("n1", all[0]);
+            Assert.Equal(all, seen);
+            Assert.Equal(4, pages);
+        }
+
+        [Fact]
+        public async Task ACursorThisListDidNotGive_IsRefused()
+        {
+            var result = await Notes().ListAsync(_alice.Id, null, 10, "not a cursor", Ct);
+
+            Assert.Equal(NoteErrors.Invalid, result.Error.Code);
+            Assert.Equal("cursor", result.Error.Field);
+            Assert.Null(NoteCursor.Decode(""));
+            var cursor = new NoteCursor(true, new DateTime(2026, 12, 5, 0, 0, 0, DateTimeKind.Utc), Guid.NewGuid());
+            Assert.Equal(cursor, NoteCursor.Decode(NoteCursor.Encode(cursor)));
         }
 
         [Fact]

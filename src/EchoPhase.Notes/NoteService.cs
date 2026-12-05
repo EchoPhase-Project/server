@@ -62,12 +62,19 @@ namespace EchoPhase.Notes
         }
 
         /// <summary>
-        /// The user's notes and those shared with them: their pinned ones
-        /// first, then the most recently changed. <paramref name="query"/>
-        /// matches the title or text, ignoring case.
+        /// A page of the user's notes and those shared with them: their own
+        /// pinned ones first, then by last change, newest first (the id breaks
+        /// ties). <paramref name="cursor"/> is the next cursor of the page
+        /// before (null: the first page; one this list did not give: refused);
+        /// the page's <see cref="NotePage.Next"/> is null on the last page.
         /// </summary>
-        public async Task<IReadOnlyList<NoteView>> ListAsync(Guid userId, string? query, int limit, CancellationToken ct = default)
+        public async Task<IServiceResult<NotePage>> ListAsync(Guid userId, string? query, int limit, string? cursor,
+            CancellationToken ct = default)
         {
+            NoteCursor? after = null;
+            if (cursor is not null && (after = NoteCursor.Decode(cursor)) is null)
+                return Fail<NotePage>(NoteErrors.Invalid, "The cursor is not one this list gave.", "cursor");
+            var size = Math.Clamp(limit, 1, MaxPage);
             var notes = _db.Notes.AsNoTracking()
                 .Where(n => n.OwnerId == userId || n.Shares.Any(s => s.UserId == userId));
 
@@ -77,19 +84,34 @@ namespace EchoPhase.Notes
                 notes = notes.Where(n => n.Title.ToLower().Contains(q) || n.Body.ToLower().Contains(q));
             }
 
+            if (after is { } c)
+                notes = notes.Where(n =>
+                    (c.Pinned && !(n.OwnerId == userId && n.Pinned))
+                    || ((n.OwnerId == userId && n.Pinned) == c.Pinned
+                        && (n.UpdatedAt < c.UpdatedAt || (n.UpdatedAt == c.UpdatedAt && n.Id.CompareTo(c.Id) < 0))));
+
             var rows = await notes
                 .OrderByDescending(n => n.OwnerId == userId && n.Pinned)
                 .ThenByDescending(n => n.UpdatedAt)
-                .Take(Math.Clamp(limit, 1, 500))
+                .ThenByDescending(n => n.Id)
+                .Take(size + 1)
                 .Select(n => new { Note = n, n.Owner, Share = n.Shares.FirstOrDefault(s => s.UserId == userId) })
                 .ToListAsync(ct);
 
-            return rows.Select(r =>
+            var views = rows.Take(size).Select(r =>
             {
                 r.Note.Owner = r.Owner;
                 return new NoteView(r.Note, AccessOf(r.Note, userId, r.Share));
             }).ToList();
+            var last = views.LastOrDefault()?.Note;
+            var next = rows.Count > size && last is not null
+                ? NoteCursor.Encode(new NoteCursor(last.OwnerId == userId && last.Pinned, last.UpdatedAt, last.Id))
+                : null;
+            return ServiceResult<NotePage>.Success(new NotePage(views, next));
         }
+
+        /// <summary>The largest page of notes.</summary>
+        public const int MaxPage = 100;
 
         /// <summary>
         /// Changes the note. Its owner changes everything; someone it is

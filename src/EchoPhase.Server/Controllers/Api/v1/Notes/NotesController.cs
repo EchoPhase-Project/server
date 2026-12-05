@@ -79,15 +79,22 @@ namespace EchoPhase.Server.Controllers.Api.v1.Notes
             _notes = notes;
         }
 
-        /// <summary>The caller's notes and those shared with them: their pinned ones first, then by last change. `q` searches title and text.</summary>
+        /// <summary>
+        /// A page of the caller's notes and those shared with them: their pinned
+        /// ones first, then by last change. `q` searches title and text; `cursor`
+        /// is the `nextCursor` of the page before.
+        /// </summary>
         [HttpGet]
         [RequirePermission(Resources.Notes, Permissions.Read)]
-        [ProducesResponseType<NoteResponse[]>(StatusCodes.Status200OK)]
-        public async Task<IActionResult> List([MaxLength(200)] string? q, [Range(1, 500)] int limit = 100,
-            CancellationToken ct = default)
+        [ProducesResponseType<CursorPageResponse<NoteResponse>>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> List([MaxLength(200)] string? q, [MaxLength(200)] string? cursor,
+            [Range(1, NoteService.MaxPage)] int limit = 50, CancellationToken ct = default)
         {
-            var notes = await _notes.ListAsync(User.GetUserId(), q, limit, ct);
-            return Ok(notes.Select(NoteResponse.From));
+            var result = await _notes.ListAsync(User.GetUserId(), q, limit, cursor, ct);
+            return result.Successful
+                ? Ok(new CursorPageResponse<NoteResponse>([.. result.Value.Items.Select(NoteResponse.From)], result.Value.Next))
+                : Failure(result.Error);
         }
 
         [HttpPost]
