@@ -44,6 +44,35 @@ namespace EchoPhase.Configuration.WebSocket
         /// </summary>
         public string[] AllowedOrigins { get; set; } = [];
 
+        /// <summary>
+        /// How long each user's events stay in the event log, for a client
+        /// that reconnects to get what it missed. Older: the client resyncs.
+        /// Default: 24 hours.
+        /// </summary>
+        public TimeSpan EventLogTtl { get; set; } = TimeSpan.FromHours(24);
+
+        /// <summary>
+        /// Most events replayed on a reconnect; more since the client's last
+        /// event and it resyncs instead (a refresh is cheaper). Default: 500.
+        /// </summary>
+        public int ReplayMaxEvents { get; set; } = 500;
+
+        /// <summary>Events per replay message. Default: 100.</summary>
+        public int ReplayBatchSize { get; set; } = 100;
+
+        /// <summary>
+        /// How far before the client's last event the replay starts: rows need
+        /// not become visible in id order, and replica clocks differ. The
+        /// client drops what it has seen. Default: 5 seconds.
+        /// </summary>
+        public TimeSpan ReplayOverlap { get; set; } = TimeSpan.FromSeconds(5);
+
+        /// <summary>
+        /// Event types not logged: frequent previews that a later event
+        /// corrects. Default: block_run.progress.
+        /// </summary>
+        public string[] UnloggedEvents { get; set; } = ["block_run.progress"];
+
         public IValidationResult Validate()
         {
             if (HeartbeatInterval.TotalSeconds < MinHeartbeatSeconds)
@@ -71,6 +100,22 @@ namespace EchoPhase.Configuration.WebSocket
                 return ValidationResult.Failure(error =>
                     error.Set(nameof(RevalidationInterval),
                         $"RevalidationInterval must be between {MinRevalidationSeconds} and {MaxRevalidationSeconds} seconds."));
+
+            if (EventLogTtl < TimeSpan.FromMinutes(1) || EventLogTtl > TimeSpan.FromDays(7))
+                return ValidationResult.Failure(error =>
+                    error.Set(nameof(EventLogTtl), "EventLogTtl must be between 1 minute and 7 days."));
+
+            if (ReplayMaxEvents is < 1 or > 10_000)
+                return ValidationResult.Failure(error =>
+                    error.Set(nameof(ReplayMaxEvents), "ReplayMaxEvents must be between 1 and 10000."));
+
+            if (ReplayBatchSize is < 1 or > 1000)
+                return ValidationResult.Failure(error =>
+                    error.Set(nameof(ReplayBatchSize), "ReplayBatchSize must be between 1 and 1000."));
+
+            if (ReplayOverlap < TimeSpan.Zero || ReplayOverlap > TimeSpan.FromMinutes(1))
+                return ValidationResult.Failure(error =>
+                    error.Set(nameof(ReplayOverlap), "ReplayOverlap must be between 0 and 1 minute."));
 
             if (MaxMessageBytes is < 1024 or > 16 * 1024 * 1024)
                 return ValidationResult.Failure(error =>

@@ -5,9 +5,13 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using EchoPhase.Configuration.WebSocket;
 using EchoPhase.Identity;
 using EchoPhase.WebSockets.Cluster;
+using EchoPhase.WebSockets.EventLog;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace EchoPhase.WebSockets
 {
@@ -15,7 +19,9 @@ namespace EchoPhase.WebSockets
     /// Sends to gateway connections. A message is serialized once and the
     /// same bytes go to every recipient (through <see cref="GatewayDispatcher"/>,
     /// on every replica); a connection without the required intents is
-    /// skipped; a failed send is logged and does not stop the rest.
+    /// skipped; a failed send is logged and does not stop the rest. An event
+    /// to users gets an id and goes into the event log first, so a client that
+    /// reconnects gets it (<see cref="GatewayReplay"/>).
     /// </summary>
     public class WebSocketService
     {
@@ -27,15 +33,24 @@ namespace EchoPhase.WebSockets
 
         private readonly IRoleService _roleService;
         private readonly GatewayDispatcher _dispatcher;
+        private readonly IGatewayEventLog _log;
+        private readonly TimeProvider _time;
+        private readonly WebSocketOptions _options;
         private readonly ILogger<WebSocketService> _logger;
 
         public WebSocketService(
             IRoleService roleService,
             GatewayDispatcher dispatcher,
+            IGatewayEventLog log,
+            TimeProvider time,
+            IOptions<WebSocketOptions> options,
             ILogger<WebSocketService> logger)
         {
             _roleService = roleService;
             _dispatcher = dispatcher;
+            _log = log;
+            _time = time;
+            _options = options.Value;
             _logger = logger;
         }
 
@@ -50,7 +65,7 @@ namespace EchoPhase.WebSockets
         /// <param name="shardKey">Picks the member in each pool (the same key, the same member while it stays); null: any.</param>
         public Task SendMessageToUsersAsync<T>(
             ISet<Guid> userIds, T message, ISet<string> requiredIntents, CancellationToken ct = default, string? shardKey = null)
-            => _dispatcher.SendAsync([.. userIds], Serialize(message), [.. requiredIntents], shardKey, ct);
+            => SendToUsersAsync(userIds, message, requiredIntents, logged: true, ct, shardKey);
 
         /// <summary>The same, to every user.</summary>
         public Task BroadcastMessageAsync<T>(
@@ -59,11 +74,57 @@ namespace EchoPhase.WebSockets
 
         public async Task SendMessageToRoleAsync<T>(
             string role, T message, ISet<string> requiredIntents, CancellationToken ct = default, string? shardKey = null)
-            => await SendMessageToUsersAsync(await UsersInAsync(new HashSet<string> { role }), message, requiredIntents, ct, shardKey);
+            => await SendToUsersAsync(await UsersInAsync(new HashSet<string> { role }), message, requiredIntents, logged: false, ct, shardKey);
 
         public async Task SendMessageToRolesAsync<T>(
             ISet<string> roles, T message, ISet<string> requiredIntents, CancellationToken ct = default, string? shardKey = null)
-            => await SendMessageToUsersAsync(await UsersInAsync(roles), message, requiredIntents, ct, shardKey);
+            => await SendToUsersAsync(await UsersInAsync(roles), message, requiredIntents, logged: false, ct, shardKey);
+
+        // Role messages are not logged: a row for every member of a role is
+        // the wrong shape (a shared feed read on replay would be the one).
+        private async Task SendToUsersAsync<T>(ISet<Guid> userIds, T message, ISet<string> requiredIntents, bool logged,
+            CancellationToken ct, string? shardKey)
+        {
+            if (userIds.Count == 0)
+                return;
+            var users = userIds.ToArray();
+            var intents = requiredIntents.ToArray();
+            var bytes = logged && Stamp(message) is { } entry
+                ? await LogAsync(users, entry, ct)
+                : Serialize(message);
+            await _dispatcher.SendAsync(users, bytes, intents, shardKey, ct);
+
+            async Task<byte[]> LogAsync(Guid[] recipients, (Guid Id, string Type, JsonObject Json) e, CancellationToken token)
+            {
+                var json = e.Json.ToJsonString(JsonOptions);
+                try
+                {
+                    await _log.AppendAsync(recipients, new GatewayLoggedEvent(e.Id, e.Type, json, intents),
+                        _options.EventLogTtl, token);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // The live path does not depend on the log: a client that
+                    // missed this one resyncs.
+                    _logger.LogWarning(ex, "Could not log event {Type} {Id}", e.Type, e.Id);
+                }
+                return Encoding.UTF8.GetBytes(json);
+            }
+        }
+
+        // An event (a JSON object with a type) that is logged, with its new id;
+        // null for a frequent preview or anything that is not an event.
+        private (Guid Id, string Type, JsonObject Json)? Stamp<T>(T message)
+        {
+            if (message is string || JsonSerializer.SerializeToNode(message, JsonOptions) is not JsonObject json)
+                return null;
+            if (json["type"] is not JsonValue value || !value.TryGetValue<string>(out var type)
+                || _options.UnloggedEvents.Contains(type, StringComparer.Ordinal))
+                return null;
+            var id = EventIds.New(_time.GetUtcNow());
+            json["id"] = id.ToString();
+            return (id, type, json);
+        }
 
         public static byte[] Serialize<T>(T message)
             => message is string text ? Encoding.UTF8.GetBytes(text) : JsonSerializer.SerializeToUtf8Bytes(message, JsonOptions);

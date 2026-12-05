@@ -91,7 +91,7 @@ namespace EchoPhase.WebSockets.Cluster
                 if (connection.ShardPool is null)
                 {
                     if (!delivery.OnlyPicks && Wants(connection, delivery.Intents))
-                        sends.Add(TrySendAsync(connection, delivery.Payload));
+                        sends.Add(TrySendAsync(connection, delivery.Payload, live: true));
                 }
                 else if (picks.Remove($"{mine}{connection.Id:N}", out var pick))
                 {
@@ -157,13 +157,18 @@ namespace EchoPhase.WebSockets.Cluster
         private bool Wants(WebSocketConnection connection, string[] required)
             => connection.IsOpen && _intents.Has(connection.Intents, required);
 
-        private async Task<bool> TrySendAsync(WebSocketConnection connection, byte[] payload)
+        // Live to a shared connection: held while it gets a replay. A shard
+        // pool gets no replay (a bot resumes from the API), so it is never held.
+        private async Task<bool> TrySendAsync(WebSocketConnection connection, byte[] payload, bool live = false)
         {
             if (!connection.IsOpen)
                 return false;
             try
             {
-                await connection.SendAsync(payload, CancellationToken.None);
+                if (live)
+                    await connection.SendEventAsync(payload, CancellationToken.None);
+                else
+                    await connection.SendAsync(payload, CancellationToken.None);
                 return connection.IsOpen;
             }
             catch (Exception ex) when (ex is WebSocketException or ObjectDisposedException or OperationCanceledException)

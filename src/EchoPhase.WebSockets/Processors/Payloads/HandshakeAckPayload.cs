@@ -22,6 +22,26 @@ namespace EchoPhase.WebSockets.Processors.Payloads
             get; set;
         }
 
+        /// <summary>
+        /// The events since the client's last one cannot be replayed (too old,
+        /// too many, or the log failed): the client refreshes what it holds,
+        /// then goes on from <see cref="Cursor"/>.
+        /// </summary>
+        public bool Resync
+        {
+            get; set;
+        }
+
+        /// <summary>
+        /// Where the client stands now, as an event id: its last event id until
+        /// it handles one, when it has none (a first connect, a resync). Null:
+        /// the server keeps no event log.
+        /// </summary>
+        public Guid? Cursor
+        {
+            get; set;
+        }
+
         public HandshakeAckPayload()
         {
         }

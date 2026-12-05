@@ -19,6 +19,9 @@ namespace EchoPhase.WebSockets
     public sealed class WebSocketConnection : IDisposable
     {
         private readonly SemaphoreSlim _sendLock = new(1, 1);
+        private readonly Lock _holdLock = new();
+        // Live events held while a replay is sent; null: not held.
+        private List<byte[]>? _held;
         private long _lastSeen;
         private int _closing;
 
@@ -83,6 +86,54 @@ namespace EchoPhase.WebSockets
             finally
             {
                 _sendLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// A live event: sent now, or kept while the connection is held
+        /// (<see cref="Hold"/>) and sent after the replay.
+        /// </summary>
+        public Task SendEventAsync(ReadOnlyMemory<byte> utf8Json, CancellationToken ct)
+        {
+            lock (_holdLock)
+            {
+                if (_held is { } held)
+                {
+                    held.Add(utf8Json.ToArray());
+                    return Task.CompletedTask;
+                }
+            }
+            return SendAsync(utf8Json, ct);
+        }
+
+        /// <summary>
+        /// Keeps live events back (a replay is about to be read and sent), so
+        /// none goes out before the events it follows. <see cref="ReleaseAsync"/> ends it.
+        /// </summary>
+        public void Hold()
+        {
+            lock (_holdLock)
+                _held ??= [];
+        }
+
+        /// <summary>Sends the events held, in order, then sends live ones again.</summary>
+        public async Task ReleaseAsync(CancellationToken ct)
+        {
+            while (true)
+            {
+                List<byte[]> batch;
+                lock (_holdLock)
+                {
+                    if (_held is not { Count: > 0 } held)
+                    {
+                        _held = null;
+                        return;
+                    }
+                    batch = held;
+                    _held = [];
+                }
+                foreach (var bytes in batch)
+                    await SendAsync(bytes, ct);
             }
         }
 

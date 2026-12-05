@@ -3,6 +3,7 @@
 
 using EchoPhase.WebSockets.Cluster;
 using EchoPhase.WebSockets.Constants;
+using EchoPhase.WebSockets.EventLog;
 using EchoPhase.WebSockets.Processors;
 using EchoPhase.WebSockets.Processors.Handlers;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,6 +29,9 @@ namespace EchoPhase.WebSockets.Extensions
             services.AddScoped<WebSocketProcessor>();
             services.AddScoped<OpCodeHandlerResolver>();
             services.AddScoped<IntentAuthorization>();
+            // No log by default: nothing replayed. The server registers its store.
+            services.TryAddScoped<IGatewayEventLog, NullGatewayEventLog>();
+            services.AddScoped<GatewayReplay>();
 
             // Scoped: resolved from the connection's request scope.
             services.AddKeyedScoped<IOpCodeHandler, HandshakeHandler>(OpCodes.Handshake);

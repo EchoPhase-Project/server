@@ -41,6 +41,7 @@ using EchoPhase.Server.OpenApi;
 using EchoPhase.Server.RouteConstraints;
 using EchoPhase.Server.Services.Blocks;
 using EchoPhase.Server.Services.Connections;
+using EchoPhase.Server.Services.Events;
 using EchoPhase.Server.Services.Health;
 using EchoPhase.Server.Services.Impersonation;
 using EchoPhase.Server.Services.Notes;
@@ -49,6 +50,7 @@ using EchoPhase.Server.Services.Permissions;
 using EchoPhase.Server.Services.Realtime;
 using EchoPhase.Server.Services.Storage;
 using EchoPhase.Server.Services.Workflows;
+using EchoPhase.WebSockets.EventLog;
 using EchoPhase.WebSockets.Extensions;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
@@ -209,6 +211,9 @@ namespace EchoPhase.Server
             services.AddScoped<IBlockRunObserver>(sp => sp.GetRequiredService<ExecutionRecorder>());
             services.AddHostedService<BlockRunWorker>();
 
+            // Every event to a user is kept a day, to replay after a reconnect
+            // (before AddWebSocket, whose default keeps nothing).
+            services.AddScoped<IGatewayEventLog, ScyllaGatewayEventLog>();
             services.AddWebSocket();
             services.AddEventService();
 

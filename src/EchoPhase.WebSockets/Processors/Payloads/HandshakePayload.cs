@@ -26,6 +26,17 @@ namespace EchoPhase.WebSockets.Processors.Payloads
             get; set;
         }
 
+        /// <summary>
+        /// The id of the last event the client handled, on a reconnect: the
+        /// server sends what came after it (<see cref="OpCodes.Replay"/>) or
+        /// answers resync. Omitted: a first connect, nothing replayed. A shard
+        /// pool gets no replay.
+        /// </summary>
+        public Guid? LastEventId
+        {
+            get; set;
+        }
+
         public const int MaxShardPoolLength = 64;
 
         public HandshakePayload()

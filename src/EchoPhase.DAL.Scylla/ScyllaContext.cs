@@ -16,6 +16,7 @@ namespace EchoPhase.DAL.Scylla
         public DbSet<WorkflowRun> WorkflowRuns => Set<WorkflowRun>();
         public DbSet<PackageRun> PackageRuns => Set<PackageRun>();
         public DbSet<Notification> Notifications => Set<Notification>();
+        public DbSet<UserEvent> UserEvents => Set<UserEvent>();
 
         public ScyllaContext(ScyllaConnection connection) : base(connection)
         {
@@ -113,6 +114,22 @@ namespace EchoPhase.DAL.Scylla
             });
             builder.Entity<Notification>().Property(x => x.Params)
                 .HasConversion(ValueConverters.Json<Dictionary<string, string>>());
+
+            builder.Entity<UserEvent>()
+                .ToTable("user_events")
+                .HasPartitionKey<Guid>(x => x.UserId)
+                .HasClusteringKey<Guid>(x => x.Id);
+            Columns(builder.Entity<UserEvent>(), new()
+            {
+                [nameof(UserEvent.UserId)] = "user_id",
+                [nameof(UserEvent.Id)] = "id",
+                [nameof(UserEvent.Type)] = "type",
+                [nameof(UserEvent.Payload)] = "payload",
+                [nameof(UserEvent.Intents)] = "intents",
+                [nameof(UserEvent.CreatedAt)] = "created_at",
+            });
+            builder.Entity<UserEvent>().Property(x => x.Intents)
+                .HasConversion(ValueConverters.Json<string[]>());
         }
 
         private static void Columns<TEntity>(EntityBuilder<TEntity> entity, Dictionary<string, string> columns)

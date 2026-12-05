@@ -15,6 +15,7 @@ namespace EchoPhase.WebSockets.Constants
         AdjustAck = 7,
         Restricted = 8,
         Error = 9,
+        Replay = 10,
         Unknown = 0xffff,
     }
 }
