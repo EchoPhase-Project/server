@@ -291,7 +291,7 @@ namespace EchoPhase.Server.Tests
             var seen = (await Packages().GetAsync(_bob.Id, id, Ct)).Ok();
             Assert.Equal(PackageAccess.Read, seen.Access);
             Assert.Equal(0, seen.Workflows);
-            Assert.Contains(await Packages().ListAsync(_bob.Id, Ct), v => v.Package.Id == id);
+            Assert.Contains((await Packages().ListAsync(_bob.Id, null, 30, Ct)).Ok().Items, v => v.Package.Id == id);
             Assert.Equal(ErrorCodes.Forbidden, (await Packages().UpdateAsync(_bob.Id, id, Input(), Ct)).Error.Code);
             Assert.Equal(ErrorCodes.Forbidden, (await Packages().DeleteAsync(_bob.Id, id, Ct)).Error.Code);
             Assert.Empty(await Workflows().ListAsync(_bob.Id, id, Ct));
@@ -444,6 +444,34 @@ namespace EchoPhase.Server.Tests
 
             Assert.Equal([ids[0], ids[4], ids[3], ids[2], ids[1]], seen);
             Assert.Equal(ErrorCodes.Invalid, (await Packages().ExploreAsync(_bob.Id, null, null, "not-a-cursor", 2, Ct)).Error.Code);
+        }
+
+        [Fact]
+        public async Task List_PagesThroughOwnThenShared_EachOnce()
+        {
+            var own = new List<Guid>();
+            for (int i = 0; i < 3; i++)
+            {
+                own.Add((await Packages().CreateAsync(_bob.Id, Input(), Ct)).Ok().Package.Id);
+                _time.Advance(TimeSpan.FromMinutes(1));
+            }
+            // Shared with bob, and the newest: still after his own.
+            var shared = (await Packages().CreateAsync(_ann.Id, Input(), Ct)).Ok().Package.Id;
+            (await Packages().ShareAsync(_ann.Id, shared, "bob", Ct)).Ok();
+
+            var seen = new List<Guid>();
+            string? cursor = null;
+            do
+            {
+                var page = (await Packages().ListAsync(_bob.Id, cursor, 2, Ct)).Ok();
+                Assert.True(page.Items.Count <= 2);
+                seen.AddRange(page.Items.Select(v => v.Package.Id));
+                cursor = page.NextCursor;
+            }
+            while (cursor is not null);
+
+            Assert.Equal([own[2], own[1], own[0], shared], seen);
+            Assert.Equal(ErrorCodes.Invalid, (await Packages().ListAsync(_bob.Id, "not-a-cursor", 2, Ct)).Error.Code);
         }
 
         [Fact]

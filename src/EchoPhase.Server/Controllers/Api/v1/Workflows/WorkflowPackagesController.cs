@@ -161,12 +161,22 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
             _runs = runs;
         }
 
-        /// <summary>The caller's packages, then those shared with them.</summary>
+        /// <summary>
+        /// The caller's packages, then those shared with them, latest change
+        /// first, a page at a time (pass the answer's nextCursor as `cursor`).
+        /// </summary>
         [HttpGet]
         [RequirePermission(Resources.Workflows, Permissions.Read)]
-        [ProducesResponseType<PackageResponse[]>(StatusCodes.Status200OK)]
-        public async Task<IActionResult> List(CancellationToken ct)
-            => Ok((await _packages.ListAsync(User.GetUserId(), ct)).Select(PackageResponse.From));
+        [ProducesResponseType<CursorPageResponse<PackageResponse>>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> List([MaxLength(200)] string? cursor, [Range(1, 100)] int limit = 30,
+            CancellationToken ct = default)
+        {
+            var result = await _packages.ListAsync(User.GetUserId(), cursor, limit, ct);
+            return result.Successful
+                ? Ok(new CursorPageResponse<PackageResponse>(result.Value.Items.Select(PackageResponse.From).ToList(), result.Value.NextCursor))
+                : Failure(result.Error);
+        }
 
         /// <summary>
         /// Public packages, most installed first, a page at a time (pass the

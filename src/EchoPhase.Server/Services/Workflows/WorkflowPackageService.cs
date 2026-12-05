@@ -80,13 +80,59 @@ namespace EchoPhase.Server.Services.Workflows
         }
 
         /// <summary>The user's packages, then those shared with them, recently changed first.</summary>
-        public async Task<IReadOnlyList<PackageView>> ListAsync(Guid userId, CancellationToken ct = default)
+        public async Task<IServiceResult<PackagePage>> ListAsync(Guid userId, string? cursor, int limit,
+            CancellationToken ct = default)
         {
             var packages = _db.WorkflowPackages.AsNoTracking()
-                .Where(p => p.OwnerId == userId || p.Shares.Any(s => s.UserId == userId))
+                .Where(p => p.OwnerId == userId || p.Shares.Any(s => s.UserId == userId));
+
+            if (cursor is not null)
+            {
+                if (MineCursor.Parse(cursor) is not { } after)
+                    return Fail<PackagePage>(ErrorCodes.Invalid, "The cursor is not one this list gave.", "cursor");
+                // After the last one seen in (own, updated, id) order, all descending.
+                packages = packages.Where(p => (after.Own && p.OwnerId != userId)
+                    || ((p.OwnerId == userId) == after.Own
+                        && (p.UpdatedAt < after.UpdatedAt || (p.UpdatedAt == after.UpdatedAt && p.Id.CompareTo(after.Id) < 0))));
+            }
+
+            // One more than asked: whether there is a next page.
+            var views = await ViewsAsync(userId, packages
                 .OrderByDescending(p => p.OwnerId == userId)
-                .ThenByDescending(p => p.UpdatedAt);
-            return await ViewsAsync(userId, packages, ct);
+                .ThenByDescending(p => p.UpdatedAt)
+                .ThenByDescending(p => p.Id)
+                .Take(limit + 1), ct);
+            var page = views.Take(limit).ToList();
+            var next = views.Count > limit && page.Count > 0
+                ? new MineCursor(page[^1].Package.OwnerId == userId, page[^1].Package.UpdatedAt, page[^1].Package.Id).ToString()
+                : null;
+            return ServiceResult<PackagePage>.Success(new PackagePage(page, next));
+        }
+
+        // Where a page of the user's packages ended, opaque to clients.
+        private sealed record MineCursor(bool Own, DateTime UpdatedAt, Guid Id)
+        {
+            public override string ToString()
+                => Base64Url.EncodeToString(Encoding.UTF8.GetBytes($"{(Own ? 1 : 0)}|{UpdatedAt.Ticks}|{Id:N}"));
+
+            public static MineCursor? Parse(string cursor)
+            {
+                try
+                {
+                    var parts = Encoding.UTF8.GetString(Base64Url.DecodeFromChars(cursor)).Split('|');
+                    return parts.Length == 3
+                        && parts[0] is "0" or "1"
+                        && long.TryParse(parts[1], CultureInfo.InvariantCulture, out var ticks)
+                        && ticks is >= 0 and <= 3155378975999999999
+                        && Guid.TryParseExact(parts[2], "N", out var id)
+                        ? new MineCursor(parts[0] == "1", new DateTime(ticks, DateTimeKind.Utc), id)
+                        : null;
+                }
+                catch (FormatException)
+                {
+                    return null;
+                }
+            }
         }
 
         /// <summary>
