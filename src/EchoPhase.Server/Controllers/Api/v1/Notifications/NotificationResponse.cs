@@ -23,5 +23,7 @@ namespace EchoPhase.Server.Controllers.Api.v1.Notifications
 
     /// <param name="Items">The newest notifications first.</param>
     /// <param name="Unread">How many in the inbox are unread.</param>
-    public sealed record NotificationInboxResponse(IReadOnlyList<NotificationResponse> Items, int Unread);
+    /// <param name="NextCursor">The `after` of the next, older page; null on the last page.</param>
+    public sealed record NotificationInboxResponse(IReadOnlyList<NotificationResponse> Items, int Unread,
+        string? NextCursor = null);
 }

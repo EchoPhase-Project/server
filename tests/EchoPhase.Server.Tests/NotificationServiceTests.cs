@@ -43,7 +43,7 @@ namespace EchoPhase.Server.Tests
         {
             var sent = await Send();
 
-            var inbox = await Service().InboxAsync(_user, 10, Ct);
+            var inbox = await Service().InboxAsync(_user, 10, ct: Ct);
             Assert.Equal(sent.Id, Assert.Single(inbox.Items).Id);
             Assert.Equal(1, inbox.Unread);
             Assert.Equal(sent.Id, Assert.Single(_publisher.Published).Id);
@@ -57,7 +57,7 @@ namespace EchoPhase.Server.Tests
 
             await Send();
 
-            Assert.Single((await Service().InboxAsync(_user, 10, Ct)).Items);
+            Assert.Single((await Service().InboxAsync(_user, 10, ct: Ct)).Items);
         }
 
         [Theory]
@@ -89,10 +89,31 @@ namespace EchoPhase.Server.Tests
                 _time.Advance(TimeSpan.FromSeconds(1));
             }
 
-            var inbox = await Service().InboxAsync(_user, 10, Ct);
+            var inbox = await Service().InboxAsync(_user, 10, ct: Ct);
 
             Assert.Equal(["n4", "n3", "n2"], inbox.Items.Select(n => n.Title));
             Assert.Equal(3, inbox.Unread);
+        }
+
+        [Fact]
+        public async Task OlderPages_ReachEveryNotification_BeyondTheInbox()
+        {
+            for (var i = 0; i < 5; i++)
+            {
+                await Send(title: $"n{i}");
+                _time.Advance(TimeSpan.FromSeconds(1));
+            }
+
+            var first = await Service().InboxAsync(_user, 2, ct: Ct);
+            var second = await Service().InboxAsync(_user, 2, first.Next, Ct);
+            var third = await Service().InboxAsync(_user, 2, second.Next, Ct);
+
+            Assert.Equal(["n4", "n3"], first.Items.Select(n => n.Title));
+            Assert.Equal(["n2", "n1"], second.Items.Select(n => n.Title));
+            Assert.Equal(["n0"], third.Items.Select(n => n.Title));
+            Assert.Null(third.Next);
+            // The unread count stays the inbox's (the newest 3).
+            Assert.Equal(3, third.Unread);
         }
 
         [Fact]
@@ -103,10 +124,10 @@ namespace EchoPhase.Server.Tests
             await Send(title: "b");
 
             Assert.True((await Service().MarkReadAsync(_user, first.Id, Ct)).Successful);
-            Assert.Equal(1, (await Service().InboxAsync(_user, 10, Ct)).Unread);
+            Assert.Equal(1, (await Service().InboxAsync(_user, 10, ct: Ct)).Unread);
 
             Assert.Equal(1, await Service().MarkAllReadAsync(_user, Ct));
-            Assert.Equal(0, (await Service().InboxAsync(_user, 10, Ct)).Unread);
+            Assert.Equal(0, (await Service().InboxAsync(_user, 10, ct: Ct)).Unread);
         }
 
         [Fact]
@@ -118,7 +139,7 @@ namespace EchoPhase.Server.Tests
 
             _time.Advance(TimeSpan.FromDays(2));
 
-            Assert.Empty((await Service().InboxAsync(_user, 10, Ct)).Items);
+            Assert.Empty((await Service().InboxAsync(_user, 10, ct: Ct)).Items);
         }
 
         [Fact]
@@ -129,7 +150,7 @@ namespace EchoPhase.Server.Tests
             Assert.False((await Service().MarkReadAsync(Guid.NewGuid(), sent.Id, Ct)).Successful);
             Assert.False((await Service().DeleteAsync(Guid.NewGuid(), sent.Id, Ct)).Successful);
             Assert.True((await Service().DeleteAsync(_user, sent.Id, Ct)).Successful);
-            Assert.Empty((await Service().InboxAsync(_user, 10, Ct)).Items);
+            Assert.Empty((await Service().InboxAsync(_user, 10, ct: Ct)).Items);
         }
 
         private sealed class RecordingPublisher : INotificationPublisher

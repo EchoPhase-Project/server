@@ -24,11 +24,13 @@ namespace EchoPhase.Notifications
             await _db.SaveChangesAsync(ct);
         }
 
-        public async Task<IReadOnlyList<Notification>> ListAsync(Guid userId, int limit, CancellationToken ct = default)
+        public async Task<IReadOnlyList<Notification>> ListAsync(Guid userId, int limit, Guid? before = null,
+            CancellationToken ct = default)
         {
-            var page = await _db.Notifications
-                .Where(n => n.UserId == userId)
-                .ToPageAsync(limit, null, ct);
+            var rows = before is { } older
+                ? _db.Notifications.Where(n => n.UserId == userId && n.Id < older)
+                : _db.Notifications.Where(n => n.UserId == userId);
+            var page = await rows.ToPageAsync(limit, null, ct);
             return page.Items;
         }
 

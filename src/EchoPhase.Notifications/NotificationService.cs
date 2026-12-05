@@ -9,8 +9,8 @@ using Microsoft.Extensions.Options;
 
 namespace EchoPhase.Notifications
 {
-    /// <summary>A user's inbox and its unread count.</summary>
-    public sealed record NotificationInbox(IReadOnlyList<Notification> Items, int Unread);
+    /// <summary>A page of a user's notifications, the inbox's unread count, and the cursor of the next page (null: none).</summary>
+    public sealed record NotificationInbox(IReadOnlyList<Notification> Items, int Unread, Guid? Next = null);
 
     /// <summary>
     /// Tells users about things: each notification is kept in their inbox
@@ -69,11 +69,23 @@ namespace EchoPhase.Notifications
         }
 
         /// <summary>The user's newest notifications and how many of them are unread.</summary>
-        public async Task<NotificationInbox> InboxAsync(Guid userId, int limit, CancellationToken ct = default)
+        /// <summary>
+        /// A page of the user's notifications, newest first: the first page, or
+        /// those older than <paramref name="after"/> (the last one of the page
+        /// before). Older pages reach every notification until it expires; the
+        /// unread count is of the inbox (the newest InboxSize).
+        /// </summary>
+        public async Task<NotificationInbox> InboxAsync(Guid userId, int limit, Guid? after = null,
+            CancellationToken ct = default)
         {
-            var items = await _store.ListAsync(userId, _options.InboxSize, ct);
-            return new NotificationInbox(items.Take(Math.Clamp(limit, 1, _options.InboxSize)).ToList(),
-                items.Count(n => !n.Read));
+            var size = Math.Clamp(limit, 1, _options.InboxSize);
+            var inbox = await _store.ListAsync(userId, _options.InboxSize, ct: ct);
+            var rows = after is null && inbox.Count > size
+                ? inbox
+                : await _store.ListAsync(userId, size + 1, after, ct);
+            var items = rows.Take(size).ToList();
+            var next = rows.Count > size ? items[^1].Id : (Guid?)null;
+            return new NotificationInbox(items, inbox.Count(n => !n.Read), next);
         }
 
         public async Task<IServiceResult> MarkReadAsync(Guid userId, Guid id, CancellationToken ct = default)
@@ -88,7 +100,7 @@ namespace EchoPhase.Notifications
         /// <summary>Marks every notification of the inbox read; returns how many were not.</summary>
         public async Task<int> MarkAllReadAsync(Guid userId, CancellationToken ct = default)
         {
-            var unread = (await _store.ListAsync(userId, _options.InboxSize, ct)).Where(n => !n.Read).ToList();
+            var unread = (await _store.ListAsync(userId, _options.InboxSize, ct: ct)).Where(n => !n.Read).ToList();
             foreach (var notification in unread)
                 await MarkAsync(notification, ct);
             return unread.Count;

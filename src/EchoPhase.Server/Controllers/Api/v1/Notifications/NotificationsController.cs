@@ -27,14 +27,19 @@ namespace EchoPhase.Server.Controllers.Api.v1.Notifications
             _notifications = notifications;
         }
 
-        /// <summary>The newest notifications, and how many in the inbox are unread.</summary>
+        /// <summary>
+        /// A page of notifications, newest first, and how many in the inbox are
+        /// unread. `after` is the `nextCursor` of the page before.
+        /// </summary>
         [HttpGet]
         [RequirePermission(Resources.Notifications, Permissions.Read)]
         [ProducesResponseType<NotificationInboxResponse>(StatusCodes.Status200OK)]
-        public async Task<IActionResult> List([Range(1, 1000)] int limit = 50, CancellationToken ct = default)
+        public async Task<IActionResult> List([Range(1, 1000)] int limit = 50, Guid? after = null,
+            CancellationToken ct = default)
         {
-            var inbox = await _notifications.InboxAsync(User.GetUserId(), limit, ct);
-            return Ok(new NotificationInboxResponse(inbox.Items.Select(NotificationResponse.From).ToList(), inbox.Unread));
+            var inbox = await _notifications.InboxAsync(User.GetUserId(), limit, after, ct);
+            return Ok(new NotificationInboxResponse(inbox.Items.Select(NotificationResponse.From).ToList(), inbox.Unread,
+                inbox.Next?.ToString()));
         }
 
         [HttpPost("{id:guid}/read")]
