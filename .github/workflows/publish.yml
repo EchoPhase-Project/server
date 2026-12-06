@@ -3,7 +3,8 @@ name: Publish
 # A tag vX.Y.Z publishes the server image and its API contract to GHCR for
 # self-hosting (the chart in EchoPhase-Project/charts pins them by version):
 #   ghcr.io/echophase-project/server:X.Y.Z   (and latest)
-#   ghcr.io/echophase-project/openapi:X.Y.Z  (and latest; webapp builds against it)
+#   ghcr.io/echophase-project/openapi:X.Y.Z  (and latest; webapp builds against it):
+#     openapi.json (the REST API) and asyncapi.json (the gateway protocol)
 # and a GitHub release for the tag, its notes from the commits since the last
 # one (scripts/release-notes.sh).
 on:
@@ -39,6 +40,12 @@ jobs:
         with:
           install_args: dotnet oras github:oasdiff/oasdiff
 
+      # The AsyncAPI CLI (scripts/asyncapi.sh) needs Node.js 24.11 or newer.
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
       - name: Log in to GHCR
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -52,8 +59,10 @@ jobs:
       - name: API contract
         env:
           CONTRACT_VERSION: ${{ github.ref_name }}
+          ASYNCAPI_DIFF: required
         run: |
-          mise run openapi
+          mise run asyncapi
+          scripts/asyncapi.sh validate artifacts/asyncapi.json
           CONTRACT_VERSION="${CONTRACT_VERSION#v}" scripts/contract-check.sh "$REGISTRY/openapi" artifacts/openapi.json
 
       - name: Server image
@@ -81,7 +90,9 @@ jobs:
           digest=$(oras push --artifact-type application/vnd.echophase.openapi \
             --annotation "org.opencontainers.image.source=https://github.com/EchoPhase-Project/server" \
             --format go-template='{{.digest}}' \
-            "$REGISTRY/openapi:$version" openapi.json:application/vnd.oai.openapi+json)
+            "$REGISTRY/openapi:$version" \
+            openapi.json:application/vnd.oai.openapi+json \
+            asyncapi.json:application/vnd.aai.asyncapi+json)
           oras tag "$REGISTRY/openapi:$version" latest
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
@@ -103,7 +114,7 @@ jobs:
             echo "### Published"
             echo
             echo "- Image: \`$REGISTRY/server:$version\`"
-            echo "- API contract: \`$REGISTRY/openapi:$version\` (\`oras pull $REGISTRY/openapi:$version\`)"
+            echo "- API contract: \`$REGISTRY/openapi:$version\` (\`oras pull $REGISTRY/openapi:$version\`): \`openapi.json\` for the REST API, \`asyncapi.json\` for the gateway"
             echo "- To run it: the Helm chart or Docker Compose in [charts](https://github.com/EchoPhase-Project/charts)."
           } > release-notes.md
           gh release create "$GITHUB_REF_NAME" --verify-tag \

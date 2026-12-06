@@ -96,11 +96,13 @@ steps:
           requests: { cpu: 100m, memory: 128Mi }
           limits: { cpu: "1", memory: 512Mi }
 
-  # Checks and publishes artifacts/openapi.json, without the `openapi` task
-  # (a Debug build): --skip-deps, as the file's time cannot tell (a cached
-  # contract keeps the time of its layer, older than the clone). Fails on breaking
-  # changes within this version's compatibility series
-  # (scripts/contract-check.sh); a breaking commit starts the next series.
+  # Checks and publishes artifacts/openapi.json and asyncapi.json, without the
+  # `asyncapi` and `openapi` tasks (a Debug build): --skip-deps, as the files'
+  # time cannot tell (a cached contract keeps the time of its layer, older than
+  # the clone). Fails on breaking REST changes within this version's
+  # compatibility series (scripts/contract-check.sh); a breaking commit starts
+  # the next series. The step image has no Node.js: the gateway is validated
+  # and compared by GitHub (Tests, Publish), not here.
   - name: openapi
     image: *ci-image
     depends_on: [contract]

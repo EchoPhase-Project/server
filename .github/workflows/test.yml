@@ -102,23 +102,43 @@ jobs:
           flags: server
           fail_ci_if_error: false
 
-  # The API contract (published with releases, see publish.yml) must export.
+  # The API contract (published with releases, see publish.yml): the OpenAPI
+  # document and the gateway's AsyncAPI document must export, the AsyncAPI one
+  # must be valid, and neither may break clients of its series against the
+  # releases in GHCR (public: pulled without a login).
   openapi:
-    name: OpenAPI document
+    name: API contract
     runs-on: ubuntu-latest
     needs: test
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # The contract check finds this build's series from the tags.
+          fetch-depth: 0
 
       - name: Set up tools
         uses: jdx/mise-action@v5
         with:
-          install_args: dotnet
+          install_args: dotnet oras github:oasdiff/oasdiff
 
-      - name: Export OpenAPI document
-        run: mise run openapi
+      # The AsyncAPI CLI (scripts/asyncapi.sh) needs Node.js 24.11 or newer.
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Export OpenAPI and AsyncAPI documents
+        run: mise run asyncapi
+
+      - name: Validate AsyncAPI document
+        run: scripts/asyncapi.sh validate artifacts/asyncapi.json
+
+      - name: Contract check against the releases
+        env:
+          ASYNCAPI_DIFF: required
+        run: scripts/contract-check.sh ghcr.io/echophase-project/openapi artifacts/openapi.json
 
       # A model change without its migration would only fail at deploy time.
       - name: Migrations cover the model

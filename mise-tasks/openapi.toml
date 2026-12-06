@@ -1,19 +1,21 @@
 # The API contract as a registry artifact. The server publishes
-# artifacts/openapi.json next to its images, tagged like them (image-tag), plus
-# "latest". Clients (webapp, a native app) pull the tag they were built against:
+# artifacts/openapi.json (the REST API) and artifacts/asyncapi.json (the
+# gateway, its payloads refer to ./openapi.json) as one artifact next to its
+# images, tagged like them (image-tag), plus "latest". Clients (webapp, a
+# native app) pull the tag they were built against:
 #   oras pull --plain-http localhost:30500/echophase/openapi:<tag>
 
 # Within a compatibility series (1.x, or 0.2.x before 1.0) a breaking change
 # fails; a breaking commit (type!: or BREAKING CHANGE:) since the last release
 # starts the next series, where it is allowed and listed. See the script.
 ["openapi:check"]
-description = "Fail on API changes that break clients of this version's series"
-depends = ["openapi"]
+description = "Fail on API and gateway changes that break clients of this version's series"
+depends = ["asyncapi"]
 dir = "{{config_root}}"
 run = "scripts/contract-check.sh \"$REGISTRY_API/$OPENAPI_REPO\" artifacts/openapi.json --plain-http"
 
 ["openapi:publish"]
-description = "Push artifacts/openapi.json as OPENAPI_REPO:<image tag> and latest"
+description = "Push artifacts/openapi.json and asyncapi.json as OPENAPI_REPO:<image tag> and latest"
 depends = ["openapi:check"]
 run = '''
 #!/usr/bin/env bash
@@ -22,6 +24,8 @@ set -euo pipefail
 tag=$(image_tag)
 cd artifacts
 oras push --plain-http --artifact-type application/vnd.echophase.openapi \
-    "$REGISTRY_API/$OPENAPI_REPO:$tag" openapi.json:application/vnd.oai.openapi+json
+    "$REGISTRY_API/$OPENAPI_REPO:$tag" \
+    openapi.json:application/vnd.oai.openapi+json \
+    asyncapi.json:application/vnd.aai.asyncapi+json
 oras tag --plain-http "$REGISTRY_API/$OPENAPI_REPO:$tag" latest
 '''

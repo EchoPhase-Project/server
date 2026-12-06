@@ -19,6 +19,13 @@
 #
 # Breaking changes accepted within a series anyway are listed in
 # openapi.err-ignore (CONTRACT_ERR_IGNORE overrides the path); see that file.
+#
+# The gateway's protocol, asyncapi.json beside openapi.json, is compared the
+# same way with `asyncapi diff` (scripts/asyncapi.sh): its payloads refer to
+# ./openapi.json, so an event schema that breaks fails here too. It needs
+# Node.js (npx); without it the step is skipped with a note, unless
+# ASYNCAPI_DIFF=required (GitHub). A release published before the gateway
+# had a document (0.11.0 and older) has nothing to compare with.
 set -euo pipefail
 
 repository=${1:?repository}
@@ -111,15 +118,58 @@ if [ -f "$err_ignore" ]; then
     [ "$accepted" -gt 0 ] && ignore_options=(--err-ignore "$work/err-ignore")
 fi
 
+# The release's files, in a folder of their own: asyncapi.json finds the
+# openapi.json it refers to beside it.
 pull() {
-    oras pull "${oras_options[@]}" "$repository:$1" -o "$work/$1" >/dev/null
-    echo "$work/$1/openapi.json"
+    [ -d "$work/$1" ] || oras pull "${oras_options[@]}" "$repository:$1" -o "$work/$1" >/dev/null
+    echo "$work/$1"
+}
+
+asyncapi=$(dirname "$contract")/asyncapi.json
+
+# asyncapi_diff <release> <fail|list>: the gateway against that release.
+asyncapi_diff() {
+    if [ ! -f "$asyncapi" ]; then
+        echo "no $asyncapi: the gateway is not compared"
+        return
+    fi
+    local old
+    old="$(pull "$1")/asyncapi.json"
+    if [ ! -f "$old" ]; then
+        echo "$1 has no AsyncAPI document: the gateway is not compared"
+        return
+    fi
+    if ! command -v npx >/dev/null; then
+        if [ "${ASYNCAPI_DIFF:-}" = required ]; then
+            echo "the gateway check needs Node.js (npx)" >&2
+            exit 2
+        fi
+        echo "no Node.js (npx): the gateway is not compared with $1"
+        return
+    fi
+    local script_dir
+    script_dir=$(dirname "$0")
+    if [ "$2" = list ]; then
+        "$script_dir/asyncapi.sh" diff "$old" "$asyncapi" --type breaking --format md --no-error
+        return
+    fi
+    # Exit 17: breaking changes; any other failure (an invalid document) too.
+    if ! "$script_dir/asyncapi.sh" diff "$old" "$asyncapi" --type breaking --format md; then
+        echo "breaking gateway changes within series $series (or a document that does not parse)." >&2
+        if [ "${series%%.*}" = 0 ]; then
+            echo "Before 1.0 they need the next minor: a feat!: commit, or cog bump --minor." >&2
+        else
+            echo "They need the next major: mark a commit breaking (type!: or BREAKING CHANGE:)." >&2
+        fi
+        exit 1
+    fi
+    echo "no breaking gateway changes against $1"
 }
 
 if [ -n "$base" ]; then
     echo "series $series: comparing with $base"
     [ "$accepted" -gt 0 ] && echo "accepted as breaking anyway (not checked): $accepted in $err_ignore"
-    if ! oasdiff breaking "$(pull "$base")" "$contract" --fail-on ERR "${ignore_options[@]}"; then
+    if ! oasdiff breaking "$(pull "$base")/openapi.json" "$contract" --fail-on ERR "${ignore_options[@]}"; then
         echo "breaking changes within series $series." >&2
         if [ "${series%%.*}" = 0 ]; then
             echo "Before 1.0 they need the next minor: a feat!: commit, or cog bump --minor." >&2
@@ -130,9 +180,11 @@ if [ -n "$base" ]; then
         exit 1
     fi
     echo "no breaking changes against $base"
+    asyncapi_diff "$base" fail
 elif [ -n "$previous" ]; then
     echo "series $series is new: breaking changes are allowed; against $previous they are:"
-    oasdiff breaking "$(pull "$previous")" "$contract"
+    oasdiff breaking "$(pull "$previous")/openapi.json" "$contract"
+    asyncapi_diff "$previous" list
 else
     echo "series $series: no published release to compare with"
 fi

@@ -23,14 +23,18 @@ RUN dotnet publish EchoPhase.Server/EchoPhase.Server.csproj -c Release -o /app -
 # descriptions): `--opt target=contract --output type=local,dest=artifacts`.
 # The release pipeline builds it next to the image, so BuildKit shares the
 # restore and the publish with it instead of a second, Debug build.
+# openapi.json is the REST API; asyncapi.json is the gateway's protocol, its
+# payloads refer to ./openapi.json, so the two always go out together.
 FROM dotnet-build AS openapi
 RUN dotnet tool restore --tool-manifest dotnet-tools.json
 WORKDIR /src/EchoPhase.Server
 RUN ASPNETCORE_ENVIRONMENT=Development \
     dotnet swagger tofile --output /contract/openapi.json /app/EchoPhase.Server.dll v1
+RUN ASPNETCORE_ENVIRONMENT=Development \
+    dotnet /app/EchoPhase.Server.dll asyncapi > /contract/asyncapi.json
 
 FROM scratch AS contract
-COPY --from=openapi /contract/openapi.json /
+COPY --from=openapi /contract/openapi.json /contract/asyncapi.json /
 
 # The image (the default target: the last stage).
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
