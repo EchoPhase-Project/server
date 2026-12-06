@@ -43,7 +43,11 @@ namespace EchoPhase.WebSockets.Cluster
         /// <paramref name="userIds"/> (null: everyone's) that have every one of
         /// <paramref name="requiredIntents"/>.
         /// </summary>
+        /// <param name="userIds">The users; null: everyone.</param>
+        /// <param name="payload">The message, as UTF-8 JSON.</param>
+        /// <param name="requiredIntents">The intents a connection must have, all of them.</param>
         /// <param name="shardKey">Picks the member in each pool: the same key, the same member while it stays; null: any.</param>
+        /// <param name="ct">Cancels the publish.</param>
         public async Task SendAsync(IReadOnlyCollection<Guid>? userIds, byte[] payload, IReadOnlyCollection<string> requiredIntents,
             string? shardKey, CancellationToken ct = default)
         {

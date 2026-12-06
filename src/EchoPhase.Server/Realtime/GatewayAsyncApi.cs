@@ -145,7 +145,10 @@ namespace EchoPhase.Server.Realtime
             };
         }
 
-        // A protocol message: { op: <its code>, d: <its payload> }.
+        // A protocol message: { op: <its code>, d: <its payload> }. In the
+        // OpenAPI schema format as the events are: d refers to OpenAPI schemas
+        // (a discriminator object among them), which the AsyncAPI schema
+        // dialect does not allow. So no const (not in OpenAPI 3.0): an enum of one.
         private static AsyncApiMessage Protocol(OpCodes op, Type? payload, string summary)
         {
             var envelope = new AsyncApiJsonSchema
@@ -154,7 +157,7 @@ namespace EchoPhase.Server.Realtime
                 Required = new HashSet<string> { "op" },
                 Properties = new Dictionary<string, AsyncApiJsonSchema>
                 {
-                    ["op"] = new AsyncApiJsonSchema { Type = SchemaType.Integer, Const = new AsyncApiAny((int)op) },
+                    ["op"] = new AsyncApiJsonSchema { Type = SchemaType.Integer, Enum = [new AsyncApiAny((int)op)] },
                 },
             };
             if (payload is not null)
@@ -168,7 +171,7 @@ namespace EchoPhase.Server.Realtime
                 Title = $"{op} (op {(int)op})",
                 Summary = summary,
                 ContentType = "application/json",
-                Payload = new AsyncApiMultiFormatSchema { Schema = envelope },
+                Payload = new AsyncApiMultiFormatSchema { SchemaFormat = OpenApiFormat, Schema = envelope },
             };
         }
 

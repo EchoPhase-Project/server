@@ -6,6 +6,10 @@ using System.Collections;
 namespace EchoPhase.WebSockets.Cluster
 {
     /// <summary>A connection in a shard pool, on some replica.</summary>
+    /// <param name="UserId">The user it belongs to.</param>
+    /// <param name="Pool">The shard pool it joined.</param>
+    /// <param name="ReplicaId">The replica it is open on.</param>
+    /// <param name="ConnectionId">The connection on that replica.</param>
     /// <param name="Intents">Its intents, to pick only a member that wants the event.</param>
     public sealed record PoolMember(Guid UserId, string Pool, string ReplicaId, Guid ConnectionId, BitArray Intents)
     {
@@ -14,6 +18,8 @@ namespace EchoPhase.WebSockets.Cluster
     }
 
     /// <summary>The member picked for one pool of one user.</summary>
+    /// <param name="UserId">The user.</param>
+    /// <param name="Pool">The shard pool.</param>
     /// <param name="MemberId">Its <see cref="PoolMember.Id"/>.</param>
     public sealed record PoolPick(Guid UserId, string Pool, string MemberId);
 

@@ -62,6 +62,10 @@ namespace EchoPhase.WebSockets
         /// To the connections of <paramref name="userIds"/>, on every replica:
         /// all shared ones, and one member of each shard pool.
         /// </summary>
+        /// <param name="userIds">The users.</param>
+        /// <param name="message">The message; an event (an object with a type) gets an id and goes into the event log.</param>
+        /// <param name="requiredIntents">The intents a connection must have, all of them.</param>
+        /// <param name="ct">Cancels the send.</param>
         /// <param name="shardKey">Picks the member in each pool (the same key, the same member while it stays); null: any.</param>
         public Task SendMessageToUsersAsync<T>(
             ISet<Guid> userIds, T message, ISet<string> requiredIntents, CancellationToken ct = default, string? shardKey = null)
