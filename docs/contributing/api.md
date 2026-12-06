@@ -40,6 +40,17 @@ Use an existing controller as the reference
   the descriptions in the two documents.
 - Do not change the wire shape of a released event. `RealtimeEventsTests`
   compares the JSON with the shape that clients read.
+- If a save changes an item that a page shows, call `IDataChangeEvents`
+  (`EchoPhase.Types.Changes`) after the save. Do not call it before the
+  save or after a failed save. Give it the users who may read the item. The
+  host then sends `<noun>.changed` or `<noun>.removed` to their other tabs
+  and devices.
+- These events contain the id and the stamp only. Each user then reads the
+  item with their own access. Thus, an event cannot show data to a user who
+  may not see it.
+- If you add a kind of data, add it to `DataKind`, add its records to
+  `DataChangeEvents.cs`, and map it in `RealtimeDataChanges`.
+  `RealtimeDataChangesTests` fails if a kind has no event.
 - Run `mise run asyncapi` to export `artifacts/asyncapi.json`. The task
   exports `artifacts/openapi.json` first, because the AsyncAPI payloads refer
   to its schemas.

@@ -95,6 +95,8 @@ The tests do not use a database or Docker. Do not start services for the tests.
   `[ExtensibleEnum]`.
 - Write each gateway event as a record with `[RealtimeEvent]`, and add it
   to `RealtimeEvents.All`. Do not send an anonymous object.
+- If a save changes an item that a page shows, call `IDataChangeEvents`
+  after the save, with the users who may read the item.
 - If an action creates or starts something, give it `[Idempotent]` and
   declare 409 and 422. Refer to `docs/contributing/api.md`.
 
