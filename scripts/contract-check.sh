@@ -93,7 +93,16 @@ if ! tags=$(oras repo tags "${oras_options[@]}" "$repository" 2>&1); then
         exit 2
     fi
 fi
-mapfile -t releases < <(grep -E "$semver" <<<"$tags" | sort -V || true)
+# Filtered in bash, not with grep: a grep that fails (not installed, an
+# error) must not read as "no releases yet" and let the check pass.
+releases=()
+while IFS= read -r tag; do
+    [[ $tag =~ $semver ]] && releases+=("$tag")
+done <<<"$tags"
+if [ "${#releases[@]}" -gt 0 ]; then
+    sorted=$(printf '%s\n' "${releases[@]}" | sort -V)
+    mapfile -t releases <<<"$sorted"
+fi
 
 base="" previous=""
 for release in "${releases[@]}"; do
