@@ -27,16 +27,16 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
         public static PackageUserResponse From(User? user, Guid id) => new(id, user?.UserName, user?.Name ?? string.Empty);
     }
 
+    /// <param name="PackageId">The package it was installed from (it may be gone since).</param>
+    /// <param name="Version">The version installed.</param>
+    public sealed record PackageSourceResponse(Guid PackageId, int? Version);
+
     /// <param name="Id">The package's id.</param>
     /// <param name="Name">Its name.</param>
     /// <param name="Summary">One or two sentences for its card.</param>
     /// <param name="Readme">Markdown; render it without raw HTML.</param>
     /// <param name="Visibility">Private (owner and shares), Unlisted (anyone with the link) or Public (listed in Explore).</param>
     /// <param name="Tags">The author's tags.</param>
-    /// <param name="PackageId">The package it was installed from (it may be gone since).</param>
-    /// <param name="Version">The version installed.</param>
-    public sealed record PackageSourceResponse(Guid PackageId, int? Version);
-
     /// <param name="LatestVersion">The newest version's number; 0: never published.</param>
     /// <param name="Installs">How many users (its owner aside) installed it.</param>
     /// <param name="Workflows">How many workflows it has now; 0 for others' packages (they see versions).</param>
