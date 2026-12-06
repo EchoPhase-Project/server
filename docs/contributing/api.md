@@ -43,6 +43,8 @@ Use an existing controller as the reference
 - Run `mise run asyncapi` to export `artifacts/asyncapi.json`. The task
   exports `artifacts/openapi.json` first, because the AsyncAPI payloads refer
   to its schemas.
+- To examine the document, run `mise run asyncapi:validate`. This task needs
+  Node.js 24.11 or newer. The GitHub `Tests` workflow runs the same check.
 
 ## Idempotent actions
 
@@ -115,14 +117,21 @@ permission encoding in tokens. Tell this in the pull request.
 
 ## The API contract
 
-The web client and other clients use the contract (`artifacts/openapi.json`,
-`mise run openapi`). Nullability is important: a reference type that is not
-nullable is a required field.
+The web client and other clients use the contract. The contract has two
+files: `artifacts/openapi.json` for the REST API and `artifacts/asyncapi.json`
+for the gateway. The registry keeps the two files in one artifact, because
+the AsyncAPI document refers to `./openapi.json`. Nullability is important: a
+reference type that is not nullable is a required field.
 
 The contract must stay compatible with clients in a release series. Before
 1.0, a series is a minor version (`0.2.x`). `mise run openapi:check` compares
 the contract with the latest release of its series. It fails if it finds an
 incompatible change.
+
+The check compares the gateway with `asyncapi diff`. This comparison needs
+Node.js. Without Node.js, the check skips the gateway and shows a note. The
+GitHub workflows `Tests` and `Publish` always compare the gateway.
+`openapi.err-ignore` applies only to the REST API.
 
 If you must make an incompatible change, the commit must start a new series.
 Before 1.0, this is a `feat!:` commit. For an intentional exception, add an
