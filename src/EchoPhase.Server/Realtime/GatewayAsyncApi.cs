@@ -6,6 +6,7 @@ using ByteBard.AsyncAPI;
 using ByteBard.AsyncAPI.Models;
 using EchoPhase.Cli.Commands.Contract;
 using EchoPhase.Server.OpenApi;
+using EchoPhase.Server.Services.Diagnostics;
 using EchoPhase.WebSockets.Constants;
 using EchoPhase.WebSockets.Processors.Payloads;
 
@@ -50,8 +51,6 @@ namespace EchoPhase.Server.Realtime
 
         public static AsyncApiDocument Build()
         {
-            var version = typeof(GatewayAsyncApi).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
-                ?.InformationalVersion.Split('+')[0] ?? "0.0.0";
             var messages = new Dictionary<string, AsyncApiMessage>(StringComparer.Ordinal);
 
             foreach (var (op, payload, summary) in FromClient.Concat(FromServer))
@@ -87,7 +86,9 @@ namespace EchoPhase.Server.Realtime
                 Info = new AsyncApiInfo
                 {
                     Title = "EchoPhase gateway",
-                    Version = version,
+                    // The release the document comes with (the image tag), as the
+                    // artifact it is published in: 0.0.0-local outside a build.
+                    Version = ServerVersion.Current,
                     Description = "The realtime gateway of the EchoPhase API: one WebSocket per client, events by intent, "
                         + "resume after a reconnect. Text messages, JSON. Authentication: the access token of the "
                         + "REST API (its cookie, or Authorization: Bearer) when the socket opens.",

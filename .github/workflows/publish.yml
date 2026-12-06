@@ -61,7 +61,8 @@ jobs:
           CONTRACT_VERSION: ${{ github.ref_name }}
           ASYNCAPI_DIFF: required
         run: |
-          mise run asyncapi
+          # The AsyncAPI document names its release (info.version).
+          ECHOPHASE_VERSION="${CONTRACT_VERSION#v}" mise run asyncapi
           scripts/asyncapi.sh validate artifacts/asyncapi.json
           CONTRACT_VERSION="${CONTRACT_VERSION#v}" scripts/contract-check.sh "$REGISTRY/openapi" artifacts/openapi.json
 

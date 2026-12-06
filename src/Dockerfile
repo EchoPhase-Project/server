@@ -30,7 +30,10 @@ RUN dotnet tool restore --tool-manifest dotnet-tools.json
 WORKDIR /src/EchoPhase.Server
 RUN ASPNETCORE_ENVIRONMENT=Development \
     dotnet swagger tofile --output /contract/openapi.json /app/EchoPhase.Server.dll v1
-RUN ASPNETCORE_ENVIRONMENT=Development \
+# The AsyncAPI document names its release (info.version): the version
+# arrives only here, so a new tag repeats only this small step.
+ARG ECHOPHASE_VERSION=0.0.0-local
+RUN ASPNETCORE_ENVIRONMENT=Development ECHOPHASE_VERSION=$ECHOPHASE_VERSION \
     dotnet /app/EchoPhase.Server.dll asyncapi > /contract/asyncapi.json
 
 FROM scratch AS contract
