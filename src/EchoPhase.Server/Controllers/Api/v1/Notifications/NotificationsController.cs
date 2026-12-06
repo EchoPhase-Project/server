@@ -8,6 +8,8 @@ using EchoPhase.Security.Authentication.Extensions;
 using EchoPhase.Security.Authorization.Attributes;
 using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Controllers.Api.v1.Common;
+using EchoPhase.Types.Paging;
+using EchoPhase.Types.Result;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EchoPhase.Server.Controllers.Api.v1.Notifications
@@ -29,17 +31,25 @@ namespace EchoPhase.Server.Controllers.Api.v1.Notifications
 
         /// <summary>
         /// A page of notifications, newest first, and how many in the inbox are
-        /// unread. `after` is the `nextCursor` of the page before.
+        /// unread. `cursor` is the `nextCursor` of the page before.
         /// </summary>
         [HttpGet]
         [RequirePermission(Resources.Notifications, Permissions.Read)]
         [ProducesResponseType<NotificationInboxResponse>(StatusCodes.Status200OK)]
-        public async Task<IActionResult> List([Range(1, 1000)] int limit = 50, Guid? after = null,
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> List([MaxLength(200)] string? cursor, [Range(1, 1000)] int limit = 50,
             CancellationToken ct = default)
         {
+            Guid? after = null;
+            if (cursor is not null)
+            {
+                if (OpaqueCursor.Decode(cursor, 1) is not [var last] || OpaqueCursor.Id(last) is not { } id)
+                    return Failure(new ServiceError(ErrorCodes.Invalid, "The cursor is not one this list gave.", "cursor"));
+                after = id;
+            }
             var inbox = await _notifications.InboxAsync(User.GetUserId(), limit, after, ct);
-            return Ok(new NotificationInboxResponse(inbox.Items.Select(NotificationResponse.From).ToList(), inbox.Unread,
-                inbox.Next?.ToString()));
+            return Ok(new NotificationInboxResponse(inbox.Items.Select(NotificationResponse.From).ToList(),
+                inbox.Next is { } next ? OpaqueCursor.Encode(next.ToString("N")) : null, inbox.Unread));
         }
 
         [HttpPost("{id:guid}/read")]

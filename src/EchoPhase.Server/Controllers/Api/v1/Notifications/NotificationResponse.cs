@@ -21,9 +21,9 @@ namespace EchoPhase.Server.Controllers.Api.v1.Notifications
                 n.CreatedAt);
     }
 
-    /// <param name="Items">The newest notifications first.</param>
+    /// <summary>A page of notifications, as every list's page, with the inbox's unread count.</summary>
+    /// <param name="Data">The newest notifications first.</param>
+    /// <param name="NextCursor">The `cursor` of the next, older page; null on the last page.</param>
     /// <param name="Unread">How many in the inbox are unread.</param>
-    /// <param name="NextCursor">The `after` of the next, older page; null on the last page.</param>
-    public sealed record NotificationInboxResponse(IReadOnlyList<NotificationResponse> Items, int Unread,
-        string? NextCursor = null);
+    public sealed record NotificationInboxResponse(IReadOnlyList<NotificationResponse> Data, string? NextCursor, int Unread);
 }

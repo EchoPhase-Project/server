@@ -6,6 +6,7 @@ using EchoPhase.DAL.Postgres;
 using EchoPhase.DAL.Postgres.Configurations;
 using EchoPhase.DAL.Postgres.Models;
 using EchoPhase.Storage;
+using EchoPhase.Types.Paging;
 using EchoPhase.Types.Result;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -13,6 +14,9 @@ using Microsoft.Extensions.Options;
 
 namespace EchoPhase.Files
 {
+    /// <summary>A page of files and the cursor of the next one (null: the last page).</summary>
+    public sealed record FilePage(IReadOnlyList<StoredFile> Items, string? NextCursor);
+
     /// <summary>
     /// Users' files: a row in Postgres (what, whose, which purpose) and the
     /// bytes in object storage under files/{id}. An upload is a pending row
@@ -132,17 +136,29 @@ namespace EchoPhase.Files
                 : NotFound<StoredFile>();
         }
 
-        /// <summary>The owner's ready files, oldest first, a page after the given id.</summary>
-        public async Task<IReadOnlyList<StoredFile>> ListAsync(Guid ownerId, FilePurpose? purpose, Guid? after,
+        /// <summary>
+        /// A page of the owner's ready files, oldest first: the first page, or
+        /// the one after <paramref name="cursor"/> (the page before's next
+        /// cursor; one this list did not give is refused).
+        /// </summary>
+        public async Task<IServiceResult<FilePage>> ListAsync(Guid ownerId, FilePurpose? purpose, string? cursor,
             int limit, CancellationToken cancellationToken)
         {
             var query = _db.StoredFiles.AsNoTracking()
                 .Where(f => f.OwnerId == ownerId && f.Status == FileStatus.Ready);
             if (purpose is { } kind)
                 query = query.Where(f => f.Purpose == kind);
-            if (after is { } cursor)
-                query = query.Where(f => f.Id > cursor);
-            return await query.OrderBy(f => f.Id).Take(limit).ToListAsync(cancellationToken);
+            if (cursor is not null)
+            {
+                if (OpaqueCursor.Decode(cursor, 1) is not [var last] || OpaqueCursor.Id(last) is not { } after)
+                    return Fail<FilePage>(FileErrors.Invalid, "The cursor is not one this list gave.", "cursor");
+                query = query.Where(f => f.Id > after);
+            }
+            // One more than asked: whether there is a next page.
+            var rows = await query.OrderBy(f => f.Id).Take(limit + 1).ToListAsync(cancellationToken);
+            var page = rows.Take(limit).ToList();
+            var next = rows.Count > limit ? OpaqueCursor.Encode(page[^1].Id.ToString("N")) : null;
+            return ServiceResult<FilePage>.Success(new FilePage(page, next));
         }
 
         /// <summary>The bytes of a file (all, or a span of them); dispose the result.</summary>
@@ -290,8 +306,8 @@ namespace EchoPhase.Files
             return clean.Length == 0 ? "file" : clean;
         }
 
-        private static IServiceResult<T> Fail<T>(string code, string message) =>
-            ServiceResult<T>.Failure(new ServiceError(code, message));
+        private static IServiceResult<T> Fail<T>(string code, string message, string? field = null) =>
+            ServiceResult<T>.Failure(new ServiceError(code, message, field));
 
         private static IServiceResult<T> NotFound<T>() => Fail<T>(FileErrors.NotFound, "File not found.");
 

@@ -325,7 +325,7 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
         /// <summary>The runs of its workflows, newest first, a page at a time (pass nextCursor as cursor); its owner's only.</summary>
         [HttpGet("{id:guid}/runs")]
         [RequirePermission(Resources.Workflows, Permissions.Read)]
-        [ProducesResponseType<BlockRunPageResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType<CursorPageResponse<BlockRunResponse>>(StatusCodes.Status200OK)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status403Forbidden)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status404NotFound)]
@@ -340,7 +340,7 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
 
             var page = await _runs.ListByPackageAsync(User.GetUserId(), id, limit, cursor, ct);
             return page.Successful
-                ? Ok(new BlockRunPageResponse(page.Value.Items.Select(BlockRunResponse.From).ToList(), page.Value.NextCursor))
+                ? Ok(new CursorPageResponse<BlockRunResponse>(page.Value.Items.Select(BlockRunResponse.From).ToList(), page.Value.NextCursor))
                 : Failure(page.Error);
         }
 

@@ -56,7 +56,7 @@ namespace EchoPhase.Server.Controllers.Api.v1.Blocks
         /// <summary>The caller's runs, newest first.</summary>
         [HttpGet]
         [RequirePermission(Resources.Scripts, Permissions.Read)]
-        [ProducesResponseType<BlockRunPageResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType<CursorPageResponse<BlockRunResponse>>(StatusCodes.Status200OK)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> List(
             [FromQuery] int limit = 20, [FromQuery] string? cursor = null, CancellationToken ct = default)
@@ -66,7 +66,7 @@ namespace EchoPhase.Server.Controllers.Api.v1.Blocks
                 return Failure(result.Error);
 
             var page = result.Value;
-            return Ok(new BlockRunPageResponse(page.Items.Select(BlockRunResponse.From).ToList(), page.NextCursor));
+            return Ok(new CursorPageResponse<BlockRunResponse>(page.Items.Select(BlockRunResponse.From).ToList(), page.NextCursor));
         }
 
         /// <summary>

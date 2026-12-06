@@ -1,6 +1,7 @@
 // Copyright (c) 2025-2026 EchoPhase. Licensed under the BSD-3-Clause License.
 // See the LICENCE file in the repository root for full licence text.
 
+using System.ComponentModel.DataAnnotations;
 using EchoPhase.DAL.Abstractions.Repository;
 using EchoPhase.Security.Antiforgery.Attributes;
 using EchoPhase.Security.Authentication;
@@ -9,6 +10,7 @@ using EchoPhase.Security.Authentication.Jwt.Providers;
 using EchoPhase.Security.Authorization.Attributes;
 using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Controllers.Api.v1.Common;
+using EchoPhase.Types.Result;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EchoPhase.Server.Controllers.Api.v1.Sessions
@@ -28,14 +30,20 @@ namespace EchoPhase.Server.Controllers.Api.v1.Sessions
             _sessionProvider = sessionProvider;
         }
 
+        /// <summary>The caller's sessions, oldest first, a page at a time (pass the answer's nextCursor as `cursor`).</summary>
         [HttpGet]
         [RequirePermission(Resources.Sessions, Permissions.Read)]
-        public async Task<ActionResult<CursorPageResponse<SessionResponse>>> GetSessions(
-            [FromQuery] CursorOptions? cursor, CancellationToken ct = default)
+        [ProducesResponseType<CursorPageResponse<SessionResponse>>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> GetSessions([MaxLength(200)] string? cursor, [Range(1, 100)] int limit = 20,
+            CancellationToken ct = default)
         {
-            var page = await _sessionProvider.GetSessionsAsync(User.GetUserId(), cursor, ct);
-            return new CursorPageResponse<SessionResponse>(
-                page.Data.Select(SessionResponse.From).ToList(), page.NextCursor);
+            if (cursor is not null && CursorEncoder.Decode(cursor) is null)
+                return Failure(new ServiceError(ErrorCodes.Invalid, "The cursor is not one this list gave.", "cursor"));
+            var page = await _sessionProvider.GetSessionsAsync(User.GetUserId(),
+                new CursorOptions { After = cursor, Limit = limit }, ct);
+            return Ok(new CursorPageResponse<SessionResponse>(
+                page.Data.Select(SessionResponse.From).ToList(), page.NextCursor));
         }
 
         /// <summary>Signs out this device: revokes its session and clears the token cookies.</summary>

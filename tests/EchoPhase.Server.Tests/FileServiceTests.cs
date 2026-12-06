@@ -182,11 +182,13 @@ namespace EchoPhase.Server.Tests
             await Files().UploadAsync(_alice.Id, FilePurpose.Import, "data.json", Text("{}"), 2, Ct);
             await Files().UploadAsync(_bob.Id, FilePurpose.Attachment, "bob.txt", Text("x"), 1, Ct);
 
-            var first = await Files().ListAsync(_alice.Id, FilePurpose.Attachment, null, 2, Ct);
-            var rest = await Files().ListAsync(_alice.Id, FilePurpose.Attachment, first[^1].Id, 2, Ct);
+            var first = (await Files().ListAsync(_alice.Id, FilePurpose.Attachment, null, 2, Ct)).Ok();
+            var rest = (await Files().ListAsync(_alice.Id, FilePurpose.Attachment, first.NextCursor, 2, Ct)).Ok();
 
-            Assert.Equal(ids, first.Concat(rest).Select(f => f.Id));
-            Assert.Equal(4, (await Files().ListAsync(_alice.Id, null, null, 10, Ct)).Count);
+            Assert.Equal(ids, first.Items.Concat(rest.Items).Select(f => f.Id));
+            Assert.Null(rest.NextCursor);
+            Assert.Equal(4, (await Files().ListAsync(_alice.Id, null, null, 10, Ct)).Ok().Items.Count);
+            Assert.Equal(FileErrors.Invalid, (await Files().ListAsync(_alice.Id, null, "not-a-cursor", 2, Ct)).Error.Code);
         }
 
         [Fact]

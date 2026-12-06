@@ -28,10 +28,6 @@ namespace EchoPhase.Server.Controllers.Api.v1.Blocks
             run.Steps, run.ErrorCount);
     }
 
-    /// <param name="Data">The runs, newest first.</param>
-    /// <param name="NextCursor">Where the next page starts; null: this is the last.</param>
-    public sealed record BlockRunPageResponse(IReadOnlyList<BlockRunResponse> Data, string? NextCursor);
-
     /// <param name="Run">The run.</param>
     /// <param name="Result">Until it expires: its output, variables and errors, as the runner wrote them.</param>
     public sealed record BlockRunDetailsResponse(BlockRunResponse Run, JsonElement? Result);

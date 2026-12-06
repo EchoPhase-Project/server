@@ -80,15 +80,18 @@ namespace EchoPhase.Server.Controllers.Api.v1.Files
             return CreatedAtAction(nameof(Get), new { id = result.Value.Id }, FileResponse.From(result.Value));
         }
 
-        /// <summary>The caller's files, oldest first, a page at a time: pass the last id as `after`.</summary>
+        /// <summary>The caller's files, oldest first, a page at a time (pass the answer's nextCursor as `cursor`).</summary>
         [HttpGet]
         [RequirePermission(Resources.Files, Permissions.Read)]
-        [ProducesResponseType<FileResponse[]>(StatusCodes.Status200OK)]
-        public async Task<IActionResult> List(FilePurpose? purpose, Guid? after,
+        [ProducesResponseType<CursorPageResponse<FileResponse>>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> List(FilePurpose? purpose, [MaxLength(200)] string? cursor,
             [Range(1, 1000)] int limit = 100, CancellationToken ct = default)
         {
-            var files = await _files.ListAsync(User.GetUserId(), purpose, after, limit, ct);
-            return Ok(files.Select(FileResponse.From));
+            var result = await _files.ListAsync(User.GetUserId(), purpose, cursor, limit, ct);
+            return result.Successful
+                ? Ok(new CursorPageResponse<FileResponse>([.. result.Value.Items.Select(FileResponse.From)], result.Value.NextCursor))
+                : Failure(result.Error);
         }
 
         [HttpGet("{id:guid}")]

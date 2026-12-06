@@ -194,7 +194,7 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
         /// <summary>Its runs, newest first, a page at a time (pass nextCursor as cursor).</summary>
         [HttpGet("{id:guid}/runs")]
         [RequirePermission(Resources.Workflows, Permissions.Read)]
-        [ProducesResponseType<BlockRunPageResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType<CursorPageResponse<BlockRunResponse>>(StatusCodes.Status200OK)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Runs(Guid id, [Range(1, 100)] int limit = 20, [MaxLength(512)] string? cursor = null,
@@ -206,7 +206,7 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
 
             var page = await _runs.ListByWorkflowAsync(User.GetUserId(), id, limit, cursor, ct);
             return page.Successful
-                ? Ok(new BlockRunPageResponse(page.Value.Items.Select(BlockRunResponse.From).ToList(), page.Value.NextCursor))
+                ? Ok(new CursorPageResponse<BlockRunResponse>(page.Value.Items.Select(BlockRunResponse.From).ToList(), page.Value.NextCursor))
                 : Failure(page.Error);
         }
 

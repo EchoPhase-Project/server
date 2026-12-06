@@ -1,15 +1,14 @@
 // Copyright (c) 2025-2026 EchoPhase. Licensed under the BSD-3-Clause License.
 // See the LICENCE file in the repository root for full licence text.
 
-using System.Buffers.Text;
 using System.Globalization;
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json.Serialization;
 using EchoPhase.DAL.Postgres;
 using EchoPhase.DAL.Postgres.Configurations;
 using EchoPhase.DAL.Postgres.Models;
 using EchoPhase.Runners.Blocks.Models;
+using EchoPhase.Types.Paging;
 using EchoPhase.Types.Result;
 using Microsoft.EntityFrameworkCore;
 
@@ -113,26 +112,13 @@ namespace EchoPhase.Server.Services.Workflows
         private sealed record MineCursor(bool Own, DateTime UpdatedAt, Guid Id)
         {
             public override string ToString()
-                => Base64Url.EncodeToString(Encoding.UTF8.GetBytes($"{(Own ? 1 : 0)}|{UpdatedAt.Ticks}|{Id:N}"));
+                => OpaqueCursor.Encode(Own ? "1" : "0", OpaqueCursor.Time(UpdatedAt), Id.ToString("N"));
 
             public static MineCursor? Parse(string cursor)
-            {
-                try
-                {
-                    var parts = Encoding.UTF8.GetString(Base64Url.DecodeFromChars(cursor)).Split('|');
-                    return parts.Length == 3
-                        && parts[0] is "0" or "1"
-                        && long.TryParse(parts[1], CultureInfo.InvariantCulture, out var ticks)
-                        && ticks is >= 0 and <= 3155378975999999999
-                        && Guid.TryParseExact(parts[2], "N", out var id)
-                        ? new MineCursor(parts[0] == "1", new DateTime(ticks, DateTimeKind.Utc), id)
-                        : null;
-                }
-                catch (FormatException)
-                {
-                    return null;
-                }
-            }
+                => OpaqueCursor.Decode(cursor, 3) is [var own and ("0" or "1"), var time, var id]
+                   && OpaqueCursor.Time(time) is { } updatedAt && OpaqueCursor.Id(id) is { } value
+                    ? new MineCursor(own == "1", updatedAt, value)
+                    : null;
         }
 
         /// <summary>
@@ -181,26 +167,14 @@ namespace EchoPhase.Server.Services.Workflows
         private sealed record ExploreCursor(int Installs, DateTime UpdatedAt, Guid Id)
         {
             public override string ToString()
-                => Base64Url.EncodeToString(Encoding.UTF8.GetBytes($"{Installs}|{UpdatedAt.Ticks}|{Id:N}"));
+                => OpaqueCursor.Encode(Installs.ToString(CultureInfo.InvariantCulture), OpaqueCursor.Time(UpdatedAt), Id.ToString("N"));
 
             public static ExploreCursor? Parse(string cursor)
-            {
-                try
-                {
-                    var parts = Encoding.UTF8.GetString(Base64Url.DecodeFromChars(cursor)).Split('|');
-                    return parts.Length == 3
-                        && int.TryParse(parts[0], CultureInfo.InvariantCulture, out var installs)
-                        && long.TryParse(parts[1], CultureInfo.InvariantCulture, out var ticks)
-                        && ticks is >= 0 and <= 3155378975999999999
-                        && Guid.TryParseExact(parts[2], "N", out var id)
-                        ? new ExploreCursor(installs, new DateTime(ticks, DateTimeKind.Utc), id)
-                        : null;
-                }
-                catch (FormatException)
-                {
-                    return null;
-                }
-            }
+                => OpaqueCursor.Decode(cursor, 3) is [var installs, var time, var id]
+                   && int.TryParse(installs, NumberStyles.None, CultureInfo.InvariantCulture, out var count)
+                   && OpaqueCursor.Time(time) is { } updatedAt && OpaqueCursor.Id(id) is { } value
+                    ? new ExploreCursor(count, updatedAt, value)
+                    : null;
         }
 
         /// <summary>
