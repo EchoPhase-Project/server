@@ -4,6 +4,7 @@
 using System.Reflection;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using EchoPhase.Cli.Commands.Contract;
 using EchoPhase.Cli.Commands.Workflows;
 using EchoPhase.Configuration.Extensions;
 using EchoPhase.Connections.Extensions;
@@ -38,6 +39,7 @@ using EchoPhase.Security.Hashers.Extensions;
 using EchoPhase.Server.Extensions;
 using EchoPhase.Server.Middlewares;
 using EchoPhase.Server.OpenApi;
+using EchoPhase.Server.Realtime;
 using EchoPhase.Server.RouteConstraints;
 using EchoPhase.Server.Services.Blocks;
 using EchoPhase.Server.Services.Connections;
@@ -203,6 +205,7 @@ namespace EchoPhase.Server
             services.AddScoped<BlockRunEventsNotifier>();
             services.AddScoped<WorkflowService>();
             services.AddScoped<IWorkflowEditor, WorkflowEditor>();
+            services.AddSingleton<IGatewayContract, GatewayAsyncApi>();
             services.AddScoped<WorkflowPackageService>();
             services.AddScoped<IWorkflowSource, WorkflowProgramSource>();
             services.AddScoped<IWorkflowStore, WorkflowStore>();

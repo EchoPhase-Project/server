@@ -77,6 +77,25 @@ ASPNETCORE_ENVIRONMENT=Development \
     dotnet swagger tofile --output ../../artifacts/openapi.json bin/Debug/net10.0/EchoPhase.Server.dll v1
 '''
 
+# The gateway's protocol (AsyncAPI 3), beside the OpenAPI document: its
+# payloads refer to the schemas in ./openapi.json, so the two go together.
+[asyncapi]
+description = "Export the gateway's AsyncAPI document to artifacts/asyncapi.json"
+depends = ["openapi"]
+outputs = ["artifacts/asyncapi.json"]
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+cd src/EchoPhase.Server
+ASPNETCORE_ENVIRONMENT=Development \
+    dotnet bin/Debug/net10.0/EchoPhase.Server.dll asyncapi > ../../artifacts/asyncapi.json
+'''
+
+["asyncapi:validate"]
+description = "Validate artifacts/asyncapi.json (and the openapi.json it refers to) with the AsyncAPI CLI"
+depends = ["asyncapi"]
+run = "npx --yes @asyncapi/cli@6.3.1 validate artifacts/asyncapi.json --no-interactive"
+
 # Isopoh.Cryptography.Argon2 is built from source (upstream v2 + our patches,
 # branch `echophase`): nuget.org still serves the 1.x API as 2.0.0.
 ["isopoh:pack"]

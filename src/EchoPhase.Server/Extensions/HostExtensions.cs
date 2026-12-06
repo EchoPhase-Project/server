@@ -211,6 +211,10 @@ namespace EchoPhase.Server.Extensions
                     .WithExample(new[] { "prune", "--dry-run" })
                     .WithExample(new[] { "prune", "--older-than", "30d" });
 
+                config.AddCommand<Commands.Contract.AsyncApiCommand>("asyncapi")
+                    .WithDescription("Write the gateway's AsyncAPI document (its payloads refer to openapi.json) to stdout")
+                    .WithExample(new[] { "asyncapi" });
+
                 config.AddCommand<Commands.Check.CheckCommand>("check")
                     .WithDescription("Validate the settings and check Postgres, Scylla, Redis, object storage (if configured) and pending migrations")
                     .WithExample(new[] { "check" });
