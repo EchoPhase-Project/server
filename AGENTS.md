@@ -20,6 +20,7 @@ Get the tools from mise. Run `mise install --locked`, then run
 | Run some tests | `mise run test -- --filter-class '*Argon2*'` |
 | Examine the code style | `mise run lint` (to correct the style, run `mise run format`) |
 | Export the API contract | `mise run openapi` |
+| Export the gateway protocol | `mise run asyncapi` (to examine it, run `mise run asyncapi:validate`) |
 | Find incompatible changes in the contract | `mise run openapi:check` (this task uses the registry, refer to `docs/contributing/api.md`) |
 | Add a Postgres migration | `mise run migrations:add <Name>` |
 | Make sure that migrations include all model changes | `mise run migrations:check` |
@@ -92,6 +93,8 @@ The tests do not use a database or Docker. Do not start services for the tests.
 - Do not make incompatible changes to the API contract in a release series.
 - If more values can be added to an enum in the future, give it
   `[ExtensibleEnum]`.
+- Write each gateway event as a record with `[RealtimeEvent]`, and add it
+  to `RealtimeEvents.All`. Do not send an anonymous object.
 
 ### Workflow blocks and CLI commands
 

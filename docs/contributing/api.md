@@ -30,6 +30,20 @@ Use an existing controller as the reference
 - Each status code has `[ProducesResponseType]`. Errors use `ErrorBody`.
 - Each action gives its `CancellationToken` to the calls that it makes.
 
+## Gateway events
+
+- Write each gateway event as a `sealed record` with
+  `[RealtimeEvent(type, intent)]` in `Server/Realtime/RealtimeEvents.cs`.
+  Add it to `RealtimeEvents.All`. Do not send an anonymous object.
+  The OpenAPI and AsyncAPI documents use only this list.
+- Write `/// <param>` docs for the record and its data. These docs become
+  the descriptions in the two documents.
+- Do not change the wire shape of a released event. `RealtimeEventsTests`
+  compares the JSON with the shape that clients read.
+- Run `mise run asyncapi` to export `artifacts/asyncapi.json`. The task
+  exports `artifacts/openapi.json` first, because the AsyncAPI payloads refer
+  to its schemas.
+
 `Failure(error)` changes a service failure into a response.
 `ApiControllerBase.StatusFor` sets the status code. **If a new error code must
 not return 400, add its case to `StatusFor`.** If you do not add it, the code
