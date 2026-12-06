@@ -6,6 +6,7 @@ using EchoPhase.Notifications;
 using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Controllers.Api.v1.Notifications;
 using EchoPhase.Server.Interfaces.Services;
+using EchoPhase.Server.Realtime;
 
 namespace EchoPhase.Server.Services.Notifications
 {
@@ -25,7 +26,7 @@ namespace EchoPhase.Server.Services.Notifications
         public Task PublishAsync(Notification notification, CancellationToken ct = default)
             => _events.SendMessageToUsersAsync(
                 new HashSet<Guid> { notification.UserId },
-                new { type = "notification.created", notification = NotificationResponse.From(notification) },
+                new NotificationCreatedEvent(NotificationResponse.From(notification)),
                 new HashSet<string> { Intents.Notifications },
                 ct);
     }

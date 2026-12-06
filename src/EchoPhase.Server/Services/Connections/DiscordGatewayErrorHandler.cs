@@ -7,6 +7,7 @@ using EchoPhase.Connections;
 using EchoPhase.Connections.Services;
 using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Interfaces.Services;
+using EchoPhase.Server.Realtime;
 
 namespace EchoPhase.Server.Services.Connections
 {
@@ -56,17 +57,8 @@ namespace EchoPhase.Server.Services.Connections
             var events = scope.ServiceProvider.GetRequiredService<IEventService>();
             await events.SendMessageToUsersAsync(
                 [failure.UserId],
-                new
-                {
-                    type = "discord_gateway.failed",
-                    gateway = new
-                    {
-                        connectionId = failure.ConnectionId,
-                        connection = failure.TokenName,
-                        closeCode = failure.CloseCode,
-                        message = failure.Message
-                    }
-                },
+                new DiscordGatewayFailedEvent(new DiscordGatewayFailedData(
+                    failure.ConnectionId, failure.TokenName, failure.CloseCode, failure.Message)),
                 [Intents.Connections],
                 ct);
 

@@ -5,6 +5,7 @@ using EchoPhase.Connections.Models;
 using EchoPhase.Connections.Services;
 using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Interfaces.Services;
+using EchoPhase.Server.Realtime;
 
 namespace EchoPhase.Server.Services.Connections
 {
@@ -23,7 +24,7 @@ namespace EchoPhase.Server.Services.Connections
         public Task ReauthRequiredAsync(Guid userId, ConnectionSummary connection, CancellationToken ct = default)
             => _events.SendMessageToUsersAsync(
                 new HashSet<Guid> { userId },
-                new { type = "connection.reauth_required", connection },
+                new ConnectionReauthRequiredEvent(connection),
                 new HashSet<string> { Intents.Connections },
                 ct);
     }

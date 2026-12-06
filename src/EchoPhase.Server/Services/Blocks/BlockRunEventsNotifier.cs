@@ -4,6 +4,7 @@
 using EchoPhase.DAL.Scylla.Entities;
 using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Interfaces.Services;
+using EchoPhase.Server.Realtime;
 
 namespace EchoPhase.Server.Services.Blocks
 {
@@ -22,32 +23,24 @@ namespace EchoPhase.Server.Services.Blocks
         }
 
         public Task StartedAsync(BlockRun run, CancellationToken ct = default)
-            => SendAsync(run, "block_run.started", new { runId = run.RunId, status = run.Status }, ct);
+            => SendAsync(run.UserId, new BlockRunStartedEvent(new BlockRunStartedData(run.RunId, run.Status)), ct);
 
         public Task CompletedAsync(BlockRun run, CancellationToken ct = default)
-            => SendAsync(run, "block_run.completed", new
-            {
-                runId = run.RunId,
-                status = run.Status,
-                durationMs = run.DurationMs,
-                errorCount = run.ErrorCount
-            }, ct);
+            => SendAsync(run.UserId, new BlockRunCompletedEvent(
+                new BlockRunCompletedData(run.RunId, run.Status, run.DurationMs, run.ErrorCount)), ct);
 
         /// <summary>Where a running run is: steps so far and the block just finished.</summary>
         public Task ProgressAsync(Guid userId, Guid runId, int steps, int blockId, string blockType, CancellationToken ct = default)
-            => SendAsync(userId, "block_run.progress", new { runId, steps, blockId, blockType }, ct);
+            => SendAsync(userId, new BlockRunProgressEvent(new BlockRunProgressData(runId, steps, blockId, blockType)), ct);
 
         /// <summary>A block failed; the run may stop (handler error) or go on (skipped block).</summary>
         public Task BlockFailedAsync(Guid userId, Guid runId, int blockId, string errorType, string message, CancellationToken ct = default)
-            => SendAsync(userId, "block_run.block_failed", new { runId, blockId, errorType, message }, ct);
+            => SendAsync(userId, new BlockRunBlockFailedEvent(new BlockRunBlockFailedData(runId, blockId, errorType, message)), ct);
 
-        private Task SendAsync(BlockRun run, string type, object data, CancellationToken ct)
-            => SendAsync(run.UserId, type, data, ct);
-
-        private Task SendAsync(Guid userId, string type, object data, CancellationToken ct)
+        private Task SendAsync<T>(Guid userId, T message, CancellationToken ct)
             => _events.SendMessageToUsersAsync(
                 new HashSet<Guid> { userId },
-                new { type, run = data },
+                message,
                 new HashSet<string> { Intents.Blocks },
                 ct);
     }

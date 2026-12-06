@@ -52,6 +52,7 @@ using EchoPhase.Server.Services.Storage;
 using EchoPhase.Server.Services.Workflows;
 using EchoPhase.WebSockets.EventLog;
 using EchoPhase.WebSockets.Extensions;
+using EchoPhase.WebSockets.Processors.Payloads;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -126,12 +127,17 @@ namespace EchoPhase.Server
                 o.NonNullableReferenceTypesAsRequired();
                 // Enums that grow (block types): a new value is not a breaking change.
                 o.SchemaFilter<ExtensibleEnumSchemaFilter>();
+                // The gateway's events, though no endpoint returns them.
+                o.DocumentFilter<RealtimeEventsDocumentFilter>();
 
-                var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
-                var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
-                // Generated in every build: the contract's descriptions; the document still builds without it.
-                if (File.Exists(xmlPath))
-                    o.IncludeXmlComments(xmlPath);
+                // Generated in every build: the contract's descriptions (the
+                // gateway's payloads too); the document still builds without them.
+                foreach (var assembly in new[] { Assembly.GetExecutingAssembly(), typeof(HandshakePayload).Assembly })
+                {
+                    var xmlPath = Path.Combine(AppContext.BaseDirectory, $"{assembly.GetName().Name}.xml");
+                    if (File.Exists(xmlPath))
+                        o.IncludeXmlComments(xmlPath);
+                }
                 o.SwaggerDoc("v1", new OpenApiInfo
                 {
                     Version = "v1",

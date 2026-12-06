@@ -4,6 +4,7 @@
 using EchoPhase.Security.Authentication.Impersonation;
 using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Interfaces.Services;
+using EchoPhase.Server.Realtime;
 
 namespace EchoPhase.Server.Services.Impersonation
 {
@@ -22,7 +23,7 @@ namespace EchoPhase.Server.Services.Impersonation
         public Task StartedAsync(Guid targetId, ImpersonationNotice notice, CancellationToken ct = default)
             => _events.SendMessageToUsersAsync(
                 new HashSet<Guid> { targetId },
-                new { type = "impersonation.started", impersonation = notice },
+                new ImpersonationStartedEvent(notice),
                 new HashSet<string> { Intents.Impersonation },
                 ct);
     }
