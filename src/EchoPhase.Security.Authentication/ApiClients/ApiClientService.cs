@@ -11,6 +11,7 @@ using EchoPhase.Security.Authentication.Jwt.Claims;
 using EchoPhase.Security.Authentication.Jwt.Providers;
 using EchoPhase.Security.Authentication.Secrets;
 using EchoPhase.Security.BitMasks;
+using EchoPhase.Types.Changes;
 using EchoPhase.Types.Result;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +31,7 @@ namespace EchoPhase.Security.Authentication.ApiClients
         private readonly ApiClientSecretHasher _hasher;
         private readonly ApiClientOptions _settings;
         private readonly TimeProvider _time;
+        private readonly IDataChangeEvents _changes;
 
         public ApiClientService(
             ApiClientRepository repository,
@@ -38,7 +40,8 @@ namespace EchoPhase.Security.Authentication.ApiClients
             IJwtTokenProvider jwt,
             ApiClientSecretHasher hasher,
             IOptions<AuthenticationOptions> settings,
-            TimeProvider time)
+            TimeProvider time,
+            IDataChangeEvents? changes = null)
         {
             _repository = repository;
             _users = users;
@@ -47,6 +50,7 @@ namespace EchoPhase.Security.Authentication.ApiClients
             _hasher = hasher;
             _settings = settings.Value.ApiClients;
             _time = time;
+            _changes = changes ?? NullDataChangeEvents.Instance;
         }
 
         private static string GenerateSecret()
@@ -102,6 +106,7 @@ namespace EchoPhase.Security.Authentication.ApiClients
 
             _repository.Add(client);
             await _repository.SaveAsync(ct);
+            await _changes.ChangedAsync(DataKind.ApiClient, client.Id, null, [userId], ct);
 
             return ServiceResult<ApiClientCreated>.Success(new ApiClientCreated(client, secret));
         }
@@ -118,6 +123,7 @@ namespace EchoPhase.Security.Authentication.ApiClients
             client.SecretRotatedAt = _time.GetUtcNow().UtcDateTime;
 
             await _repository.SaveAsync(ct);
+            await _changes.ChangedAsync(DataKind.ApiClient, client.Id, null, [userId], ct);
             return ServiceResult<string>.Success(secret);
         }
 
@@ -129,6 +135,7 @@ namespace EchoPhase.Security.Authentication.ApiClients
 
             client.PreviousSecretHash = null;
             await _repository.SaveAsync(ct);
+            await _changes.ChangedAsync(DataKind.ApiClient, client.Id, null, [userId], ct);
             return ServiceResult.Success();
         }
 
@@ -140,6 +147,7 @@ namespace EchoPhase.Security.Authentication.ApiClients
 
             _repository.Remove(client);
             await _repository.SaveAsync(ct);
+            await _changes.RemovedAsync(DataKind.ApiClient, clientId, [userId], ct);
             return ServiceResult.Success();
         }
 

@@ -4,6 +4,7 @@
 using EchoPhase.DAL.Postgres;
 using EchoPhase.DAL.Postgres.Configurations;
 using EchoPhase.DAL.Postgres.Models;
+using EchoPhase.Types.Changes;
 using EchoPhase.Types.Result;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -24,13 +25,16 @@ namespace EchoPhase.Notes
         private readonly INoteEvents _events;
         private readonly TimeProvider _time;
         private readonly ILogger<NoteService> _logger;
+        private readonly IDataChangeEvents _changes;
 
-        public NoteService(PostgresContext db, INoteEvents events, TimeProvider time, ILogger<NoteService> logger)
+        public NoteService(PostgresContext db, INoteEvents events, TimeProvider time, ILogger<NoteService> logger,
+            IDataChangeEvents? changes = null)
         {
             _db = db;
             _events = events;
             _time = time;
             _logger = logger;
+            _changes = changes ?? NullDataChangeEvents.Instance;
         }
 
         public async Task<IServiceResult<NoteView>> CreateAsync(Guid ownerId, NoteInput input, CancellationToken ct = default)
@@ -52,6 +56,7 @@ namespace EchoPhase.Notes
             };
             _db.Notes.Add(note);
             await _db.SaveChangesAsync(ct);
+            await _changes.ChangedAsync(DataKind.Note, note.Id, note.ConcurrencyStamp, [ownerId], ct);
             return ServiceResult<NoteView>.Success(new NoteView(note, NoteAccess.Owner));
         }
 
@@ -142,6 +147,7 @@ namespace EchoPhase.Notes
             note.UpdatedAt = Now();
             if (!await TrySaveAsync(ct))
                 return Fail<NoteView>(NoteErrors.Conflict, ChangedMeanwhile);
+            await ChangedAsync(note, ct);
             return ServiceResult<NoteView>.Success(view);
         }
 
@@ -162,6 +168,7 @@ namespace EchoPhase.Notes
             note.UpdatedAt = Now();
             if (!await TrySaveAsync(ct))
                 return Fail<NoteView>(NoteErrors.Conflict, ChangedMeanwhile);
+            await ChangedAsync(note, ct);
             return ServiceResult<NoteView>.Success(view);
         }
 
@@ -174,8 +181,10 @@ namespace EchoPhase.Notes
             if (view.Access != NoteAccess.Owner)
                 return ServiceResult.Failure(new ServiceError(NoteErrors.Forbidden, "Only the note's owner may delete it."));
 
+            var audience = await AudienceAsync(view.Note, ct);
             _db.Notes.Remove(view.Note);
             await _db.SaveChangesAsync(ct);
+            await _changes.RemovedAsync(DataKind.Note, noteId, audience, ct);
             return ServiceResult.Success();
         }
 
@@ -222,6 +231,8 @@ namespace EchoPhase.Notes
             share.CanEdit = canEdit;
             await _db.SaveChangesAsync(ct);
             share.User = user;
+            if (await _db.Notes.AsNoTracking().FirstOrDefaultAsync(n => n.Id == noteId, ct) is { } shared)
+                await ChangedAsync(shared, ct);
 
             if (isNew)
             {
@@ -249,6 +260,9 @@ namespace EchoPhase.Notes
 
             _db.NoteShares.Remove(share);
             await _db.SaveChangesAsync(ct);
+            await _changes.RemovedAsync(DataKind.Note, noteId, [sharedWith], ct);
+            if (await _db.Notes.AsNoTracking().FirstOrDefaultAsync(n => n.Id == noteId, ct) is { } note)
+                await ChangedAsync(note, ct);
             return ServiceResult.Success();
         }
 
@@ -285,6 +299,8 @@ namespace EchoPhase.Notes
                 note.RemindAt = null;
                 if (!await TrySaveAsync(ct))
                     continue; // Another server took it, or the owner changed it meanwhile.
+                // A new stamp: an open editor would save over it and fail.
+                await _changes.ChangedAsync(DataKind.Note, note.Id, note.ConcurrencyStamp, [note.OwnerId], ct);
 
                 try
                 {
@@ -373,6 +389,21 @@ namespace EchoPhase.Notes
                 .FirstOrDefault(l => l.Length > 0) ?? string.Empty;
             return line.Length <= DerivedTitleLength ? line : line[..(DerivedTitleLength - 1)].TrimEnd() + "…";
         }
+
+        // The owner and the users the note is shared with: who may read it.
+        private async Task<IReadOnlyCollection<Guid>> AudienceAsync(Note note, CancellationToken ct)
+            =>
+            [
+                note.OwnerId,
+                .. await _db.NoteShares.AsNoTracking()
+                    .Where(s => s.NoteId == note.Id)
+                    .Select(s => s.UserId)
+                    .ToListAsync(ct),
+            ];
+
+        private async Task ChangedAsync(Note note, CancellationToken ct)
+            => await _changes.ChangedAsync(DataKind.Note, note.Id, note.ConcurrencyStamp,
+                await AudienceAsync(note, ct), ct);
 
         private async Task TellAsync(Func<Task> tell)
         {

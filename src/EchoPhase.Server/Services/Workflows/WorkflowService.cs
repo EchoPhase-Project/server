@@ -17,6 +17,7 @@ using EchoPhase.Runners.Blocks.Params;
 using EchoPhase.Runners.Blocks.Triggers;
 using EchoPhase.Runners.Blocks.Validation;
 using EchoPhase.Server.Services.Blocks;
+using EchoPhase.Types.Changes;
 using EchoPhase.Types.Result;
 using EchoPhase.Types.Result.Extensions;
 using Microsoft.EntityFrameworkCore;
@@ -75,6 +76,7 @@ namespace EchoPhase.Server.Services.Workflows
         private readonly BlocksOptions _options;
         private readonly TimeProvider _time;
         private readonly IWorkflowTriggerReloader _discordTriggers;
+        private readonly IDataChangeEvents _changes;
 
         public WorkflowService(
             WorkflowRepository workflows,
@@ -83,7 +85,8 @@ namespace EchoPhase.Server.Services.Workflows
             BlockProgramValidator validator,
             IOptions<RunnerOptions> options,
             TimeProvider time,
-            IWorkflowTriggerReloader discordTriggers)
+            IWorkflowTriggerReloader discordTriggers,
+            IDataChangeEvents? changes = null)
         {
             _workflows = workflows;
             _users = users;
@@ -92,6 +95,7 @@ namespace EchoPhase.Server.Services.Workflows
             _options = options.Value.Blocks;
             _time = time;
             _discordTriggers = discordTriggers;
+            _changes = changes ?? NullDataChangeEvents.Instance;
         }
 
         /// <summary>The user's workflows, of one package or all.</summary>
@@ -151,6 +155,9 @@ namespace EchoPhase.Server.Services.Workflows
             await _workflows.ReplaceSchedulesAsync(workflow.Id, await SchedulesAsync(workflow, program, ct), ct);
             await _workflows.SaveAsync(ct);
             await _discordTriggers.ReloadUserAsync(userId, ct);
+            await ChangedAsync(workflow, ct);
+            if (packageId is null)
+                await _changes.ChangedAsync(DataKind.Package, package.Id, package.ConcurrencyStamp, [userId], ct);
 
             return ServiceResult<WorkflowDetails>.Success(new WorkflowDetails(workflow, program));
         }
@@ -247,6 +254,7 @@ namespace EchoPhase.Server.Services.Workflows
             if (changed)
                 await _workflows.PruneVersionsAsync(workflow.Id, MaxVersions, ct);
             await _discordTriggers.ReloadUserAsync(userId, ct);
+            await ChangedAsync(workflow, ct);
 
             return ServiceResult<WorkflowDetails>.Success(new WorkflowDetails(workflow, program));
         }
@@ -350,6 +358,14 @@ namespace EchoPhase.Server.Services.Workflows
                 : ServiceResult<WorkflowImport>.Failure(created.Error);
         }
 
+        // Its owner and the users its package is shared with: who get its changes.
+        private async Task<IReadOnlyCollection<Guid>> AudienceAsync(Workflow workflow, CancellationToken ct)
+            => [workflow.UserId, .. await _workflows.SharedWithAsync(workflow.PackageId, ct)];
+
+        private async Task ChangedAsync(Workflow workflow, CancellationToken ct)
+            => await _changes.ChangedAsync(DataKind.Workflow, workflow.Id, workflow.ConcurrencyStamp,
+                await AudienceAsync(workflow, ct), ct);
+
         // Letters, digits, - and _: a name any system takes as a file name.
         private static string FileNameOf(string name)
         {
@@ -370,9 +386,11 @@ namespace EchoPhase.Server.Services.Workflows
                 return ServiceResult.Failure(e => e.Set(WorkflowErrors.Conflict, used));
 
             // Schedules go with it (cascade).
+            var audience = await AudienceAsync(workflow, ct);
             _workflows.Remove(workflow);
             await _workflows.SaveAsync(ct);
             await _discordTriggers.ReloadUserAsync(userId, ct);
+            await _changes.RemovedAsync(DataKind.Workflow, id, audience, ct);
             return ServiceResult.Success();
         }
 

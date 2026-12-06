@@ -8,6 +8,7 @@ using EchoPhase.Connections.Models;
 using EchoPhase.Connections.Providers;
 using EchoPhase.DAL.Postgres.Models;
 using EchoPhase.DAL.Postgres.Repositories;
+using EchoPhase.Types.Changes;
 using EchoPhase.Types.Result;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -33,6 +34,7 @@ namespace EchoPhase.Connections.Services
         private readonly ClientsOptions _options;
         private readonly ILogger<ConnectionService> _logger;
         private readonly TimeProvider _time;
+        private readonly IDataChangeEvents _changes;
 
         public ConnectionService(
             ConnectionRepository repository,
@@ -43,7 +45,8 @@ namespace EchoPhase.Connections.Services
             IConnectionEvents events,
             IOptions<ClientsOptions> options,
             ILogger<ConnectionService> logger,
-            TimeProvider time)
+            TimeProvider time,
+            IDataChangeEvents? changes = null)
         {
             _repository = repository;
             _apps = apps;
@@ -54,6 +57,7 @@ namespace EchoPhase.Connections.Services
             _options = options.Value;
             _logger = logger;
             _time = time;
+            _changes = changes ?? NullDataChangeEvents.Instance;
         }
 
         // ── Read ─────────────────────────────────────────────────────────────
@@ -137,6 +141,7 @@ namespace EchoPhase.Connections.Services
 
             _repository.Remove(connection);
             await _repository.SaveAsync(ct);
+            await _changes.RemovedAsync(DataKind.Connection, connectionId, [userId], ct);
             return ServiceResult.Success();
         }
 
@@ -410,6 +415,8 @@ namespace EchoPhase.Connections.Services
             {
                 _repository.Detach(connection);
             }
+            // Its status, expiry or account: the connections page in the user's other tabs.
+            await _changes.ChangedAsync(DataKind.Connection, connection.Id, null, [connection.UserId], ct);
         }
 
         private bool IsExpiring(Connection connection)

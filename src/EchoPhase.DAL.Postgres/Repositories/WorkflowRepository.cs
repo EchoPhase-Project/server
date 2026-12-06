@@ -79,6 +79,13 @@ namespace EchoPhase.DAL.Postgres.Repositories
 
         public void RemoveSchedule(WorkflowSchedule schedule) => _context.WorkflowSchedules.Remove(schedule);
 
+        /// <summary>The users a package is shared with (besides its owner).</summary>
+        public Task<List<Guid>> SharedWithAsync(Guid packageId, CancellationToken ct = default)
+            => _context.WorkflowPackageShares.AsNoTracking()
+                .Where(s => s.PackageId == packageId)
+                .Select(s => s.UserId)
+                .ToListAsync(ct);
+
         /// <summary>One of the user's packages, tracked; null when it is not theirs.</summary>
         public Task<WorkflowPackage?> PackageAsync(Guid ownerId, Guid id, CancellationToken ct = default)
             => _context.WorkflowPackages.FirstOrDefaultAsync(p => p.Id == id && p.OwnerId == ownerId, ct);

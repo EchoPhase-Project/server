@@ -11,6 +11,7 @@ using EchoPhase.DAL.Postgres.Repositories;
 using EchoPhase.DAL.Redis.Interfaces;
 using EchoPhase.DAL.Redis.Models;
 using EchoPhase.Security.Hashers;
+using EchoPhase.Types.Changes;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 
@@ -27,6 +28,7 @@ namespace EchoPhase.Identity
         private readonly ICacheContext _cacheContext;
         private readonly IRoleService _roleService;
         private readonly PasswordHashingGate _hashing;
+        private readonly IDataChangeEvents _changes;
 
         public UserService(
             PostgresContext context,
@@ -35,7 +37,8 @@ namespace EchoPhase.Identity
             PasswordHashingGate hashing,
             IWebHostEnvironment environment,
             ICacheContext cacheContext,
-            IRoleService roleService
+            IRoleService roleService,
+            IDataChangeEvents? changes = null
         ) : base(repository)
         {
             _context = context;
@@ -44,6 +47,7 @@ namespace EchoPhase.Identity
             _environment = environment;
             _cacheContext = cacheContext;
             _roleService = roleService;
+            _changes = changes ?? NullDataChangeEvents.Instance;
         }
 
         public async Task<IdentityResult> CreateUserAsync(
@@ -134,6 +138,9 @@ namespace EchoPhase.Identity
             var result = await _userManager.UpdateAsync(user);
             if (!result.Succeeded)
                 user.UserName = previousUserName;
+            else
+                // The header and menus in the user's other tabs.
+                await _changes.ChangedAsync(DataKind.User, user.Id, null, [user.Id]);
             return result;
         }
 

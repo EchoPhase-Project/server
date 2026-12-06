@@ -3,6 +3,7 @@
 
 using EchoPhase.Configuration.Notifications;
 using EchoPhase.DAL.Scylla.Entities;
+using EchoPhase.Types.Changes;
 using EchoPhase.Types.Result;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -24,15 +25,18 @@ namespace EchoPhase.Notifications
         private readonly NotificationsOptions _options;
         private readonly TimeProvider _time;
         private readonly ILogger<NotificationService> _logger;
+        private readonly IDataChangeEvents _changes;
 
         public NotificationService(INotificationStore store, INotificationPublisher publisher,
-            IOptions<NotificationsOptions> options, TimeProvider time, ILogger<NotificationService> logger)
+            IOptions<NotificationsOptions> options, TimeProvider time, ILogger<NotificationService> logger,
+            IDataChangeEvents? changes = null)
         {
             _store = store;
             _publisher = publisher;
             _options = options.Value;
             _time = time;
             _logger = logger;
+            _changes = changes ?? NullDataChangeEvents.Instance;
         }
 
         /// <summary>
@@ -112,6 +116,7 @@ namespace EchoPhase.Notifications
             if (notification is null)
                 return NotFound();
             await _store.DeleteAsync(notification, ct);
+            await _changes.RemovedAsync(DataKind.Notification, id, [userId], ct);
             return ServiceResult.Success();
         }
 
@@ -125,6 +130,8 @@ namespace EchoPhase.Notifications
                 return;
             notification.Read = true;
             await _store.SaveAsync(notification, left, ct);
+            // The bell in the user's other tabs: one unread less.
+            await _changes.ChangedAsync(DataKind.Notification, notification.Id, null, [notification.UserId], ct);
         }
 
         private static string Cut(string? text, int max)

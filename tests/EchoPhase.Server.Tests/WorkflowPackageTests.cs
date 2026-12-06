@@ -16,6 +16,7 @@ using EchoPhase.Runners.Blocks.Runs;
 using EchoPhase.Runners.Blocks.Validation;
 using EchoPhase.Server.Services.Blocks;
 using EchoPhase.Server.Services.Workflows;
+using EchoPhase.Types.Changes;
 using EchoPhase.Types.Result;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -82,6 +83,7 @@ namespace EchoPhase.Server.Tests
         private readonly RunnerOptions _options = new();
         private readonly User _ann = new("Ann") { UserName = "ann", NormalizedUserName = "ANN" };
         private readonly User _bob = new("Bob") { UserName = "bob", NormalizedUserName = "BOB" };
+        private readonly RecordingDataChanges _changes = new();
 
         public WorkflowPackageTests()
         {
@@ -110,9 +112,11 @@ namespace EchoPhase.Server.Tests
         private WorkflowService Workflows() => new(new WorkflowRepository(_db), new UserRepository(_db),
             new BlockRunService(_scylla.Context(), new BlockRunQueue(Options.Create(_options)), new BlockRunRegistry(),
                 Options.Create(_options), _time, new BlockProgramValidator(Types), new WorkflowVersionTests.NoWorkflows()),
-            new BlockProgramValidator(Types), Options.Create(_options), _time, new WorkflowVersionTests.NoTriggers());
+            new BlockProgramValidator(Types), Options.Create(_options), _time, new WorkflowVersionTests.NoTriggers(),
+            _changes);
 
-        private WorkflowPackageService Packages() => new(_db, Workflows(), new WorkflowVersionTests.NoTriggers(), _time);
+        private WorkflowPackageService Packages() => new(_db, Workflows(), new WorkflowVersionTests.NoTriggers(), _time,
+            _changes);
 
         private static PackageInput Input(PackageVisibility visibility = PackageVisibility.Private, Guid? errorWorkflow = null,
             params string[] tags)
@@ -154,6 +158,34 @@ namespace EchoPhase.Server.Tests
                 new PackagePublish([pair.Main.Id, pair.OnError.Id], null, "First."), Ct)).Ok();
             Assert.Equal("ann", Must.Present((await Packages().GetAsync(_ann.Id, pair.Package, Ct)).Ok().Package.Owner).UserName);
             return pair.Package;
+        }
+
+        [Fact]
+        public async Task Changes_GoToTheOwnerAndTheSharedWith_AndALeftPackageIsRemovedForThatUserOnly()
+        {
+            var created = (await Workflows().CreateAsync(_ann.Id, null, null, "alone", Solo, false, Ct)).Ok().Workflow;
+            var package = created.PackageId;
+            (await Packages().ShareAsync(_ann.Id, package, "bob", Ct)).Ok();
+            (await Workflows().UpdateAsync(_ann.Id, null, created.Id, "renamed", Solo, true, null, Ct)).Ok();
+            Assert.True((await Packages().UnshareAsync(_bob.Id, package, _bob.Id, Ct)).Successful);
+            Assert.True((await Workflows().DeleteAsync(_ann.Id, created.Id, Ct)).Successful);
+            Assert.True((await Packages().DeleteAsync(_ann.Id, package, Ct)).Successful);
+
+            Guid[] ann = [_ann.Id], both = [.. new[] { _ann.Id, _bob.Id }.Order()], bob = [_bob.Id];
+            Assert.Equal(
+            [
+                ("changed", created.Id, ann),
+                ("changed", created.Id, both),
+                ("removed", created.Id, ann),
+            ], _changes.Of(DataKind.Workflow));
+            Assert.Equal(
+            [
+                ("changed", package, ann),
+                ("changed", package, both),
+                ("removed", package, bob),
+                ("changed", package, ann),
+                ("removed", package, ann),
+            ], _changes.Of(DataKind.Package));
         }
 
         [Fact]

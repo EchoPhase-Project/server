@@ -40,6 +40,23 @@ namespace EchoPhase.Server.Realtime
             typeof(ConnectionReauthRequiredEvent),
             typeof(DiscordGatewayFailedEvent),
             typeof(ImpersonationStartedEvent),
+            typeof(NoteChangedEvent),
+            typeof(NoteRemovedEvent),
+            typeof(PackageChangedEvent),
+            typeof(PackageRemovedEvent),
+            typeof(WorkflowChangedEvent),
+            typeof(WorkflowRemovedEvent),
+            typeof(FileChangedEvent),
+            typeof(FileRemovedEvent),
+            typeof(SessionChangedEvent),
+            typeof(SessionRemovedEvent),
+            typeof(ApiClientChangedEvent),
+            typeof(ApiClientRemovedEvent),
+            typeof(ConnectionChangedEvent),
+            typeof(ConnectionRemovedEvent),
+            typeof(NotificationChangedEvent),
+            typeof(NotificationRemovedEvent),
+            typeof(UserChangedEvent),
         ];
     }
 

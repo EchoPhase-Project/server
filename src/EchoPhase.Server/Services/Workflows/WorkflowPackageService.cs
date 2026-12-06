@@ -8,6 +8,7 @@ using EchoPhase.DAL.Postgres;
 using EchoPhase.DAL.Postgres.Configurations;
 using EchoPhase.DAL.Postgres.Models;
 using EchoPhase.Runners.Blocks.Models;
+using EchoPhase.Types.Changes;
 using EchoPhase.Types.Paging;
 using EchoPhase.Types.Result;
 using Microsoft.EntityFrameworkCore;
@@ -79,13 +80,16 @@ namespace EchoPhase.Server.Services.Workflows
         private readonly WorkflowService _workflows;
         private readonly IWorkflowTriggerReloader _triggers;
         private readonly TimeProvider _time;
+        private readonly IDataChangeEvents _changes;
 
-        public WorkflowPackageService(PostgresContext db, WorkflowService workflows, IWorkflowTriggerReloader triggers, TimeProvider time)
+        public WorkflowPackageService(PostgresContext db, WorkflowService workflows, IWorkflowTriggerReloader triggers,
+            TimeProvider time, IDataChangeEvents? changes = null)
         {
             _db = db;
             _workflows = workflows;
             _triggers = triggers;
             _time = time;
+            _changes = changes ?? NullDataChangeEvents.Instance;
         }
 
         /// <summary>The user's packages, then those shared with them, recently changed first.</summary>
@@ -272,6 +276,7 @@ namespace EchoPhase.Server.Services.Workflows
             Apply(package, input, now);
             _db.WorkflowPackages.Add(package);
             await _db.SaveChangesAsync(ct);
+            await _changes.ChangedAsync(DataKind.Package, package.Id, package.ConcurrencyStamp, [userId], ct);
             package.Owner = await _db.Users.FindAsync([userId], ct);
             return ServiceResult<PackageView>.Success(new PackageView(package, PackageAccess.Owner));
         }
@@ -310,6 +315,7 @@ namespace EchoPhase.Server.Services.Workflows
                 // Another publish took the number (unique index) or changed the package.
                 return Fail<PackageVersionDetails>(ErrorCodes.Conflict, "The package changed meanwhile; publish again.");
             }
+            await ChangedAsync(package, ct);
             return ServiceResult<PackageVersionDetails>.Success(new PackageVersionDetails(version, content.Value, package.OwnerId));
         }
 
@@ -337,6 +343,7 @@ namespace EchoPhase.Server.Services.Workflows
             {
                 return Fail<PackageView>(ErrorCodes.Conflict, ChangedMeanwhile);
             }
+            await ChangedAsync(package, ct);
             return owned;
         }
 
@@ -350,9 +357,11 @@ namespace EchoPhase.Server.Services.Workflows
             if (!owned.Successful)
                 return ServiceResult.Failure(owned.Error);
 
+            var audience = await AudienceAsync(owned.Value.Package, ct);
             _db.WorkflowPackages.Remove(owned.Value.Package);
             await _db.SaveChangesAsync(ct);
             await _triggers.ReloadUserAsync(userId, ct);
+            await _changes.RemovedAsync(DataKind.Package, id, audience, ct);
             return ServiceResult.Success();
         }
 
@@ -393,6 +402,7 @@ namespace EchoPhase.Server.Services.Workflows
                 share = new WorkflowPackageShare { PackageId = id, UserId = user.Id, CreatedAt = Now() };
                 _db.WorkflowPackageShares.Add(share);
                 await _db.SaveChangesAsync(ct);
+                await ChangedAsync(owned.Value.Package, ct);
             }
             share.User = user;
             return ServiceResult<WorkflowPackageShare>.Success(share);
@@ -413,6 +423,8 @@ namespace EchoPhase.Server.Services.Workflows
 
             _db.WorkflowPackageShares.Remove(share);
             await _db.SaveChangesAsync(ct);
+            await _changes.RemovedAsync(DataKind.Package, id, [sharedWith], ct);
+            await ChangedAsync(view.Package, ct);
             return ServiceResult.Success();
         }
 
@@ -489,12 +501,31 @@ namespace EchoPhase.Server.Services.Workflows
                 install.Version = found.Value.Version.Version;
                 install.InstalledAt = now;
                 await _db.SaveChangesAsync(ct);
+                // One install more on the source's card.
+                await ChangedAsync(source, ct);
             }
+            await _changes.ChangedAsync(DataKind.Package, package.Id, package.ConcurrencyStamp, [userId], ct);
 
             package.Owner = await _db.Users.FindAsync([userId], ct);
             return ServiceResult<PackageInstall>.Success(new PackageInstall(
                 new PackageView(package, PackageAccess.Owner, Workflows: created.Value.Count), found.Value, created.Value, missing));
         }
+
+        // The owner and the users the package is shared with: who get its changes.
+        // (A public package's other readers see them on their next read.)
+        private async Task<IReadOnlyCollection<Guid>> AudienceAsync(WorkflowPackage package, CancellationToken ct)
+            =>
+            [
+                package.OwnerId,
+                .. await _db.WorkflowPackageShares.AsNoTracking()
+                    .Where(s => s.PackageId == package.Id)
+                    .Select(s => s.UserId)
+                    .ToListAsync(ct),
+            ];
+
+        private async Task ChangedAsync(WorkflowPackage package, CancellationToken ct)
+            => await _changes.ChangedAsync(DataKind.Package, package.Id, package.ConcurrencyStamp,
+                await AudienceAsync(package, ct), ct);
 
         // The publish's workflows as a package version's content.
         private async Task<IServiceResult<WorkflowPackageContent>> ContentAsync(WorkflowPackage package, PackagePublish publish,

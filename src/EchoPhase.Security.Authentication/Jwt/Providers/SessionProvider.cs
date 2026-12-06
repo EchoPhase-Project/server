@@ -10,6 +10,7 @@ using EchoPhase.DAL.Postgres.Models;
 using EchoPhase.DAL.Postgres.Repositories;
 using EchoPhase.Security.Authentication.Jwt.Claims;
 using EchoPhase.Security.Authentication.Secrets;
+using EchoPhase.Types.Changes;
 using EchoPhase.Types.Result;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,7 @@ namespace EchoPhase.Security.Authentication.Jwt.Providers
         private readonly SessionTokenHasher _hasher;
         private readonly ISessionEvents _events;
         private readonly TimeProvider _time;
+        private readonly IDataChangeEvents _changes;
 
         public SessionProvider(
             SessionRepository repository,
@@ -38,7 +40,8 @@ namespace EchoPhase.Security.Authentication.Jwt.Providers
             UserRepository userRepository,
             SessionTokenHasher hasher,
             ISessionEvents events,
-            TimeProvider time)
+            TimeProvider time,
+            IDataChangeEvents? changes = null)
         {
             _repository = repository;
             _db = db;
@@ -48,6 +51,7 @@ namespace EchoPhase.Security.Authentication.Jwt.Providers
             _hasher = hasher;
             _events = events;
             _time = time;
+            _changes = changes ?? NullDataChangeEvents.Instance;
         }
 
         private static string GenerateToken()
@@ -66,6 +70,8 @@ namespace EchoPhase.Security.Authentication.Jwt.Providers
 
             _db.Sessions.Add(session);
             await _db.SaveChangesAsync(ct);
+            // The sessions page in the user's other tabs and devices.
+            await _changes.ChangedAsync(DataKind.Session, session.Id, null, [user.Id], ct);
 
             var jwt = await GenerateJwtAsync(user, session.Id);
             return new TokenInitial

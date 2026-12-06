@@ -6,6 +6,7 @@ using EchoPhase.DAL.Postgres;
 using EchoPhase.DAL.Postgres.Configurations;
 using EchoPhase.DAL.Postgres.Models;
 using EchoPhase.Storage;
+using EchoPhase.Types.Changes;
 using EchoPhase.Types.Paging;
 using EchoPhase.Types.Result;
 using Microsoft.EntityFrameworkCore;
@@ -36,9 +37,10 @@ namespace EchoPhase.Files
         private readonly TimeProvider _time;
         private readonly ILogger<FileService> _logger;
         private readonly IFileEvents? _events;
+        private readonly IDataChangeEvents _changes;
 
         public FileService(PostgresContext db, IObjectStorage storage, IOptions<FilesOptions> options,
-            TimeProvider time, ILogger<FileService> logger, IFileEvents? events = null)
+            TimeProvider time, ILogger<FileService> logger, IFileEvents? events = null, IDataChangeEvents? changes = null)
         {
             _db = db;
             _storage = storage;
@@ -46,6 +48,7 @@ namespace EchoPhase.Files
             _time = time;
             _logger = logger;
             _events = events;
+            _changes = changes ?? NullDataChangeEvents.Instance;
         }
 
         /// <summary>The limit of a file of this purpose.</summary>
@@ -119,6 +122,7 @@ namespace EchoPhase.Files
             file.Status = FileStatus.Ready;
             file.UpdatedAt = _time.GetUtcNow().UtcDateTime;
             await _db.SaveChangesAsync(cancellationToken);
+            await _changes.ChangedAsync(DataKind.File, file.Id, null, [ownerId], cancellationToken);
             await WarnAboutQuotaAsync(ownerId, used, used + file.Size, cancellationToken);
             return ServiceResult<StoredFile>.Success(file);
         }
@@ -179,6 +183,7 @@ namespace EchoPhase.Files
 
             _db.StoredFiles.Remove(file);
             await _db.SaveChangesAsync(cancellationToken);
+            await _changes.RemovedAsync(DataKind.File, fileId, [ownerId], cancellationToken);
             await RemoveBytesAsync(file.StorageKey);
             return ServiceResult.Success();
         }
@@ -198,6 +203,7 @@ namespace EchoPhase.Files
             var previous = user.AvatarFileId;
             user.AvatarFileId = uploaded.Value.Id;
             await _db.SaveChangesAsync(cancellationToken);
+            await _changes.ChangedAsync(DataKind.User, userId, null, [userId], cancellationToken);
             if (previous is { } old)
                 await DeleteAsync(userId, old, cancellationToken);
             return uploaded;
@@ -214,6 +220,7 @@ namespace EchoPhase.Files
 
             user.AvatarFileId = null;
             await _db.SaveChangesAsync(cancellationToken);
+            await _changes.ChangedAsync(DataKind.User, userId, null, [userId], cancellationToken);
             return await DeleteAsync(userId, avatar, cancellationToken);
         }
 

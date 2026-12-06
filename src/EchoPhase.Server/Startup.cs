@@ -53,6 +53,7 @@ using EchoPhase.Server.Services.Permissions;
 using EchoPhase.Server.Services.Realtime;
 using EchoPhase.Server.Services.Storage;
 using EchoPhase.Server.Services.Workflows;
+using EchoPhase.Types.Changes;
 using EchoPhase.WebSockets.EventLog;
 using EchoPhase.WebSockets.Extensions;
 using EchoPhase.WebSockets.Processors.Payloads;
@@ -248,6 +249,7 @@ namespace EchoPhase.Server
             services.AddScoped<IConnectionEvents, ConnectionEventsNotifier>();
             services.AddScoped<IImpersonationEvents, ImpersonationEventsNotifier>();
             services.AddScoped<ISessionEvents, SessionEventsNotifier>();
+            services.AddScoped<IDataChangeEvents, RealtimeDataChanges>();
 
             services.AddTelemetry(Configuration);
 

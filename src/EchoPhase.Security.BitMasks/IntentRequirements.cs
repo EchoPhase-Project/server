@@ -20,6 +20,11 @@ namespace EchoPhase.Security.BitMasks
                 [Intents.Impersonation] = (Resources.Sessions, Permissions.Read),
                 [Intents.Blocks] = (Resources.Scripts, Permissions.Read),
                 [Intents.Notifications] = (Resources.Notifications, Permissions.Read),
+                [Intents.Notes] = (Resources.Notes, Permissions.Read),
+                [Intents.Workflows] = (Resources.Workflows, Permissions.Read),
+                [Intents.Files] = (Resources.Files, Permissions.Read),
+                [Intents.ApiClients] = (Resources.ApiClients, Permissions.Read),
+                [Intents.Account] = (Resources.Users, Permissions.Read),
             };
 
         /// <summary>

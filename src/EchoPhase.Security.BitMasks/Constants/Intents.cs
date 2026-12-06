@@ -10,5 +10,10 @@ namespace EchoPhase.Security.BitMasks.Constants
         public const string Impersonation = "impersonation";
         public const string Blocks = "blocks";
         public const string Notifications = "notifications";
+        public const string Notes = "notes";
+        public const string Workflows = "workflows";
+        public const string Files = "files";
+        public const string ApiClients = "api_clients";
+        public const string Account = "account";
     }
 }

@@ -4,6 +4,7 @@
 using EchoPhase.DAL.Postgres;
 using EchoPhase.DAL.Postgres.Models;
 using EchoPhase.Notes;
+using EchoPhase.Types.Changes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -20,6 +21,7 @@ namespace EchoPhase.Server.Tests
         private readonly InMemoryDatabaseRoot _root = new();
         private readonly PostgresContext _db;
         private readonly RecordingEvents _events = new();
+        private readonly RecordingDataChanges _changes = new();
         private readonly User _alice;
         private readonly User _bob;
         private readonly User _carol;
@@ -41,7 +43,7 @@ namespace EchoPhase.Server.Tests
 
         private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-        private NoteService Notes() => new(_db, _events, _time, NullLogger<NoteService>.Instance);
+        private NoteService Notes() => new(_db, _events, _time, NullLogger<NoteService>.Instance, _changes);
 
         private async Task<Note> Create(User owner, string? title, string body = "text", bool pinned = false)
             => (await Notes().CreateAsync(owner.Id, new NoteInput(title, body, pinned), Ct)).Ok().Note;
@@ -302,6 +304,44 @@ namespace EchoPhase.Server.Tests
             Assert.True(first.Successful);
             Assert.NotEqual(stamp, first.Ok().Note.ConcurrencyStamp);
             Assert.Equal(NoteErrors.Conflict, second.Error.Code);
+        }
+
+        private static Guid[] Users(params User[] users) => [.. users.Select(u => u.Id).Order()];
+
+        [Fact]
+        public async Task Changes_GoToTheOwnerAndTheSharedWith_AndARevokedShareIsRemovedForThatUserOnly()
+        {
+            var note = await Create(_alice, "plan");
+            (await Notes().ShareAsync(_alice.Id, note.Id, "bob", canEdit: true, Ct)).Ok();
+            (await Notes().ShareAsync(_alice.Id, note.Id, "carol", canEdit: false, Ct)).Ok();
+            var edited = (await Notes().UpdateAsync(_bob.Id, note.Id, new NoteInput("plan", "v2"), Ct)).Ok().Note;
+            Assert.True((await Notes().UnshareAsync(_alice.Id, note.Id, _carol.Id, Ct)).Successful);
+            Assert.True((await Notes().DeleteAsync(_alice.Id, note.Id, Ct)).Successful);
+
+            Assert.Equal(
+            [
+                ("changed", note.Id, Users(_alice)),
+                ("changed", note.Id, Users(_alice, _bob)),
+                ("changed", note.Id, Users(_alice, _bob, _carol)),
+                ("changed", note.Id, Users(_alice, _bob, _carol)),
+                ("removed", note.Id, Users(_carol)),
+                ("changed", note.Id, Users(_alice, _bob)),
+                ("removed", note.Id, Users(_alice, _bob)),
+            ], _changes.Of(DataKind.Note));
+            // The stamp after the save: a tab holding it knows the change.
+            Assert.Equal(edited.ConcurrencyStamp, _changes.Sent[3].Stamp);
+        }
+
+        [Fact]
+        public async Task AFailedSave_SendsNoChange()
+        {
+            var note = await Create(_alice, "plan");
+            _changes.Sent.Clear();
+
+            await Notes().UpdateAsync(_alice.Id, note.Id, new NoteInput("plan", "v2", ExpectedStamp: Guid.NewGuid()), Ct);
+            await Notes().DeleteAsync(_bob.Id, note.Id, Ct);
+
+            Assert.Empty(_changes.Sent);
         }
 
         private sealed class RecordingEvents : INoteEvents
