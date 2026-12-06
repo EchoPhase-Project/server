@@ -95,6 +95,8 @@ The tests do not use a database or Docker. Do not start services for the tests.
   `[ExtensibleEnum]`.
 - Write each gateway event as a record with `[RealtimeEvent]`, and add it
   to `RealtimeEvents.All`. Do not send an anonymous object.
+- If an action creates or starts something, give it `[Idempotent]` and
+  declare 409 and 422. Refer to `docs/contributing/api.md`.
 
 ### Workflow blocks and CLI commands
 

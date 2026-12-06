@@ -44,6 +44,26 @@ Use an existing controller as the reference
   exports `artifacts/openapi.json` first, because the AsyncAPI payloads refer
   to its schemas.
 
+## Idempotent actions
+
+ADR [0001](../adr/0001-idempotency-keys.md) tells why these rules apply.
+
+- If an action creates or starts something (a run, an import, an install, a
+  note, an upload), give it `[Idempotent]`. A client that retries after a
+  lost answer then does not make the item two times.
+- Give such an action `[ProducesResponseType<ErrorBody>]` for 409 and 422.
+  The filter returns 409 for a repeat while the first request runs, and 422
+  for the same key with another body.
+- Do not give `[Idempotent]` to an action that streams its response (a file
+  download) or that answers more than 256 KiB. The filter keeps the response
+  only up to that size.
+- Do not give `[Idempotent]` to PUT or DELETE. The concurrency stamp and the
+  404 of a repeat already protect them.
+- For a webhook, use `[Idempotent(IdempotencySource.Webhook)]`. The key is
+  the header that the trigger names (`deliveryIdHeader`). The filter reads
+  it only after the secret is correct. Thus, a request without the secret
+  cannot block a delivery.
+
 `Failure(error)` changes a service failure into a response.
 `ApiControllerBase.StatusFor` sets the status code. **If a new error code must
 not return 400, add its case to `StatusFor`.** If you do not add it, the code

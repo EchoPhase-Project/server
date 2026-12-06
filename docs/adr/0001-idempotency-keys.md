@@ -1,6 +1,6 @@
 # 0001. Idempotency keys for incoming webhooks and for creating requests
 
-- Status: Proposed
+- Status: Accepted (2026-12-06)
 - Date: 2026-11-24
 
 ## Context
@@ -84,3 +84,19 @@ It is not harmless in two places:
   with the same delivery id returns the same run.
 - Later the webapp's `createSubmit` can send a key for each submit attempt
   and keep it for its retries, which covers a lost response in the UI.
+
+## Implementation notes (2026-12-06)
+
+- The filter is a resource filter, so it keeps the response as it was
+  written (status, headers, body), including a webhook program's own
+  answer. A key is claimed for 10 minutes while its request runs, so a
+  crash does not block a retry for a day; the response is kept 24 hours.
+- A 5xx, an exception or a body over 256 KiB lets the key go: the retry
+  runs again.
+- The key includes the request path, not only the route, so the same key
+  for two different workflows is two requests. The body hash includes the
+  query string.
+- For webhooks, the filter looks the trigger up and checks the secret
+  before it reads the delivery id. Without that, anyone who knows the URL
+  could claim a delivery id ahead of the real sender.
+
