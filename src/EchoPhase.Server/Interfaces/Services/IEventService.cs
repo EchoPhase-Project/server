@@ -9,6 +9,9 @@ namespace EchoPhase.Server.Interfaces.Services
     /// </summary>
     public interface IEventService
     {
+        /// <param name="message">The event, serialized as JSON.</param>
+        /// <param name="intents">The intents a connection or webhook needs to get it.</param>
+        /// <param name="ct">Cancels the sending.</param>
         /// <param name="shardKey">Picks the member in each shard pool: the same key, the same member while it stays; null: any.</param>
         Task SendMessageToAllAsync<T>(T message, HashSet<string> intents, CancellationToken ct = default, string? shardKey = null);
 

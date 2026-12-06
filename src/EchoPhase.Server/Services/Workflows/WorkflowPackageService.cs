@@ -25,6 +25,8 @@ namespace EchoPhase.Server.Services.Workflows
     }
 
     /// <summary>A package as one user sees it.</summary>
+    /// <param name="Package">The package.</param>
+    /// <param name="Access">What the user may do with it.</param>
     /// <param name="Installs">How many users (its owner aside) installed it.</param>
     /// <param name="Workflows">How many workflows it has now (its owner's; others see versions).</param>
     public sealed record PackageView(WorkflowPackage Package, PackageAccess Access, int Installs = 0, int Workflows = 0);
@@ -36,10 +38,17 @@ namespace EchoPhase.Server.Services.Workflows
     public sealed record PackagePage(IReadOnlyList<PackageView> Items, string? NextCursor);
 
     /// <summary>One version of a package with what it holds.</summary>
+    /// <param name="Version">The version.</param>
+    /// <param name="Content">Its workflows and their programs.</param>
     /// <param name="OwnerId">The package's owner.</param>
     public sealed record PackageVersionDetails(WorkflowPackageVersion Version, WorkflowPackageContent Content, Guid OwnerId);
 
     /// <summary>What a package says about itself and its settings; a version is published separately.</summary>
+    /// <param name="Name">Its name.</param>
+    /// <param name="Summary">One or two sentences for its card.</param>
+    /// <param name="Readme">Markdown.</param>
+    /// <param name="Visibility">Private, Unlisted or Public.</param>
+    /// <param name="Tags">The author's tags.</param>
     /// <param name="ErrorWorkflow">The key of its workflow started when an automatic run fails; null: none.</param>
     /// <param name="ExpectedStamp">On update: the stamp it was read with; a newer one fails it.</param>
     public sealed record PackageInput(string Name, string? Summary, string? Readme, PackageVisibility Visibility,
@@ -48,6 +57,7 @@ namespace EchoPhase.Server.Services.Workflows
     /// <summary>What a new version holds: some of the package's workflows, or all.</summary>
     /// <param name="Workflows">Their ids, the main one first unless named; null or empty: all of them.</param>
     /// <param name="Main">The id of the one to open first; null: the first.</param>
+    /// <param name="Changelog">What changed in this version, Markdown; null: nothing said.</param>
     public sealed record PackagePublish(IReadOnlyList<Guid>? Workflows, Guid? Main, string? Changelog);
 
     /// <summary>The package an install made, its workflows, and the connections it could not find a match for.</summary>

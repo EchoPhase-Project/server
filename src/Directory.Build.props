@@ -7,6 +7,9 @@
     <Nullable>enable</Nullable>
     <!-- Null is checked, never waved through: nullable warnings fail the build. -->
     <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
+    <!-- A param doc on the wrong record or a missing one: the XML docs are the
+         contract's descriptions, so these fail the build too. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS1572;CS1573</WarningsAsErrors>
   </PropertyGroup>
 
 </Project>

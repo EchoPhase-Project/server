@@ -107,7 +107,9 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
         /// file's contentHash (it was edited after export).
         /// </summary>
         /// <param name="name">Instead of the name in the file.</param>
+        /// <param name="file">The export file, as the export action gives it.</param>
         /// <param name="packageId">The package it goes in; absent: a new package of its own.</param>
+        /// <param name="ct">Cancels the import.</param>
         [HttpPost("import")]
         [ValidateAntiForgery]
         [RequirePermission(Resources.Workflows, Permissions.Create)]

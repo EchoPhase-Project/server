@@ -43,6 +43,7 @@ namespace EchoPhase.Server.Services.Workflows
 
     /// <summary>A workflow's export file and what names it.</summary>
     /// <param name="FileName">workflow name and version, safe as a file name.</param>
+    /// <param name="Json">The file's content.</param>
     /// <param name="ContentHash">The program's hash: the file's ETag.</param>
     public sealed record WorkflowExport(string FileName, string Json, string ContentHash);
 
@@ -50,6 +51,7 @@ namespace EchoPhase.Server.Services.Workflows
     public sealed record NewWorkflow(Guid Key, string Name, BlockProgram Program);
 
     /// <summary>A workflow made from an export file.</summary>
+    /// <param name="Details">The new workflow.</param>
     /// <param name="Intact">The program matches the hash the file states (false: it was edited by hand).</param>
     public sealed record WorkflowImport(WorkflowDetails Details, bool Intact);
 
@@ -322,7 +324,12 @@ namespace EchoPhase.Server.Services.Workflows
         /// it is turned on. Validated like any save; in the package given, or a
         /// new one of its own.
         /// </summary>
+        /// <param name="userId">The owner of the new workflow.</param>
+        /// <param name="actorId">Who imports it, when not the owner (an impersonation).</param>
+        /// <param name="json">The export file's content.</param>
         /// <param name="name">Instead of the file's name.</param>
+        /// <param name="packageId">The package to put it in; null: a new package of its own.</param>
+        /// <param name="ct">Cancels the import.</param>
         public async Task<IServiceResult<WorkflowImport>> ImportAsync(Guid userId, Guid? actorId, string json, string? name,
             Guid? packageId = null, CancellationToken ct = default)
         {
