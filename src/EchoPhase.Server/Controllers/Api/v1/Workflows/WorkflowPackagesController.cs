@@ -11,6 +11,7 @@ using EchoPhase.Security.Authorization.Attributes;
 using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Controllers.Api.v1.Blocks;
 using EchoPhase.Server.Controllers.Api.v1.Common;
+using EchoPhase.Server.Idempotency;
 using EchoPhase.Server.Services.Blocks;
 using EchoPhase.Server.Services.Workflows;
 using EchoPhase.Types.Result;
@@ -308,6 +309,9 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
         [ProducesResponseType<PackageInstallResponse>(StatusCodes.Status201Created)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status404NotFound)]
+        [Idempotent]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status422UnprocessableEntity)]
         public async Task<IActionResult> Install(Guid id, [FromBody] InstallPackageRequest? dto, CancellationToken ct)
         {
             var result = await _packages.InstallAsync(User.GetUserId(), User.GetActorId(), id, dto?.Version, dto?.Connections, ct);

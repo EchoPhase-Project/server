@@ -8,6 +8,7 @@ using EchoPhase.Runners.Blocks.Contexts;
 using EchoPhase.Scripting;
 using EchoPhase.Server.Controllers.Api.v1.Blocks;
 using EchoPhase.Server.Controllers.Api.v1.Common;
+using EchoPhase.Server.Idempotency;
 using EchoPhase.Server.Services.Workflows;
 using EchoPhase.Types.Result.Extensions;
 using Microsoft.AspNetCore.Authorization;
@@ -48,6 +49,10 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
         [ProducesResponseType<ErrorBody>(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status404NotFound)]
         [ProducesResponseType<RunStartedResponse>(StatusCodes.Status504GatewayTimeout)]
+        [Idempotent(IdempotencySource.Webhook)]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status422UnprocessableEntity)]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> Trigger(
             Guid workflowId, int blockId, [FromHeader(Name = SecretHeader)] string? secret,
             [FromBody] JsonElement? body, CancellationToken ct = default)

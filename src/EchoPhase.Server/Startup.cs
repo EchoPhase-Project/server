@@ -37,6 +37,7 @@ using EchoPhase.Security.BitMasks.Extensions;
 using EchoPhase.Security.Cryptography.Extensions;
 using EchoPhase.Security.Hashers.Extensions;
 using EchoPhase.Server.Extensions;
+using EchoPhase.Server.Idempotency;
 using EchoPhase.Server.Middlewares;
 using EchoPhase.Server.OpenApi;
 using EchoPhase.Server.Realtime;
@@ -131,6 +132,8 @@ namespace EchoPhase.Server
                 o.SchemaFilter<ExtensibleEnumSchemaFilter>();
                 // The gateway's events, though no endpoint returns them.
                 o.DocumentFilter<RealtimeEventsDocumentFilter>();
+                // The optional Idempotency-Key header of the [Idempotent] actions.
+                o.OperationFilter<IdempotencyKeyOperationFilter>();
 
                 // Generated in every build: the contract's descriptions (the
                 // gateway's payloads too); the document still builds without them.
@@ -204,6 +207,8 @@ namespace EchoPhase.Server
             services.AddScoped<BlockRunService>();
             services.AddScoped<BlockRunEventsNotifier>();
             services.AddScoped<WorkflowService>();
+            // [Idempotent] webhooks: the delivery id once the secret is right.
+            services.AddScoped<IWebhookDeliveryKeys, WebhookDeliveryKeys>();
             services.AddScoped<IWorkflowEditor, WorkflowEditor>();
             services.AddSingleton<IGatewayContract, GatewayAsyncApi>();
             services.AddScoped<WorkflowPackageService>();

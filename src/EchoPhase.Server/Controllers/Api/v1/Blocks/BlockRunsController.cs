@@ -7,6 +7,7 @@ using EchoPhase.Security.Authentication.Extensions;
 using EchoPhase.Security.Authorization.Attributes;
 using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Controllers.Api.v1.Common;
+using EchoPhase.Server.Idempotency;
 using EchoPhase.Server.Services.Blocks;
 using EchoPhase.Types.Result.Extensions;
 using Microsoft.AspNetCore.Mvc;
@@ -40,6 +41,9 @@ namespace EchoPhase.Server.Controllers.Api.v1.Blocks
         [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status429TooManyRequests)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status503ServiceUnavailable)]
+        [Idempotent]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status422UnprocessableEntity)]
         public async Task<IActionResult> Start([FromBody] RunBlocksRequest request, CancellationToken ct = default)
         {
             var start = new BlockRunStart(request, request.StartIds.Count > 0 ? request.StartIds : null, request.Input);

@@ -11,6 +11,7 @@ using EchoPhase.Security.Authorization.Attributes;
 using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Controllers.Api.v1.Blocks;
 using EchoPhase.Server.Controllers.Api.v1.Common;
+using EchoPhase.Server.Idempotency;
 using EchoPhase.Server.Services.Blocks;
 using EchoPhase.Server.Services.Workflows;
 using Microsoft.AspNetCore.Mvc;
@@ -115,6 +116,9 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
         [ProducesResponseType<WorkflowImportResponse>(StatusCodes.Status201Created)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status404NotFound)]
+        [Idempotent]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status422UnprocessableEntity)]
         public async Task<IActionResult> Import([FromBody] JsonElement file, [MaxLength(100)] string? name, Guid? packageId,
             CancellationToken ct = default)
             => Imported(await _workflows.ImportAsync(User.GetUserId(), User.GetActorId(), file.GetRawText(), name, packageId, ct));
@@ -128,6 +132,9 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
         [ProducesResponseType<WorkflowImportResponse>(StatusCodes.Status201Created)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status404NotFound)]
+        [Idempotent]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status422UnprocessableEntity)]
         public async Task<IActionResult> ImportFile([FromForm] ImportWorkflowFileRequest dto, CancellationToken ct = default)
         {
             if (dto.File.Length > MaxImportBytes)
@@ -181,6 +188,9 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
         [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status404NotFound)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status429TooManyRequests)]
+        [Idempotent]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status422UnprocessableEntity)]
         public async Task<IActionResult> Run(Guid id, [FromBody] RunWorkflowRequest? dto, CancellationToken ct = default)
         {
             var result = await _workflows.RunAsync(User.GetUserId(), User.GetActorId(), id, dto?.Input, ct);

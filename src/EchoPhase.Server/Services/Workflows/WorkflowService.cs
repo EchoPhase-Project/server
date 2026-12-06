@@ -390,18 +390,10 @@ namespace EchoPhase.Server.Services.Workflows
         public async Task<IServiceResult<WebhookStarted>> TriggerWebhookAsync(
             Guid id, int blockId, string? secret, object? body, CancellationToken ct = default)
         {
-            var workflow = await _workflows.Query().WithIds(id).FirstOrDefaultAsync(ct);
-            if (workflow is not { Active: true })
-                return Failure<WebhookStarted>(WorkflowErrors.NotFound, "Webhook not found.");
-
-            var program = Parse(workflow);
-            var block = program.Blocks.FirstOrDefault(b => b.Id == blockId && b.Type == BlockTypes.WebhookTrigger && !b.Disabled);
-            if (block is null)
-                return Failure<WebhookStarted>(WorkflowErrors.NotFound, "Webhook not found.");
-
-            var trigger = (WebhookTriggerParams)BlockParamsBinder.Bind(typeof(WebhookTriggerParams), block.Params);
-            if (secret is null || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(trigger.Secret)))
-                return Failure<WebhookStarted>(WorkflowErrors.Unauthorized, "Wrong webhook secret.");
+            var found = await WebhookAsync(id, blockId, secret, ct);
+            if (!found.TryGetValue(out var hook))
+                return Failure<WebhookStarted>(found.Error.Code, found.Error.Message);
+            var (workflow, program, trigger) = hook;
 
             var reply = trigger.Respond == WebhookRespondMode.Immediately ? null : new WebhookReply(trigger.Respond);
             var started = await _runs.StartAsync(workflow.UserId, null,
@@ -412,6 +404,33 @@ namespace EchoPhase.Server.Services.Workflows
             return started.Successful
                 ? throw new InvalidOperationException($"Starting a run of workflow {id} succeeded without a run.")
                 : ServiceResult<WebhookStarted>.Failure(e => e.Set(started.Error.Code, started.Error.Message));
+        }
+
+        /// <summary>
+        /// The header of the webhook of block <paramref name="blockId"/> that
+        /// carries the sender's delivery id; null when the webhook is not
+        /// found or the secret is wrong (such a request never claims a key).
+        /// </summary>
+        public async Task<string?> WebhookDeliveryHeaderAsync(Guid id, int blockId, string? secret, CancellationToken ct = default)
+            => (await WebhookAsync(id, blockId, secret, ct)).TryGetValue(out var hook) ? hook.Trigger.DeliveryIdHeader : null;
+
+        // The active workflow, its program and the trigger's params, once the secret is right.
+        private async Task<IServiceResult<(Workflow Workflow, BlockProgram Program, WebhookTriggerParams Trigger)>> WebhookAsync(
+            Guid id, int blockId, string? secret, CancellationToken ct)
+        {
+            var workflow = await _workflows.Query().WithIds(id).FirstOrDefaultAsync(ct);
+            if (workflow is not { Active: true })
+                return Failure<(Workflow, BlockProgram, WebhookTriggerParams)>(WorkflowErrors.NotFound, "Webhook not found.");
+
+            var program = Parse(workflow);
+            var block = program.Blocks.FirstOrDefault(b => b.Id == blockId && b.Type == BlockTypes.WebhookTrigger && !b.Disabled);
+            if (block is null)
+                return Failure<(Workflow, BlockProgram, WebhookTriggerParams)>(WorkflowErrors.NotFound, "Webhook not found.");
+
+            var trigger = (WebhookTriggerParams)BlockParamsBinder.Bind(typeof(WebhookTriggerParams), block.Params);
+            if (secret is null || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(trigger.Secret)))
+                return Failure<(Workflow, BlockProgram, WebhookTriggerParams)>(WorkflowErrors.Unauthorized, "Wrong webhook secret.");
+            return ServiceResult<(Workflow, BlockProgram, WebhookTriggerParams)>.Success((workflow, program, trigger));
         }
 
         /// <summary>

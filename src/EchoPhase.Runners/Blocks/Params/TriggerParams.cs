@@ -30,11 +30,28 @@ namespace EchoPhase.Runners.Blocks.Params
         [JsonPropertyName("respond")]
         public WebhookRespondMode Respond { get; set; } = WebhookRespondMode.Immediately;
 
+        /// <summary>
+        /// The request header with the sender's delivery id, such as
+        /// X-GitHub-Delivery or webhook-id: a delivery sent again with the same
+        /// id gets the first answer and starts no run.
+        /// </summary>
+        [JsonPropertyName("deliveryIdHeader")]
+        public string DeliveryIdHeader { get; set; } = DefaultDeliveryIdHeader;
+
+        public const string DefaultDeliveryIdHeader = "Idempotency-Key";
+        public const int MaxHeaderLength = 64;
+
         public IValidationResult Validate()
         {
             if (Secret.Length < MinSecretLength)
                 return ValidationResult.Failure(error =>
                     error.Set(nameof(Secret), $"Secret must be at least {MinSecretLength} characters."));
+
+            if (DeliveryIdHeader.Length is 0 or > MaxHeaderLength
+                || !DeliveryIdHeader.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
+                return ValidationResult.Failure(error =>
+                    error.Set(nameof(DeliveryIdHeader),
+                        $"A header name is 1-{MaxHeaderLength} letters, digits, '-' or '_'."));
 
             return ValidationResult.Success();
         }

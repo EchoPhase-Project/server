@@ -10,6 +10,7 @@ using EchoPhase.Security.Authentication.Extensions;
 using EchoPhase.Security.Authorization.Attributes;
 using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Controllers.Api.v1.Common;
+using EchoPhase.Server.Idempotency;
 using EchoPhase.Storage;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
@@ -66,6 +67,9 @@ namespace EchoPhase.Server.Controllers.Api.v1.Files
         [ProducesResponseType<ErrorBody>(StatusCodes.Status413PayloadTooLarge)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status415UnsupportedMediaType)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status503ServiceUnavailable)]
+        [Idempotent]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status422UnprocessableEntity)]
         public async Task<IActionResult> Upload([FromForm] UploadFileRequest dto, CancellationToken ct)
         {
             if (dto.Purpose is FilePurpose.Avatar or FilePurpose.Artifact)

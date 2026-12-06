@@ -2,6 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using EchoPhase.Configuration.Database;
+using EchoPhase.DAL.Redis.Idempotency;
 using EchoPhase.DAL.Redis.Interfaces;
 using EchoPhase.DAL.Redis.Maintenance;
 using Microsoft.AspNetCore.DataProtection;
@@ -45,6 +46,7 @@ namespace EchoPhase.DAL.Redis.Extensions
 
             // Maintenance mode: shared by every instance and the CLI.
             services.AddSingleton<IMaintenanceStore>(sp => new RedisMaintenanceStore(sp.GetRequiredService<IConnectionMultiplexer>));
+            services.AddSingleton<IIdempotencyStore>(sp => new RedisIdempotencyStore(sp.GetRequiredService<IConnectionMultiplexer>));
             services.AddSingleton<MaintenanceSwitch>();
 
             string entryAssemblyName = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name ?? "EchoPhase";

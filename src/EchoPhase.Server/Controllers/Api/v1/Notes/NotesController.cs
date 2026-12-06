@@ -11,6 +11,7 @@ using EchoPhase.Security.Authorization.Attributes;
 using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Controllers.Api.v1.Common;
 using EchoPhase.Server.Controllers.Api.v1.Users;
+using EchoPhase.Server.Idempotency;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EchoPhase.Server.Controllers.Api.v1.Notes
@@ -102,6 +103,9 @@ namespace EchoPhase.Server.Controllers.Api.v1.Notes
         [RequirePermission(Resources.Notes, Permissions.Create)]
         [ProducesResponseType<NoteResponse>(StatusCodes.Status201Created)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
+        [Idempotent]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status422UnprocessableEntity)]
         public async Task<IActionResult> Create([FromBody] NoteRequest dto, CancellationToken ct)
         {
             var result = await _notes.CreateAsync(User.GetUserId(), dto.ToInput(), ct);
