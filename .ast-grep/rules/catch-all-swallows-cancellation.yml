@@ -1,0 +1,35 @@
+# An async try that catches Exception also catches OperationCanceledException:
+# a request the client left, or a service that stops, then goes on as if
+# nothing happened. Filter it, as the rest of the code does:
+#   catch (Exception ex) when (ex is not OperationCanceledException)
+# A catch that means to end everything (a worker that records the run,
+# Main's exit code) says so: // ast-grep-ignore: catch-all-swallows-cancellation
+id: catch-all-swallows-cancellation
+language: csharp
+severity: error
+message: An async catch of Exception also swallows the cancellation
+note: Add `when (ex is not OperationCanceledException)`, catch OperationCanceledException before it, or rethrow.
+rule:
+  kind: catch_clause
+  has:
+    kind: catch_declaration
+    has:
+      field: type
+      regex: ^(System\.)?Exception$
+  inside:
+    kind: try_statement
+    has:
+      field: body
+      has: { kind: await_expression, stopBy: end }
+  not:
+    any:
+      - has: { kind: catch_filter_clause }
+      - has:
+          kind: block
+          has: { kind: throw_statement, stopBy: end }
+      - follows:
+          kind: catch_clause
+          stopBy: end
+          has:
+            kind: catch_declaration
+            regex: OperationCanceledException

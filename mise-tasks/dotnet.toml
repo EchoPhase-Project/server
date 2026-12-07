@@ -45,10 +45,13 @@ run = [
 ]
 
 [lint]
-description = "Fail if formatting or code style would change anything"
+description = "Fail if formatting or code style would change anything, or an ast-grep rule matches"
 run = [
   "dotnet format whitespace EchoPhase.slnx --verify-no-changes",
   "dotnet format style EchoPhase.slnx --verify-no-changes",
+  # Structural rules (sgconfig.yml): their own tests first, then the code.
+  "ast-grep test --skip-snapshot-tests",
+  "ast-grep scan src",
 ]
 
 # Building the host connects to nothing, so no database or configuration is

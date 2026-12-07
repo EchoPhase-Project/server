@@ -9,6 +9,8 @@ oras = "1.3.4"
 "github:oasdiff/oasdiff" = "1.32.1"
 # Woodpecker's CLI (ci:run, linting .woodpecker/); same version as the server.
 "github:woodpecker-ci/woodpecker" = { version = "3.18.1", matching_regex = "^woodpecker-cli_" }
+# Structural rules (sgconfig.yml, .ast-grep/), run by `mise run lint`.
+ast-grep = "0.51.3"
 
 # Exported in this directory (shell with `mise activate`, `mise exec`, tasks).
 # Each keeps a value already set in the environment, so one-off overrides work:

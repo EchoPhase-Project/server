@@ -52,7 +52,7 @@ jobs:
       - name: Set up tools
         uses: jdx/mise-action@v5
         with:
-          install_args: dotnet
+          install_args: dotnet ast-grep
 
       - name: Restore dependencies
         run: dotnet restore EchoPhase.slnx

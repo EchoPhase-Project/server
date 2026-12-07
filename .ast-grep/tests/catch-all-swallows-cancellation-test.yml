@@ -1,0 +1,9 @@
+id: catch-all-swallows-cancellation
+valid:
+  - "class A { async Task M() { try { await F(); } catch (Exception ex) when (ex is not OperationCanceledException) { } } }"
+  - "class A { async Task M() { try { await F(); } catch (OperationCanceledException) { } catch (Exception ex) { } } }"
+  - "class A { async Task M() { try { await F(); } catch (Exception ex) { Log(ex); throw; } } }"
+  - "class A { void M() { try { F(); } catch (Exception ex) { } } }"
+invalid:
+  - "class A { async Task M() { try { await F(); } catch (Exception ex) { Log(ex); } } }"
+  - "class A { async Task M() { try { await F(); } catch (System.Exception) { } } }"
