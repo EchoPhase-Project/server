@@ -23,6 +23,8 @@ namespace EchoPhase.Server
                 await host.RunAsync();
                 return 0;
             }
+            // The exit code of every failure, cancellation included.
+            // ast-grep-ignore: catch-all-swallows-cancellation
             catch (Exception)
             {
                 return 1;

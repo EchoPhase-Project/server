@@ -276,7 +276,7 @@ namespace EchoPhase.Files
                 if (_storage.IsConfigured)
                     await _storage.DeleteAsync(key, CancellationToken.None);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _logger.LogWarning(ex, "Could not delete {Key} from object storage; prune will.", key);
             }

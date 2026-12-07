@@ -143,7 +143,9 @@ namespace EchoPhase.Server.Services.Blocks
                     stopwatch.Stop();
                 }
             }
-            // Never let one run take the worker down: every failure ends up in the run.
+            // Never let one run take the worker down: every failure ends up in the run
+            // (a cancellation too: the run is Interrupted).
+            // ast-grep-ignore: catch-all-swallows-cancellation
             catch (Exception ex)
             {
                 run.Status = stoppingToken.IsCancellationRequested ? BlockRunStatus.Interrupted : BlockRunStatus.Failed;
@@ -224,7 +226,7 @@ namespace EchoPhase.Server.Services.Blocks
                 db.ActiveBlockRuns.Remove(new ActiveBlockRun { RunId = run.RunId, UserId = run.UserId });
                 await db.SaveChangesAsync(CancellationToken.None);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _logger.LogError(ex, "Failed to store the outcome of block run {RunId}.", run.RunId);
             }
@@ -372,7 +374,7 @@ namespace EchoPhase.Server.Services.Blocks
             {
                 await action();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _logger.LogWarning(ex, "Block run {What} could not be delivered.", what);
             }

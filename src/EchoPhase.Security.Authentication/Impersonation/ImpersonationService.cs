@@ -133,7 +133,7 @@ namespace EchoPhase.Security.Authentication.Impersonation
                 await _events.StartedAsync(target.Id, new ImpersonationNotice(
                     impersonation.Id, actor.Id, actor.UserName, reason, impersonation.ExpiresAt), ct);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _logger.LogWarning(ex, "Failed to notify user {TargetId} about impersonation {ImpersonationId}.",
                     target.Id, impersonation.Id);

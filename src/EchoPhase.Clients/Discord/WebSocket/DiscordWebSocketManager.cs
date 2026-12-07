@@ -385,7 +385,7 @@ namespace EchoPhase.Clients.Discord.WebSocket
                 {
                     await observer.OnFailedAsync(failure);
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     _logger.LogError(ex, "Discord gateway observer {Observer} failed.", observer.GetType().Name);
                 }
