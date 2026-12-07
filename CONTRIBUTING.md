@@ -98,6 +98,14 @@ The reasons for the large decisions are in [docs/adr/](docs/adr/).
 A test (`DocLinksTests`) examines the links in these files. If a link goes to
 a file or a heading that is not there, the test fails.
 
+## Dependencies
+
+Renovate updates the packages, the tools, the images, and the GitHub Actions.
+Its settings are in `renovate.json`. Do not add Dependabot or another update
+tool. Two tools open the same updates twice. Pin each GitHub Action to a
+commit SHA, with the version in a comment. A tag can move to other code, but
+a SHA cannot.
+
 ## Commits and pull requests
 
 Commit messages follow Conventional Commits. CI examines them with cocogitto.

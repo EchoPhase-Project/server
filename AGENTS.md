@@ -143,6 +143,16 @@ The tests do not use a database or Docker. Do not start services for the tests.
 - Do not commit secrets. `Configurations/secrets.json` and `mise.local.toml`
   are local files, and git ignores them.
 
+## Dependencies
+
+Renovate updates the dependencies of this repository: packages, tools,
+images, and GitHub Actions. Its settings are in `renovate.json`.
+
+- Do not add Dependabot or another update tool.
+- Pin each GitHub Action to a commit SHA, with the version in a comment:
+  `uses: owner/action@<sha> # v1.2.3`. Renovate updates the SHA and the
+  comment.
+
 ## Commits
 
 Use Conventional Commits. CI examines the commit messages with cocogitto.
