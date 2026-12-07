@@ -5,9 +5,6 @@ using EchoPhase.Types.Paging;
 
 namespace EchoPhase.Notes
 {
-    /// <summary>A page of notes and the cursor of the next one (null: the last page).</summary>
-    public sealed record NotePage(IReadOnlyList<NoteView> Items, string? Next);
-
     /// <summary>
     /// Where a page of notes ended, in their order: pinned by the user, the
     /// last change, the id. Opaque to clients (base64url).

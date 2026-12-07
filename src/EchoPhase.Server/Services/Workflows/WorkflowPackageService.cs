@@ -35,8 +35,6 @@ namespace EchoPhase.Server.Services.Workflows
     /// <summary>A tag and how many listed packages carry it.</summary>
     public sealed record TagCount(string Tag, int Packages);
 
-    /// <summary>A page of packages and where the next one starts (null: this is the last).</summary>
-    public sealed record PackagePage(IReadOnlyList<PackageView> Items, string? NextCursor);
 
     /// <summary>One version of a package with what it holds.</summary>
     /// <param name="Version">The version.</param>
@@ -93,7 +91,7 @@ namespace EchoPhase.Server.Services.Workflows
         }
 
         /// <summary>The user's packages, then those shared with them, recently changed first.</summary>
-        public async Task<IServiceResult<PackagePage>> ListAsync(Guid userId, string? cursor, int limit,
+        public async Task<IServiceResult<Page<PackageView>>> ListAsync(Guid userId, string? cursor, int limit,
             CancellationToken ct = default)
         {
             var packages = _db.WorkflowPackages.AsNoTracking()
@@ -102,7 +100,7 @@ namespace EchoPhase.Server.Services.Workflows
             if (cursor is not null)
             {
                 if (MineCursor.Parse(cursor) is not { } after)
-                    return Fail<PackagePage>(ErrorCodes.Invalid, OpaqueCursor.NotGiven, "cursor");
+                    return Fail<Page<PackageView>>(ErrorCodes.Invalid, OpaqueCursor.NotGiven, "cursor");
                 // After the last one seen in (own, updated, id) order, all descending.
                 packages = packages.Where(p => (after.Own && p.OwnerId != userId)
                     || ((p.OwnerId == userId) == after.Own
@@ -119,7 +117,7 @@ namespace EchoPhase.Server.Services.Workflows
             var next = views.Count > limit && page.Count > 0
                 ? new MineCursor(page[^1].Package.OwnerId == userId, page[^1].Package.UpdatedAt, page[^1].Package.Id).ToString()
                 : null;
-            return ServiceResult<PackagePage>.Success(new PackagePage(page, next));
+            return ServiceResult<Page<PackageView>>.Success(new Page<PackageView>(page, next));
         }
 
         // Where a page of the user's packages ended, opaque to clients.
@@ -137,7 +135,7 @@ namespace EchoPhase.Server.Services.Workflows
         /// next cursor. <paramref name="query"/> matches the name or summary,
         /// ignoring case; <paramref name="tag"/> keeps those with that tag.
         /// </summary>
-        public async Task<IServiceResult<PackagePage>> ExploreAsync(Guid userId, string? query, string? tag, string? cursor,
+        public async Task<IServiceResult<Page<PackageView>>> ExploreAsync(Guid userId, string? query, string? tag, string? cursor,
             int limit, CancellationToken ct = default)
         {
             var packages = _db.WorkflowPackages.AsNoTracking()
@@ -153,7 +151,7 @@ namespace EchoPhase.Server.Services.Workflows
             if (cursor is not null)
             {
                 if (ExploreCursor.Parse(cursor) is not { } after)
-                    return Fail<PackagePage>(ErrorCodes.Invalid, OpaqueCursor.NotGiven, "cursor");
+                    return Fail<Page<PackageView>>(ErrorCodes.Invalid, OpaqueCursor.NotGiven, "cursor");
                 // After the last one seen in (installs, updated, id) order, all descending.
                 packages = packages.Where(p => p.Installs.Count < after.Installs
                     || (p.Installs.Count == after.Installs
@@ -170,7 +168,7 @@ namespace EchoPhase.Server.Services.Workflows
             var next = views.Count > limit && page.Count > 0
                 ? new ExploreCursor(page[^1].Installs, page[^1].Package.UpdatedAt, page[^1].Package.Id).ToString()
                 : null;
-            return ServiceResult<PackagePage>.Success(new PackagePage(page, next));
+            return ServiceResult<Page<PackageView>>.Success(new Page<PackageView>(page, next));
         }
 
         // Where an Explore page ended, opaque to clients.

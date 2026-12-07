@@ -15,8 +15,6 @@ using Microsoft.Extensions.Options;
 
 namespace EchoPhase.Files
 {
-    /// <summary>A page of files and the cursor of the next one (null: the last page).</summary>
-    public sealed record FilePage(IReadOnlyList<StoredFile> Items, string? NextCursor);
 
     /// <summary>
     /// Users' files: a row in Postgres (what, whose, which purpose) and the
@@ -145,7 +143,7 @@ namespace EchoPhase.Files
         /// the one after <paramref name="cursor"/> (the page before's next
         /// cursor; one this list did not give is refused).
         /// </summary>
-        public async Task<IServiceResult<FilePage>> ListAsync(Guid ownerId, FilePurpose? purpose, string? cursor,
+        public async Task<IServiceResult<Page<StoredFile>>> ListAsync(Guid ownerId, FilePurpose? purpose, string? cursor,
             int limit, CancellationToken cancellationToken)
         {
             var query = _db.StoredFiles.AsNoTracking()
@@ -155,14 +153,14 @@ namespace EchoPhase.Files
             if (cursor is not null)
             {
                 if (OpaqueCursor.IdOf(cursor) is not { } after)
-                    return Fail<FilePage>(FileErrors.Invalid, OpaqueCursor.NotGiven, "cursor");
+                    return Fail<Page<StoredFile>>(FileErrors.Invalid, OpaqueCursor.NotGiven, "cursor");
                 query = query.Where(f => f.Id > after);
             }
             // One more than asked: whether there is a next page.
             var rows = await query.OrderBy(f => f.Id).Take(limit + 1).ToListAsync(cancellationToken);
             var page = rows.Take(limit).ToList();
             var next = rows.Count > limit ? OpaqueCursor.OfId(page[^1].Id) : null;
-            return ServiceResult<FilePage>.Success(new FilePage(page, next));
+            return ServiceResult<Page<StoredFile>>.Success(new Page<StoredFile>(page, next));
         }
 
         /// <summary>The bytes of a file (all, or a span of them); dispose the result.</summary>

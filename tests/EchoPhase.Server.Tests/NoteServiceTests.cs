@@ -126,7 +126,7 @@ namespace EchoPhase.Server.Tests
             {
                 var page = (await Notes().ListAsync(_alice.Id, null, 2, after, Ct)).Ok();
                 seen.AddRange(page.Items.Select(v => v.Note.Title));
-                after = page.Next;
+                after = page.NextCursor;
                 pages++;
             }
             while (after is not null && pages < 10);

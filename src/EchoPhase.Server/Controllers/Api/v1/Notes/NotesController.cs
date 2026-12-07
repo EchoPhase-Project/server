@@ -94,7 +94,7 @@ namespace EchoPhase.Server.Controllers.Api.v1.Notes
         {
             var result = await _notes.ListAsync(User.GetUserId(), q, limit, cursor, ct);
             return result.Successful
-                ? Ok(new CursorPageResponse<NoteResponse>([.. result.Value.Items.Select(NoteResponse.From)], result.Value.Next))
+                ? Ok(new CursorPageResponse<NoteResponse>([.. result.Value.Items.Select(NoteResponse.From)], result.Value.NextCursor))
                 : Failure(result.Error);
         }
 

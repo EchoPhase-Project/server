@@ -15,6 +15,7 @@ using EchoPhase.Runners.Blocks.Models;
 using EchoPhase.Runners.Blocks.Runs;
 using EchoPhase.Runners.Blocks.Validation;
 using EchoPhase.Scripting;
+using EchoPhase.Types.Paging;
 using EchoPhase.Types.Result;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
@@ -22,7 +23,6 @@ using UUIDNext;
 
 namespace EchoPhase.Server.Services.Blocks
 {
-    public sealed record BlockRunPage(IReadOnlyList<BlockRun> Items, string? NextCursor);
 
     public sealed record BlockRunDetails(BlockRun Run, JsonElement? Result);
 
@@ -123,7 +123,7 @@ namespace EchoPhase.Server.Services.Blocks
             return ServiceResult<BlockRun>.Success(run);
         }
 
-        public async Task<IServiceResult<BlockRunPage>> ListAsync(
+        public async Task<IServiceResult<Page<BlockRun>>> ListAsync(
             Guid userId, int limit, string? cursor, CancellationToken ct = default)
         {
             byte[]? pagingState = null;
@@ -135,7 +135,7 @@ namespace EchoPhase.Server.Services.Blocks
                 }
                 catch (FormatException)
                 {
-                    return Failure<BlockRunPage>(BlockRunErrors.Invalid, "Invalid cursor.");
+                    return Failure<Page<BlockRun>>(BlockRunErrors.Invalid, "Invalid cursor.");
                 }
             }
 
@@ -145,14 +145,14 @@ namespace EchoPhase.Server.Services.Blocks
                     .Where(r => r.UserId == userId)
                     .ToPageAsync(Math.Clamp(limit, 1, MaxPageSize), pagingState, ct);
 
-                return ServiceResult<BlockRunPage>.Success(new BlockRunPage(
+                return ServiceResult<Page<BlockRun>>.Success(new Page<BlockRun>(
                     page.Items,
                     page.NextPagingState is { } next ? WebEncoders.Base64UrlEncode(next) : null));
             }
             // A tampered paging state is rejected by the server.
             catch (DriverException) when (pagingState is not null)
             {
-                return Failure<BlockRunPage>(BlockRunErrors.Invalid, "Invalid cursor.");
+                return Failure<Page<BlockRun>>(BlockRunErrors.Invalid, "Invalid cursor.");
             }
         }
 
@@ -161,7 +161,7 @@ namespace EchoPhase.Server.Services.Blocks
         /// the workflow is the user's). From the workflow_runs index; runs gone
         /// since (expired, forgotten) are left out.
         /// </summary>
-        public Task<IServiceResult<BlockRunPage>> ListByWorkflowAsync(
+        public Task<IServiceResult<Page<BlockRun>>> ListByWorkflowAsync(
             Guid userId, Guid workflowId, int limit, string? cursor, CancellationToken ct = default)
             => ListIndexedAsync(userId, async (state, size) =>
             {
@@ -173,7 +173,7 @@ namespace EchoPhase.Server.Services.Blocks
         /// The runs of a package's workflows, newest first, a page at a time
         /// (the caller checks the package is the user's), from the package_runs index.
         /// </summary>
-        public Task<IServiceResult<BlockRunPage>> ListByPackageAsync(
+        public Task<IServiceResult<Page<BlockRun>>> ListByPackageAsync(
             Guid userId, Guid packageId, int limit, string? cursor, CancellationToken ct = default)
             => ListIndexedAsync(userId, async (state, size) =>
             {
@@ -182,7 +182,7 @@ namespace EchoPhase.Server.Services.Blocks
             }, limit, cursor, ct);
 
         // A page of an index (run ids, newest first), read back from block_runs; runs gone since are left out.
-        private async Task<IServiceResult<BlockRunPage>> ListIndexedAsync(
+        private async Task<IServiceResult<Page<BlockRun>>> ListIndexedAsync(
             Guid userId, Func<byte[]?, int, Task<(List<(Guid RunId, Guid UserId)> Items, byte[]? Next)>> page,
             int limit, string? cursor, CancellationToken ct)
         {
@@ -195,7 +195,7 @@ namespace EchoPhase.Server.Services.Blocks
                 }
                 catch (FormatException)
                 {
-                    return Failure<BlockRunPage>(BlockRunErrors.Invalid, "Invalid cursor.");
+                    return Failure<Page<BlockRun>>(BlockRunErrors.Invalid, "Invalid cursor.");
                 }
             }
 
@@ -210,13 +210,13 @@ namespace EchoPhase.Server.Services.Blocks
                 var byId = runs.ToDictionary(r => r.RunId);
                 var ordered = ids.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
 
-                return ServiceResult<BlockRunPage>.Success(new BlockRunPage(
+                return ServiceResult<Page<BlockRun>>.Success(new Page<BlockRun>(
                     ordered,
                     index.Next is { } next ? WebEncoders.Base64UrlEncode(next) : null));
             }
             catch (DriverException) when (pagingState is not null)
             {
-                return Failure<BlockRunPage>(BlockRunErrors.Invalid, "Invalid cursor.");
+                return Failure<Page<BlockRun>>(BlockRunErrors.Invalid, "Invalid cursor.");
             }
         }
 

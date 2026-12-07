@@ -72,14 +72,14 @@ namespace EchoPhase.Notes
         /// pinned ones first, then by last change, newest first (the id breaks
         /// ties). <paramref name="cursor"/> is the next cursor of the page
         /// before (null: the first page; one this list did not give: refused);
-        /// the page's <see cref="NotePage.Next"/> is null on the last page.
+        /// the page's <see cref="Page<NoteView>.Next"/> is null on the last page.
         /// </summary>
-        public async Task<IServiceResult<NotePage>> ListAsync(Guid userId, string? query, int limit, string? cursor,
+        public async Task<IServiceResult<Page<NoteView>>> ListAsync(Guid userId, string? query, int limit, string? cursor,
             CancellationToken ct = default)
         {
             NoteCursor? after = null;
             if (cursor is not null && (after = NoteCursor.Decode(cursor)) is null)
-                return Fail<NotePage>(NoteErrors.Invalid, OpaqueCursor.NotGiven, "cursor");
+                return Fail<Page<NoteView>>(NoteErrors.Invalid, OpaqueCursor.NotGiven, "cursor");
             var size = Math.Clamp(limit, 1, MaxPage);
             var notes = _db.Notes.AsNoTracking()
                 .Where(n => n.OwnerId == userId || n.Shares.Any(s => s.UserId == userId));
@@ -113,7 +113,7 @@ namespace EchoPhase.Notes
             var next = rows.Count > size && last is not null
                 ? NoteCursor.Encode(new NoteCursor(last.OwnerId == userId && last.Pinned, last.UpdatedAt, last.Id))
                 : null;
-            return ServiceResult<NotePage>.Success(new NotePage(views, next));
+            return ServiceResult<Page<NoteView>>.Success(new Page<NoteView>(views, next));
         }
 
         /// <summary>The largest page of notes.</summary>
