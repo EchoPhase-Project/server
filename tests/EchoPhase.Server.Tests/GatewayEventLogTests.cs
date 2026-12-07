@@ -58,6 +58,8 @@ namespace EchoPhase.Server.Tests
         public void AnIdThatIsNotVersion7_HasNoTime()
         {
             Assert.Null(EventIds.TimeOf(Guid.NewGuid()));
+            // Version 7, but its time is past year 9999: made up, not an error.
+            Assert.Null(EventIds.TimeOf(Guid.Parse("ffffffff-ffff-7fff-bfff-ffffffffffff")));
         }
     }
 

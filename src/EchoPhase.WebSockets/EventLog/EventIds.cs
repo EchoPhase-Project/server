@@ -41,6 +41,8 @@ namespace EchoPhase.WebSockets.EventLog
             return next;
         }
 
+        private static readonly long MaxMs = DateTimeOffset.MaxValue.ToUnixTimeMilliseconds();
+
         /// <summary>When the id was made; null if it is not a UUIDv7.</summary>
         public static DateTimeOffset? TimeOf(Guid id)
         {
@@ -50,7 +52,8 @@ namespace EchoPhase.WebSockets.EventLog
             long ms = 0;
             for (int i = 0; i < 6; i++)
                 ms = (ms << 8) | b[i];
-            return DateTimeOffset.FromUnixTimeMilliseconds(ms);
+            // 48 bits reach past year 9999: such an id is made up, not ours.
+            return ms > MaxMs ? null : DateTimeOffset.FromUnixTimeMilliseconds(ms);
         }
 
         /// <summary>The smallest UUIDv7 of <paramref name="time"/>'s millisecond: every id made from then on is after it.</summary>
