@@ -156,14 +156,26 @@ asyncapi_diff() {
         echo "no Node.js (npx): the gateway is not compared with $1"
         return
     fi
-    local script_dir
+    local script_dir new
     script_dir=$(dirname "$0")
+    # info.version names the release, not the protocol, and the diff counts
+    # any change of it as breaking (0.12.0 -> 0.0.0-local on a main build).
+    # Compared is a copy with the release's version, beside its openapi.json.
+    new="$work/current/asyncapi.json"
+    mkdir -p "$work/current"
+    cp "$contract" "$work/current/openapi.json"
+    node -e '
+        const fs = require("fs");
+        const [old, cur] = process.argv.slice(1).map((f) => JSON.parse(fs.readFileSync(f, "utf8")));
+        cur.info.version = old.info.version;
+        process.stdout.write(JSON.stringify(cur, null, 2));
+    ' "$old" "$asyncapi" > "$new"
     if [ "$2" = list ]; then
-        "$script_dir/asyncapi.sh" diff "$old" "$asyncapi" --type breaking --format md --no-error
+        "$script_dir/asyncapi.sh" diff "$old" "$new" --type breaking --format md --no-error
         return
     fi
     # Exit 17: breaking changes; any other failure (an invalid document) too.
-    if ! "$script_dir/asyncapi.sh" diff "$old" "$asyncapi" --type breaking --format md; then
+    if ! "$script_dir/asyncapi.sh" diff "$old" "$new" --type breaking --format md; then
         echo "breaking gateway changes within series $series (or a document that does not parse)." >&2
         if [ "${series%%.*}" = 0 ]; then
             echo "Before 1.0 they need the next minor: a feat!: commit, or cog bump --minor." >&2
