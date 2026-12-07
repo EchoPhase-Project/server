@@ -28,7 +28,9 @@ It is not harmless in two places:
    sender retries, and the workflow runs twice: a message is sent twice, a
    record is made twice.
 2. **Requests of API clients that create or start something**: a manual
-   run, a workflow import, a package install, a note, a file upload. A
+   run, a run retried, a workflow import or creation, a package install or
+   creation, a note, a file upload (the retry and the two creations were
+   added on 2026-12-07, after a review). A
    script retries after a network error without knowing whether the first
    request arrived; if the server did the work and the answer was lost, the
    retry does it again.
@@ -84,6 +86,10 @@ It is not harmless in two places:
   with the same delivery id returns the same run.
 - Later the webapp's `createSubmit` can send a key for each submit attempt
   and keep it for its retries, which covers a lost response in the UI.
+
+Not covered: publishing a package version, which refuses a second publish
+of the same content (409) on its own; creating an API client, whose answer
+holds its secret and must not be kept in Valkey.
 
 ## Implementation notes (2026-12-06)
 

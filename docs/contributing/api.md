@@ -61,12 +61,16 @@ Use an existing controller as the reference
 
 ADR [0001](../adr/0001-idempotency-keys.md) tells why these rules apply.
 
-- If an action creates or starts something (a run, an import, an install, a
-  note, an upload), give it `[Idempotent]`. A client that retries after a
-  lost answer then does not make the item two times.
+- If an action creates or starts something (a run, a retry, an import, a
+  workflow, a package, an install, a note, an upload), give it
+  `[Idempotent]`. A client that retries after a lost answer then does not
+  make the item two times.
+- Do not give `[Idempotent]` to an action whose answer holds a secret (a new
+  API client). The filter keeps the answer in Valkey.
 - Give such an action `[ProducesResponseType<ErrorBody>]` for 409 and 422.
   The filter returns 409 for a repeat while the first request runs, and 422
-  for the same key with another body.
+  for the same key with another body. `ResponseTypeTests` fails if one is
+  missing.
 - Do not give `[Idempotent]` to an action that streams its response (a file
   download) or that answers more than 256 KiB. The filter keeps the response
   only up to that size.
