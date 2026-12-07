@@ -18,7 +18,7 @@ namespace EchoPhase.Server.RouteConstraints
             RouteDirection routeDirection
         )
         {
-            if (!values.TryGetValue(routeKey, out var value) || value is null)
+            if (!values.TryGetValue(routeKey, out object? value) || value is null)
                 return false;
 
             return value.ToString() is { } text && UsernameRegex().IsMatch(text);

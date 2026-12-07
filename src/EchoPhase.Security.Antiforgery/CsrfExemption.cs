@@ -19,6 +19,6 @@ namespace EchoPhase.Security.Antiforgery
             => context.Items[ItemKey] = true;
 
         public static bool IsHeaderAuthenticated(HttpContext context)
-            => context.Items.TryGetValue(ItemKey, out var value) && value is true;
+            => context.Items.TryGetValue(ItemKey, out object? value) && value is true;
     }
 }

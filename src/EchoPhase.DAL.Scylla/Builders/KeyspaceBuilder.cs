@@ -91,13 +91,13 @@ namespace EchoPhase.DAL.Scylla.Builders
 
         public string Build()
         {
-            var ifNotExistsClause = _ifNotExists ? "IF NOT EXISTS " : "";
-            var durableWritesClause = _durableWrites ? "true" : "false";
+            string ifNotExistsClause = _ifNotExists ? "IF NOT EXISTS " : "";
+            string durableWritesClause = _durableWrites ? "true" : "false";
 
             string replication;
             if (_datacenterReplication != null)
             {
-                var dcReplicas = string.Join(", ", _datacenterReplication.Select(kvp => $"{CqlLiteral.Quote(kvp.Key)}: {kvp.Value}"));
+                string dcReplicas = string.Join(", ", _datacenterReplication.Select(kvp => $"{CqlLiteral.Quote(kvp.Key)}: {kvp.Value}"));
                 replication = $"{{'class': 'NetworkTopologyStrategy', {dcReplicas}}}";
             }
             else
@@ -112,12 +112,12 @@ namespace EchoPhase.DAL.Scylla.Builders
 
         public string BuildAlter()
         {
-            var durableWritesClause = _durableWrites ? "true" : "false";
+            string durableWritesClause = _durableWrites ? "true" : "false";
 
             string replication;
             if (_datacenterReplication != null)
             {
-                var dcReplicas = string.Join(", ", _datacenterReplication.Select(kvp => $"{CqlLiteral.Quote(kvp.Key)}: {kvp.Value}"));
+                string dcReplicas = string.Join(", ", _datacenterReplication.Select(kvp => $"{CqlLiteral.Quote(kvp.Key)}: {kvp.Value}"));
                 replication = $"{{'class': 'NetworkTopologyStrategy', {dcReplicas}}}";
             }
             else
@@ -132,7 +132,7 @@ namespace EchoPhase.DAL.Scylla.Builders
 
         public string BuildDrop(bool ifExists = true)
         {
-            var ifExistsClause = ifExists ? "IF EXISTS " : "";
+            string ifExistsClause = ifExists ? "IF EXISTS " : "";
             return $"DROP KEYSPACE {ifExistsClause}{_name};";
         }
 

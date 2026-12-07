@@ -81,7 +81,7 @@ namespace EchoPhase.Notifications
         public async Task<NotificationInbox> InboxAsync(Guid userId, int limit, Guid? after = null,
             CancellationToken ct = default)
         {
-            var size = Math.Clamp(limit, 1, _options.InboxSize);
+            int size = Math.Clamp(limit, 1, _options.InboxSize);
             var inbox = await _store.ListAsync(userId, _options.InboxSize, ct: ct);
             var rows = after is null && inbox.Count > size
                 ? inbox
@@ -139,14 +139,14 @@ namespace EchoPhase.Notifications
 
         private static string Cut(string? text, int max)
         {
-            var value = (text ?? string.Empty).Trim();
+            string value = (text ?? string.Empty).Trim();
             return value.Length <= max ? value : value[..(max - 1)] + "…";
         }
 
         // Only a path inside the app: a workflow must not send people elsewhere.
         private static string SafeLink(string? link)
         {
-            var value = (link ?? string.Empty).Trim();
+            string value = (link ?? string.Empty).Trim();
             return value.Length <= NotificationMessage.MaxLinkLength && value.StartsWith('/') && !value.StartsWith("//")
                    && !value.Contains('\\')
                 ? value

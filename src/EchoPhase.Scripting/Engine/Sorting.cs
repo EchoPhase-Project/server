@@ -31,12 +31,12 @@ namespace EchoPhase.Scripting.Engine
                     nulls.Add(i);
                     continue;
                 }
-                var ordered = OrderedBits(key);
+                ulong ordered = OrderedBits(key);
                 order.Add(i);
                 bits.Add(descending ? ~ordered : ordered);
             }
 
-            var sorted = InOrder(bits) ? [.. order]
+            int[] sorted = InOrder(bits) ? [.. order]
                 : order.Count < Small ? InsertionByBits(order, bits)
                 : Radix(order, bits);
             return descending ? [.. sorted, .. nulls] : [.. nulls, .. sorted];
@@ -69,7 +69,7 @@ namespace EchoPhase.Scripting.Engine
                 return 0;
             if (value == 0)
                 value = 0; // -0 -> 0
-            var raw = (ulong)BitConverter.DoubleToInt64Bits(value);
+            ulong raw = (ulong)BitConverter.DoubleToInt64Bits(value);
             return (raw & 0x8000_0000_0000_0000UL) != 0 ? ~raw : raw | 0x8000_0000_0000_0000UL;
         }
 
@@ -83,12 +83,12 @@ namespace EchoPhase.Scripting.Engine
 
         private static int[] InsertionByBits(List<int> order, List<ulong> bits)
         {
-            var idx = order.ToArray();
-            var keys = bits.ToArray();
+            int[] idx = order.ToArray();
+            ulong[] keys = bits.ToArray();
             for (int i = 1; i < keys.Length; i++)
             {
-                var key = keys[i];
-                var at = idx[i];
+                ulong key = keys[i];
+                int at = idx[i];
                 int j = i - 1;
                 // Strictly greater only: equal keys keep their input order.
                 for (; j >= 0 && keys[j] > key; j--)
@@ -109,16 +109,16 @@ namespace EchoPhase.Scripting.Engine
             const int Width = 11, Buckets = 1 << Width, Mask = Buckets - 1;
 
             int n = order.Count;
-            var keys = bits.ToArray();
-            var idx = order.ToArray();
-            var keysOut = new ulong[n];
-            var idxOut = new int[n];
-            var counts = new int[Buckets];
+            ulong[] keys = bits.ToArray();
+            int[] idx = order.ToArray();
+            ulong[] keysOut = new ulong[n];
+            int[] idxOut = new int[n];
+            int[] counts = new int[Buckets];
 
             for (int shift = 0; shift < 64; shift += Width)
             {
                 Array.Clear(counts);
-                foreach (var key in keys)
+                foreach (ulong key in keys)
                     counts[(int)((key >> shift) & Mask)]++;
                 if (counts[(int)((keys[0] >> shift) & Mask)] == n)
                     continue;

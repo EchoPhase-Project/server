@@ -47,9 +47,9 @@ namespace EchoPhase.Scripting.Engine
         // The zone argument at index, else the program's, else UTC.
         private static TimeZoneInfo Zone(object?[] arguments, int index, IDictionary<string, object?> variables)
         {
-            var id = arguments.Length > index && Values.Unwrap(arguments[index]) is { } given
+            string id = arguments.Length > index && Values.Unwrap(arguments[index]) is { } given
                 ? Values.Format(given)
-                : variables.TryGetValue(Eval.TimeZoneVariable, out var program) && program is string s && s.Length > 0
+                : variables.TryGetValue(Eval.TimeZoneVariable, out object? program) && program is string s && s.Length > 0
                     ? s
                     : "UTC";
 

@@ -59,7 +59,7 @@ namespace EchoPhase.Security.Authentication.Jwt.Providers
 
         public async Task<TokenInitial> CreateAsync(User user, string deviceId, CancellationToken ct = default)
         {
-            var refreshToken = GenerateToken();
+            string refreshToken = GenerateToken();
 
             var session = new Session
             {
@@ -73,7 +73,7 @@ namespace EchoPhase.Security.Authentication.Jwt.Providers
             // The sessions page in the user's other tabs and devices.
             await _changes.ChangedAsync(DataKind.Session, session.Id, null, [user.Id], ct);
 
-            var jwt = await GenerateJwtAsync(user, session.Id);
+            string jwt = await GenerateJwtAsync(user, session.Id);
             return new TokenInitial
             {
                 SessionId = session.Id,
@@ -87,7 +87,7 @@ namespace EchoPhase.Security.Authentication.Jwt.Providers
 
         public async Task<IServiceResult<TokenPair>> RefreshAsync(string refreshToken, CancellationToken ct = default)
         {
-            var hash = _hasher.Hash(refreshToken);
+            string hash = _hasher.Hash(refreshToken);
 
             var session = await _repository.Query()
                 .WithRefreshTokenHashes(hash)
@@ -114,7 +114,7 @@ namespace EchoPhase.Security.Authentication.Jwt.Providers
         private async Task<TokenPair> RotateAsync(Session session, string presentedHash, CancellationToken ct)
         {
             var user = await LoadUserAsync(session.UserId, ct);
-            var next = GenerateToken();
+            string next = GenerateToken();
 
             _db.SessionAudits.Add(new SessionAudit
             {

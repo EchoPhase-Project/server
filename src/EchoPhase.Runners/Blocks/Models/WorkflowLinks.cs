@@ -52,7 +52,7 @@ namespace EchoPhase.Runners.Blocks.Models
                 if (block.Params is not { } parameters)
                     continue;
                 if (parameters["connection"] is JsonValue connection && connection.TryGetValue(out string? name)
-                    && rewrite.Connections.TryGetValue(name, out var newName))
+                    && rewrite.Connections.TryGetValue(name, out string? newName))
                     parameters["connection"] = newName;
                 if (block.Type == BlockTypes.WebhookTrigger.ToString() && rewrite.WebhookSecret is { } secret)
                     parameters["secret"] = secret();

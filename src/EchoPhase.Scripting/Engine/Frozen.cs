@@ -55,7 +55,7 @@ namespace EchoPhase.Scripting.Engine
                 return [];
             if (length > MaxLength)
                 return new object?[length];
-            return Free(length).TryPop(out var array) ? array : new object?[length];
+            return Free(length).TryPop(out object?[]? array) ? array : new object?[length];
         }
 
         public static void Return(object?[] array)

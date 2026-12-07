@@ -26,7 +26,7 @@ namespace EchoPhase.QRCodes.Generators
 
         public SvgQRCodeGenerator AddClasses(params string[] classes)
         {
-            foreach (var cls in classes)
+            foreach (string cls in classes)
             {
                 if (!string.IsNullOrWhiteSpace(cls))
                     _cssClasses.Add(cls);
@@ -37,7 +37,7 @@ namespace EchoPhase.QRCodes.Generators
 
         public SvgQRCodeGenerator RemoveClasses(params string[] classes)
         {
-            foreach (var cls in classes)
+            foreach (string cls in classes)
             {
                 if (!string.IsNullOrWhiteSpace(cls))
                     _cssClasses.Remove(cls);
@@ -71,7 +71,7 @@ namespace EchoPhase.QRCodes.Generators
             {
                 svgContent = Regex.Replace(svgContent, pattern, match =>
                 {
-                    var classAttribute = match.Groups[2].Value;
+                    string classAttribute = match.Groups[2].Value;
                     string classesToAdd = string.Join(" ", cssClasses);
 
                     if (string.IsNullOrEmpty(classAttribute))
@@ -80,11 +80,11 @@ namespace EchoPhase.QRCodes.Generators
                     }
                     else
                     {
-                        var existingClass = classAttribute.Substring(7, classAttribute.Length - 8);
+                        string existingClass = classAttribute.Substring(7, classAttribute.Length - 8);
                         var allClasses = existingClass.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).ToList();
 
                         // Добавим новые, которых ещё нет
-                        foreach (var cls in cssClasses)
+                        foreach (string cls in cssClasses)
                         {
                             if (!allClasses.Contains(cls))
                                 allClasses.Add(cls);

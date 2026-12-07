@@ -55,7 +55,7 @@ namespace EchoPhase.Scripting.Engine
                 {
                     while (i < source.Length && (char.IsLetterOrDigit(source[i]) || source[i] == '_'))
                         i++;
-                    var text = source[start..i];
+                    string text = source[start..i];
                     if (!names.TryAdd(text, text))
                         text = names[text];
                     result.Add(new Lexeme(Keyword(text) ?? Tk.Identifier, text, 0, start));
@@ -139,7 +139,7 @@ namespace EchoPhase.Scripting.Engine
             if (i < source.Length && (char.IsLetter(source[i]) || source[i] == '_'))
                 throw new ScriptSyntaxException("Malformed number", start);
 
-            var text = source[start..i];
+            string text = source[start..i];
             return new Lexeme(Tk.Number, text, double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture), start);
         }
 

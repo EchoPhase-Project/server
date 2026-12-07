@@ -11,7 +11,7 @@ namespace EchoPhase.Runners.Blocks.Handlers
     {
         public override Task<BlockResult> ExecuteAsync(BlockCall call, PrintParams param)
         {
-            var output = Eval.TypedProcess<string>(param.Text, call.Scope);
+            string output = Eval.TypedProcess<string>(param.Text, call.Scope);
             call.Context.Output.Add(output);
             return Task.FromResult(BlockResult.Main(output));
         }

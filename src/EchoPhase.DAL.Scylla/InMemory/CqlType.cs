@@ -71,7 +71,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
 
         public static CqlType Parse(string text)
         {
-            var position = 0;
+            int position = 0;
             var type = Read(text.Replace(" ", string.Empty).ToLowerInvariant(), ref position);
             if (position != text.Replace(" ", string.Empty).Length)
                 throw new InvalidQueryException($"Unknown type '{text}'.");
@@ -80,10 +80,10 @@ namespace EchoPhase.DAL.Scylla.InMemory
 
         private static CqlType Read(string text, ref int position)
         {
-            var start = position;
+            int start = position;
             while (position < text.Length && (char.IsLetterOrDigit(text[position]) || text[position] == '_'))
                 position++;
-            var name = text[start..position];
+            string name = text[start..position];
             if (name.Length == 0)
                 throw new InvalidQueryException($"Expected a type at '{text[start..]}'.");
 
@@ -177,7 +177,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
                     case "set":
                         var element = type.Arguments[0];
                         var distinct = new List<object?>();
-                        foreach (var item in Items(value).Select(element.Normalize).OrderBy(x => x, element.Comparer))
+                        foreach (object? item in Items(value).Select(element.Normalize).OrderBy(x => x, element.Comparer))
                             if (distinct.Count == 0 || element.Compare(distinct[^1], item) != 0)
                                 distinct.Add(item);
                         return TypedArray(element, distinct);
@@ -220,7 +220,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
         {
             var list = items.ToList();
             var array = Array.CreateInstance(element.ClrType, list.Count);
-            for (var i = 0; i < list.Count; i++)
+            for (int i = 0; i < list.Count; i++)
                 array.SetValue(list[i], i);
             return array;
         }
@@ -252,11 +252,11 @@ namespace EchoPhase.DAL.Scylla.InMemory
             using var y = b.GetEnumerator();
             while (true)
             {
-                var hasX = x.MoveNext();
-                var hasY = y.MoveNext();
+                bool hasX = x.MoveNext();
+                bool hasY = y.MoveNext();
                 if (!hasX || !hasY)
                     return hasX.CompareTo(hasY);
-                var c = element.Compare(x.Current, y.Current);
+                int c = element.Compare(x.Current, y.Current);
                 if (c != 0)
                     return c;
             }
@@ -265,9 +265,9 @@ namespace EchoPhase.DAL.Scylla.InMemory
         // UUIDType: by version, then time for version 1, then the bytes (unsigned).
         private static int CompareUuid(Guid x, Guid y)
         {
-            var bx = x.ToByteArray(bigEndian: true);
-            var by = y.ToByteArray(bigEndian: true);
-            var c = (bx[6] >> 4).CompareTo(by[6] >> 4);
+            byte[] bx = x.ToByteArray(bigEndian: true);
+            byte[] by = y.ToByteArray(bigEndian: true);
+            int c = (bx[6] >> 4).CompareTo(by[6] >> 4);
             if (c != 0)
                 return c;
             if (bx[6] >> 4 == 1)
@@ -281,9 +281,9 @@ namespace EchoPhase.DAL.Scylla.InMemory
 
         private static int CompareTimeUuid(Guid x, Guid y)
         {
-            var bx = x.ToByteArray(bigEndian: true);
-            var by = y.ToByteArray(bigEndian: true);
-            var c = TimeOf(bx).CompareTo(TimeOf(by));
+            byte[] bx = x.ToByteArray(bigEndian: true);
+            byte[] by = y.ToByteArray(bigEndian: true);
+            int c = TimeOf(bx).CompareTo(TimeOf(by));
             return c != 0 ? c : bx.AsSpan().SequenceCompareTo(by);
         }
 

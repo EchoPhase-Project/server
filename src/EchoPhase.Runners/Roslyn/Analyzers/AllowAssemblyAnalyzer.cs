@@ -39,8 +39,8 @@ namespace EchoPhase.Runners.Roslyn.Analyzers
             var symbol = _semanticModel.GetSymbolInfo(node).Symbol;
             if (symbol == null) return;
 
-            var asmName = symbol.ContainingAssembly?.Name;
-            var typeName = symbol.ContainingType?.ToDisplayString();
+            string? asmName = symbol.ContainingAssembly?.Name;
+            string? typeName = symbol.ContainingType?.ToDisplayString();
 
             if (asmName != null && !_allowedAssemblies.Contains(asmName))
                 Violations.Add($"Disallowed assembly: {asmName} ({symbol}) at {node.GetLocation().GetLineSpan().StartLinePosition}");

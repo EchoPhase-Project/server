@@ -62,7 +62,7 @@ namespace EchoPhase.Scripting.Tests
         {
             try
             {
-                var value = evaluate();
+                object? value = evaluate();
                 return value is null ? "null" : $"{Eval.Format(value)} ({value.GetType().Name})";
             }
             catch (Exception ex)
@@ -89,7 +89,7 @@ namespace EchoPhase.Scripting.Tests
             var vars = Vars();
             const string Source = "user.age * 2 + n > 10 && user.name != 'x'";
             var node = (TieredNode)TieredNode.Wrap(ExpressionParser.Parse(Source));
-            var first = node.Evaluate(vars);
+            object? first = node.Evaluate(vars);
             for (int i = 0; i < TieredNode.Threshold * 2; i++)
                 Assert.Equal(first, node.Evaluate(vars));
         }

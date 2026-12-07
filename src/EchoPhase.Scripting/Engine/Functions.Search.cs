@@ -71,12 +71,12 @@ namespace EchoPhase.Scripting.Engine
                 var v => throw new InvalidOperationException($"'{name}' needs a sorted list, not {Values.Describe(v)}.")
             };
 
-            var raw = Values.Unwrap(arguments[1]);
+            object? raw = Values.Unwrap(arguments[1]);
             var value = raw switch
             {
                 null => new SearchValue(true, false, 0, null, null),
                 string text => new SearchValue(false, true, 0, text, raw),
-                _ when Values.TryNumber(raw, out var number) => new SearchValue(false, false, number, null, raw),
+                _ when Values.TryNumber(raw, out double number) => new SearchValue(false, false, number, null, raw),
                 _ => throw new InvalidOperationException($"'{name}' searches for a number or a text, not {Values.Describe(raw)}.")
             };
 
@@ -140,7 +140,7 @@ namespace EchoPhase.Scripting.Engine
                     : throw new InvalidOperationException(
                         $"Cannot compare {Values.Describe(key)} with the text {Values.Describe(value.Original)}: search a list of texts with a text.");
 
-            if (!Values.TryNumber(key, out var number))
+            if (!Values.TryNumber(key, out double number))
                 throw new InvalidOperationException(
                     $"Cannot compare {Values.Describe(key)} with the number {Values.Describe(value.Original)}: search a list of numbers with a number.");
 

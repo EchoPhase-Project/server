@@ -13,11 +13,11 @@ namespace EchoPhase.Configuration.Extensions
             services.Configure<Database.DatabaseOptions>(options =>
             {
                 // Redis env override
-                var valkeyHost = Environment.GetEnvironmentVariable("VALKEY_HOST");
-                var valkeyPort = Environment.GetEnvironmentVariable("VALKEY_PORT");
-                var valkeyPw = Environment.GetEnvironmentVariable("VALKEY_PASSWORD");
-                var valkeySsl = Environment.GetEnvironmentVariable("VALKEY_SSL");
-                var valkeyTimeout = Environment.GetEnvironmentVariable("VALKEY_TIMEOUT");
+                string? valkeyHost = Environment.GetEnvironmentVariable("VALKEY_HOST");
+                string? valkeyPort = Environment.GetEnvironmentVariable("VALKEY_PORT");
+                string? valkeyPw = Environment.GetEnvironmentVariable("VALKEY_PASSWORD");
+                string? valkeySsl = Environment.GetEnvironmentVariable("VALKEY_SSL");
+                string? valkeyTimeout = Environment.GetEnvironmentVariable("VALKEY_TIMEOUT");
 
                 if (!string.IsNullOrEmpty(valkeyHost) && !string.IsNullOrEmpty(valkeyPort))
                 {
@@ -25,26 +25,26 @@ namespace EchoPhase.Configuration.Extensions
 
                     if (!string.IsNullOrWhiteSpace(valkeyPw))
                         parts.Add($"password={valkeyPw}");
-                    if (bool.TryParse(valkeySsl, out var sslRes))
+                    if (bool.TryParse(valkeySsl, out bool sslRes))
                         parts.Add($"ssl={sslRes}");
-                    if (int.TryParse(valkeyTimeout, out var timeoutRes))
+                    if (int.TryParse(valkeyTimeout, out int timeoutRes))
                         parts.Add($"connectTimeout={timeoutRes}");
 
                     options.Redis.ConnectionString = string.Join(", ", parts);
                 }
 
                 // Postgres env override
-                var postgres = Database.Postgres.PostgresEnvironment.ConnectionString(Environment.GetEnvironmentVariable);
+                string? postgres = Database.Postgres.PostgresEnvironment.ConnectionString(Environment.GetEnvironmentVariable);
                 if (postgres is not null)
                     options.Postgres.ConnectionString = postgres;
 
                 // Scylla env override
-                var scyllaContact = Environment.GetEnvironmentVariable("SCYLLA_CONTACT_POINT");
-                var scyllaKeyspace = Environment.GetEnvironmentVariable("SCYLLA_KEYSPACE");
-                var scyllaUser = Environment.GetEnvironmentVariable("SCYLLA_USERNAME");
-                var scyllaPw = Environment.GetEnvironmentVariable("SCYLLA_PASSWORD");
-                var scyllaLocalDc = Environment.GetEnvironmentVariable("SCYLLA_LOCAL_DC");
-                var scyllaAutoCreate = Environment.GetEnvironmentVariable("SCYLLA_AUTO_CREATE_KEYSPACE");
+                string? scyllaContact = Environment.GetEnvironmentVariable("SCYLLA_CONTACT_POINT");
+                string? scyllaKeyspace = Environment.GetEnvironmentVariable("SCYLLA_KEYSPACE");
+                string? scyllaUser = Environment.GetEnvironmentVariable("SCYLLA_USERNAME");
+                string? scyllaPw = Environment.GetEnvironmentVariable("SCYLLA_PASSWORD");
+                string? scyllaLocalDc = Environment.GetEnvironmentVariable("SCYLLA_LOCAL_DC");
+                string? scyllaAutoCreate = Environment.GetEnvironmentVariable("SCYLLA_AUTO_CREATE_KEYSPACE");
 
                 if (!string.IsNullOrWhiteSpace(scyllaContact))
                     options.Scylla.ContactPoint = scyllaContact;
@@ -56,7 +56,7 @@ namespace EchoPhase.Configuration.Extensions
                     options.Scylla.Password = scyllaPw;
                 if (!string.IsNullOrWhiteSpace(scyllaLocalDc))
                     options.Scylla.LocalDatacenter = scyllaLocalDc;
-                if (bool.TryParse(scyllaAutoCreate, out var autoCreate))
+                if (bool.TryParse(scyllaAutoCreate, out bool autoCreate))
                     options.Scylla.AutoCreateKeyspace = autoCreate;
             });
 

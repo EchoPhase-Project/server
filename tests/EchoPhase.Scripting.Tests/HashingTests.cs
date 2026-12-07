@@ -12,7 +12,7 @@ namespace EchoPhase.Scripting.Tests
         // A value the test stores as a variable: it must exist.
         private static object Value(string expression, Dictionary<string, object?>? vars = null)
         {
-            var value = Run(expression, vars);
+            object? value = Run(expression, vars);
             Assert.NotNull(value);
             return value;
         }
@@ -50,7 +50,7 @@ namespace EchoPhase.Scripting.Tests
             vars["f"] = Value("bloomFrom(seen, 0.01)", vars);
 
             Assert.Equal(2000d, Run("count(seen, x => bloomHas(f, x))", vars));
-            var falsePositives = Eval.TypedExecute<double>("count(other, x => bloomHas(f, x))", vars);
+            double falsePositives = Eval.TypedExecute<double>("count(other, x => bloomHas(f, x))", vars);
             Assert.InRange(falsePositives / 20000, 0, 0.02);
         }
 

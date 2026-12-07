@@ -61,8 +61,8 @@ namespace EchoPhase.Types.Extensions
 
             foreach (var prop in props)
             {
-                var targetValue = prop.GetValue(target);
-                var sourceValue = prop.GetValue(source);
+                object? targetValue = prop.GetValue(target);
+                object? sourceValue = prop.GetValue(source);
 
                 bool alwaysMerge = Attribute.IsDefined(prop, typeof(AlwaysMergeAttribute));
 

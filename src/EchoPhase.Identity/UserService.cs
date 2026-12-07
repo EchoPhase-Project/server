@@ -126,7 +126,7 @@ namespace EchoPhase.Identity
             if (problems.Count > 0)
                 return IdentityResult.Failed(problems.ToArray());
 
-            var previousUserName = user.UserName;
+            string? previousUserName = user.UserName;
             if (name is not null)
                 user.Name = name.Trim();
             if (timeZone is not null)
@@ -149,7 +149,7 @@ namespace EchoPhase.Identity
 
         public async Task<User?> GetAsync(ClaimsPrincipal principal)
         {
-            var sub = principal.FindFirstValue(JwtRegisteredClaimNames.Sub);
+            string? sub = principal.FindFirstValue(JwtRegisteredClaimNames.Sub);
             if (sub is null || !Guid.TryParse(sub, out var userId))
                 return null;
 
@@ -205,7 +205,7 @@ namespace EchoPhase.Identity
 
         private string GenerateRandomCode()
         {
-            var bytes = new byte[12];
+            byte[] bytes = new byte[12];
             RandomNumberGenerator.Fill(bytes);
             return Convert.ToBase64String(bytes)
                 .Replace('+', '-')
@@ -219,7 +219,7 @@ namespace EchoPhase.Identity
         public async Task<IDictionary<string, Guid>> GetIdsFromCodes(params IEnumerable<string> codes)
         {
             IDictionary<string, Guid> dict = new Dictionary<string, Guid>();
-            foreach (var code in codes)
+            foreach (string code in codes)
             {
                 Guid userId = await GetIdFromCode(code);
                 dict[code] = userId;

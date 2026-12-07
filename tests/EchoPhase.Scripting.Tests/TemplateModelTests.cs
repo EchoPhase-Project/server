@@ -19,7 +19,7 @@ namespace EchoPhase.Scripting.Tests
         {
             var person = new Person { Name = "Alice", Age = 30 };
             string input = "Hello, @Name! You are @Age years old.";
-            var expected = "Hello, Alice! You are 30 years old.";
+            string expected = "Hello, Alice! You are 30 years old.";
 
             var result = Eval.ProcessTemplate<Person, string>(input, person);
 
@@ -32,7 +32,7 @@ namespace EchoPhase.Scripting.Tests
         {
             var person = new Person { Age = 5 };
             string input = "Age squared: @((Age * Age))";
-            var expected = "Age squared: 25";
+            string expected = "Age squared: 25";
 
             var result = Eval.ProcessTemplate<Person, string>(input, person);
 
@@ -45,7 +45,7 @@ namespace EchoPhase.Scripting.Tests
         {
             var person = new Person { Name = "Bob" };
             string input = "Email: \\@bob or @@admin";
-            var expected = "Email: @bob or @admin";
+            string expected = "Email: @bob or @admin";
 
             var result = Eval.ProcessTemplate<Person, string>(input, person);
 
@@ -58,7 +58,7 @@ namespace EchoPhase.Scripting.Tests
         {
             var person = new Person { Name = null, Age = 25 };
             string input = "Name: @Name";
-            var expected = "Name: ";
+            string expected = "Name: ";
 
             var result = Eval.ProcessTemplate<Person, string>(input, person);
 
@@ -82,7 +82,7 @@ namespace EchoPhase.Scripting.Tests
         {
             var person = new Person { Name = "Eva", Address = new Address { City = "London", Zip = 12345 } };
             string input = "City: @Address.City";
-            var expected = "City: London";
+            string expected = "City: London";
 
             var result = Eval.ProcessTemplate<Person, string>(input, person);
 

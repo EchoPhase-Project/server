@@ -89,12 +89,12 @@ namespace EchoPhase.Security.Authentication.Impersonation
             if (target.Id == actor.Id)
                 return Failure<ImpersonationStarted>(ImpersonationErrors.Invalid, "You cannot impersonate yourself.");
 
-            var actorRoles = (await _roles.GetRolesAsync(actor)).ToArray();
-            var targetRoles = (await _roles.GetRolesAsync(target)).ToArray();
+            string[] actorRoles = (await _roles.GetRolesAsync(actor)).ToArray();
+            string[] targetRoles = (await _roles.GetRolesAsync(target)).ToArray();
 
             // Roles alone are enough: impersonation is role-only, never a per-user grant.
             var ceiling = RolePermissions.CeilingFor(actorRoles);
-            if (!ceiling.TryGetValue(Resources.Users, out var userActions)
+            if (!ceiling.TryGetValue(Resources.Users, out string[]? userActions)
                 || !userActions.Contains(Permissions.Impersonate))
                 return Failure<ImpersonationStarted>(ImpersonationErrors.Forbidden, "Not allowed to impersonate.");
 
@@ -117,7 +117,7 @@ namespace EchoPhase.Security.Authentication.Impersonation
 
             // The target's full ceiling; credential management is closed to
             // impersonation tokens by [RequirePrincipal(Session)].
-            var token = await _jwt.GenerateTokenAsync(target, _settings.TokenLifetime, new ClaimsEnrichmentContext
+            string token = await _jwt.GenerateTokenAsync(target, _settings.TokenLifetime, new ClaimsEnrichmentContext
             {
                 User = target,
                 ActorId = actor.Id,

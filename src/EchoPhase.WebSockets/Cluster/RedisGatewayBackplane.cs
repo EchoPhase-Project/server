@@ -117,7 +117,7 @@ namespace EchoPhase.WebSockets.Cluster
             if (users.Count == 0)
                 return [];
 
-            var since = (_time.GetUtcNow() - DeadAfter).ToUnixTimeMilliseconds();
+            long since = (_time.GetUtcNow() - DeadAfter).ToUnixTimeMilliseconds();
             var alive = (await db.SortedSetRangeByScoreAsync(Replicas, since))
                 .Select(v => v.ToString())
                 .ToHashSet(StringComparer.Ordinal);
@@ -167,8 +167,8 @@ namespace EchoPhase.WebSockets.Cluster
         // "pool\nreplica/connection" → a member; null for a field it cannot read.
         private static PoolMember? Parse(Guid userId, string field, string value)
         {
-            var newline = field.IndexOf('\n');
-            var slash = field.LastIndexOf('/');
+            int newline = field.IndexOf('\n');
+            int slash = field.LastIndexOf('/');
             if (newline <= 0 || slash <= newline + 1
                 || !Guid.TryParseExact(field[(slash + 1)..], "N", out var connectionId)
                 || IntentBits.Read(value) is not { } intents)

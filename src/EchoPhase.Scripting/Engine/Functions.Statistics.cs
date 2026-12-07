@@ -16,7 +16,7 @@ namespace EchoPhase.Scripting.Engine
             // percentile(list, p, fn?): p from 0 to 100, linearly interpolated (numpy's default).
             ["percentile"] = new(2, 3, a =>
             {
-                var p = Values.ToNumber(a[1]);
+                double p = Values.ToNumber(a[1]);
                 if (!(p >= 0 && p <= 100))
                     throw new InvalidOperationException($"'percentile' takes p from 0 to 100, not {Values.Format(p)}.");
                 return Numbers(a, 2, "percentile") is { Length: > 0 } xs ? Quantile(xs, p / 100) : null;
@@ -30,8 +30,8 @@ namespace EchoPhase.Scripting.Engine
                 for (int i = 0; i < xs.Count; i++)
                 {
                     Budget.Spend(1);
-                    var value = fn is null ? xs[i] : fn.Invoke(xs[i], i);
-                    var key = Values.Format(value);
+                    object? value = fn is null ? xs[i] : fn.Invoke(xs[i], i);
+                    string key = Values.Format(value);
                     counts[key] = counts.TryGetValue(key, out var seen) ? (seen.Value, seen.Count + 1) : (value, 1);
                 }
 
@@ -54,7 +54,7 @@ namespace EchoPhase.Scripting.Engine
         {
             var items = ListOf(arguments, name);
             var fn = arguments.Length > lambda ? Fn(arguments, lambda, name) : null;
-            var numbers = new double[items.Count];
+            double[] numbers = new double[items.Count];
             for (int i = 0; i < numbers.Length; i++)
             {
                 Budget.Spend(1);

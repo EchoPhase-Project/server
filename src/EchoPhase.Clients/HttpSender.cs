@@ -48,7 +48,7 @@ namespace EchoPhase.Clients
             var baseUri = _client.BaseAddress
                 ?? throw new InvalidOperationException("HttpClient.BaseAddress is not set.");
 
-            var url = query is not null
+            string url = query is not null
                 ? new UriBuilder(new Uri(baseUri, uri))
                 { Query = _queryStringBuilder.Build(query) }.ToString()
                 : new Uri(baseUri, uri).ToString();

@@ -38,9 +38,9 @@ namespace EchoPhase.WebSockets.Processors
             var known = Intents.AsEnumerable().ToDictionary(i => i, StringComparer.OrdinalIgnoreCase);
             var names = new HashSet<string>(StringComparer.Ordinal);
             var unknown = new List<string>();
-            foreach (var name in requested)
+            foreach (string name in requested)
             {
-                if (known.TryGetValue(name, out var canonical))
+                if (known.TryGetValue(name, out string? canonical))
                     names.Add(canonical);
                 else
                     unknown.Add(name);
@@ -64,11 +64,11 @@ namespace EchoPhase.WebSockets.Processors
         private static string Listed(IReadOnlyList<string> names)
         {
             const int Shown = 10;
-            var listed = string.Join(", ", names.Take(Shown));
+            string listed = string.Join(", ", names.Take(Shown));
             return names.Count > Shown ? $"{listed} and {names.Count - Shown} more" : listed;
         }
 
         public string[] Names(BitArray intents)
-            => _intents.Decode(intents).TryGetValue(out var names) ? names : [];
+            => _intents.Decode(intents).TryGetValue(out string[]? names) ? names : [];
     }
 }

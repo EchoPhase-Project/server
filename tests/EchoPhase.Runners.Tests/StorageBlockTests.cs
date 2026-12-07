@@ -102,7 +102,7 @@ namespace EchoPhase.Runners.Tests
         [Fact]
         public async Task ListAndDelete()
         {
-            foreach (var key in new[] { "a:1", "a:2", "b:1" })
+            foreach (string? key in new[] { "a:1", "a:2", "b:1" })
                 await _store.SetAsync(Mine, key, 1, null, Ct);
 
             var listed = await Run("""
@@ -143,7 +143,7 @@ namespace EchoPhase.Runners.Tests
             private readonly Dictionary<(StorageSlot, string), string> _values = [];
 
             public Task<StorageItem?> GetAsync(StorageSlot slot, string key, CancellationToken ct)
-                => Task.FromResult(_values.TryGetValue((slot, key), out var json)
+                => Task.FromResult(_values.TryGetValue((slot, key), out string? json)
                     ? new StorageItem(key, Read(json), json.Length, DateTime.UtcNow, null)
                     : null);
 
@@ -155,7 +155,7 @@ namespace EchoPhase.Runners.Tests
 
             public Task<object?> UpdateAsync(StorageSlot slot, string key, Func<object?, object?> update, TimeSpan? ttl, CancellationToken ct)
             {
-                var value = update(_values.TryGetValue((slot, key), out var json) ? Read(json) : null);
+                object? value = update(_values.TryGetValue((slot, key), out string? json) ? Read(json) : null);
                 _values[(slot, key)] = Eval.ToJson(value);
                 return Task.FromResult(value);
             }

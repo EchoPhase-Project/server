@@ -19,7 +19,7 @@ namespace EchoPhase.Cli.Commands.Maintenance
                 return false;
 
             var match = Short().Match(text);
-            if (match.Success && long.TryParse(match.Groups[1].Value, CultureInfo.InvariantCulture, out var amount))
+            if (match.Success && long.TryParse(match.Groups[1].Value, CultureInfo.InvariantCulture, out long amount))
             {
                 try
                 {

@@ -44,10 +44,10 @@ namespace EchoPhase.DAL.Scylla.Schema
         {
             var type = Nullable.GetUnderlyingType(clrType) ?? clrType;
 
-            if (Scalars.TryGetValue(type, out var names))
+            if (Scalars.TryGetValue(type, out string[]? names))
                 return names[0];
 
-            if (TryGetCollection(type, out var kind, out var arguments))
+            if (TryGetCollection(type, out string? kind, out var arguments))
                 return $"{kind}<{string.Join(", ", arguments.Select(For))}>";
 
             throw new NotSupportedException($"No CQL type mapping for {clrType.Name}; declare the column type explicitly.");
@@ -60,12 +60,12 @@ namespace EchoPhase.DAL.Scylla.Schema
         public static bool IsCompatible(Type clrType, string cqlType)
         {
             var type = Nullable.GetUnderlyingType(clrType) ?? clrType;
-            var normalized = Normalize(cqlType);
+            string normalized = Normalize(cqlType);
 
-            if (Scalars.TryGetValue(type, out var names))
+            if (Scalars.TryGetValue(type, out string[]? names))
                 return names.Contains(normalized);
 
-            if (TryGetCollection(type, out var kind, out var arguments))
+            if (TryGetCollection(type, out string? kind, out var arguments))
             {
                 if (!normalized.StartsWith(kind + "<") || !normalized.EndsWith('>'))
                     return false;
@@ -108,7 +108,7 @@ namespace EchoPhase.DAL.Scylla.Schema
         // system_schema reports e.g. "frozen<list<text>>" and "map<text, int>".
         private static string Normalize(string cqlType)
         {
-            var value = cqlType.Replace(" ", string.Empty).ToLowerInvariant();
+            string value = cqlType.Replace(" ", string.Empty).ToLowerInvariant();
             while (value.StartsWith("frozen<") && value.EndsWith('>'))
                 value = value["frozen<".Length..^1];
             return value;
@@ -117,10 +117,10 @@ namespace EchoPhase.DAL.Scylla.Schema
         private static List<string> SplitArguments(string value)
         {
             var parts = new List<string>();
-            var depth = 0;
-            var start = 0;
+            int depth = 0;
+            int start = 0;
 
-            for (var i = 0; i < value.Length; i++)
+            for (int i = 0; i < value.Length; i++)
             {
                 switch (value[i])
                 {

@@ -132,9 +132,9 @@ namespace EchoPhase.Security.Authentication.Jwt.Providers
 
         public async Task<PrincipalValidity> RevalidateAsync(ClaimsPrincipal principal, CancellationToken ct = default)
         {
-            var exp = principal.FindFirstValue(JwtRegisteredClaimNames.Exp);
+            string? exp = principal.FindFirstValue(JwtRegisteredClaimNames.Exp);
             if (exp is null
-                || !long.TryParse(exp, out var seconds)
+                || !long.TryParse(exp, out long seconds)
                 || DateTimeOffset.FromUnixTimeSeconds(seconds) <= _time.GetUtcNow())
                 return PrincipalValidity.Invalid;
 
@@ -183,7 +183,7 @@ namespace EchoPhase.Security.Authentication.Jwt.Providers
 
         private async Task<PrincipalState> CheckPrincipalInDatabaseAsync(ClaimsPrincipal claims, CancellationToken ct)
         {
-            var sub = claims.FindFirstValue(JwtRegisteredClaimNames.Sub);
+            string? sub = claims.FindFirstValue(JwtRegisteredClaimNames.Sub);
             if (sub is null || !Guid.TryParse(sub, out var userId))
             {
                 _logger.LogWarning("JWT missing or invalid 'sub' claim");
@@ -200,7 +200,7 @@ namespace EchoPhase.Security.Authentication.Jwt.Providers
                 return PrincipalState.Invalid;
             }
 
-            var stamp = claims.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
+            string? stamp = claims.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
 
             if (stamp != user.SecurityStamp)
             {
@@ -222,7 +222,7 @@ namespace EchoPhase.Security.Authentication.Jwt.Providers
             }
 
             // Tokens issued to an API client die with the client, not just at expiry.
-            var clientIdRaw = claims.FindFirstValue(EchoPhaseClaimTypes.ClientId);
+            string? clientIdRaw = claims.FindFirstValue(EchoPhaseClaimTypes.ClientId);
             if (clientIdRaw is not null)
             {
                 var now = _time.GetUtcNow().UtcDateTime;
@@ -249,8 +249,8 @@ namespace EchoPhase.Security.Authentication.Jwt.Providers
         /// </summary>
         private async Task<bool> IsImpersonationValidAsync(ClaimsPrincipal claims, Guid targetId, CancellationToken ct)
         {
-            var hasAct = claims.HasClaim(c => c.Type == EchoPhaseClaimTypes.Act);
-            var rawId = claims.FindFirstValue(EchoPhaseClaimTypes.ImpersonationId);
+            bool hasAct = claims.HasClaim(c => c.Type == EchoPhaseClaimTypes.Act);
+            string? rawId = claims.FindFirstValue(EchoPhaseClaimTypes.ImpersonationId);
 
             if (!hasAct && rawId is null)
                 return true;

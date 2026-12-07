@@ -140,7 +140,7 @@ namespace EchoPhase.Server.Extensions
             {
                 string defaultCulture = "en";
 
-                var supportedCultures = new[] { defaultCulture, "ru", "ro" };
+                string[] supportedCultures = new[] { defaultCulture, "ru", "ro" };
                 var cultures = supportedCultures.Select(culture => new CultureInfo(culture)).ToList();
 
                 options.DefaultRequestCulture = new RequestCulture(defaultCulture);

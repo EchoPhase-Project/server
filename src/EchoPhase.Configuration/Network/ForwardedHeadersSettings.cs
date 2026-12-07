@@ -37,7 +37,7 @@ namespace EchoPhase.Configuration.Network
                 return ValidationResult.Failure(error =>
                     error.Set(nameof(ForwardLimit), "ForwardLimit must be at least 1."));
 
-            var invalid = KnownNetworks.Where(n => !System.Net.IPNetwork.TryParse(n, out _)).ToArray();
+            string[] invalid = KnownNetworks.Where(n => !System.Net.IPNetwork.TryParse(n, out _)).ToArray();
             if (invalid.Length > 0)
                 return ValidationResult.Failure(error =>
                     error.Set(nameof(KnownNetworks), $"Invalid CIDR: {string.Join(", ", invalid)}."));

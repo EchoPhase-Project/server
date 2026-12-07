@@ -27,7 +27,7 @@ namespace EchoPhase.DAL.Scylla.Cql
             if (batch is null)
                 throw new InvalidOperationException("A batch is required");
 
-            var count = 0;
+            int count = 0;
 
             foreach (var tracked in entities)
             {

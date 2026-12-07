@@ -64,18 +64,18 @@ namespace EchoPhase.Files
             if (!_storage.IsConfigured)
                 return Fail<StoredFile>(FileErrors.NotConfigured, "Object storage is not configured on this server.");
 
-            var limit = LimitFor(purpose);
+            long limit = LimitFor(purpose);
             if (length > limit)
                 return TooLarge<StoredFile>(limit);
 
-            var used = await UsedAsync(ownerId, cancellationToken);
+            long used = await UsedAsync(ownerId, cancellationToken);
             if (length is { } size && used + size > _options.QuotaBytes)
                 return QuotaExceeded<StoredFile>();
 
-            var head = new byte[FileContent.HeadLength];
-            var headLength = await content.ReadAtLeastAsync(head, head.Length, throwOnEndOfStream: false, cancellationToken);
+            byte[] head = new byte[FileContent.HeadLength];
+            int headLength = await content.ReadAtLeastAsync(head, head.Length, throwOnEndOfStream: false, cancellationToken);
             name = CleanName(name);
-            var contentType = FileContent.Detect(head.AsSpan(0, headLength), name);
+            string contentType = FileContent.Detect(head.AsSpan(0, headLength), name);
             if (!FileContent.Accepts(purpose, contentType))
                 return Fail<StoredFile>(FileErrors.UnsupportedType,
                     $"A file of type {contentType} cannot be uploaded as {purpose.ToString().ToLowerInvariant()}.");
@@ -159,7 +159,7 @@ namespace EchoPhase.Files
             // One more than asked: whether there is a next page.
             var rows = await query.OrderBy(f => f.Id).Take(limit + 1).ToListAsync(cancellationToken);
             var page = rows.Take(limit).ToList();
-            var next = rows.Count > limit ? OpaqueCursor.OfId(page[^1].Id) : null;
+            string? next = rows.Count > limit ? OpaqueCursor.OfId(page[^1].Id) : null;
             return ServiceResult<Page<StoredFile>>.Success(new Page<StoredFile>(page, next));
         }
 
@@ -251,7 +251,7 @@ namespace EchoPhase.Files
             {
                 _db.StoredFiles.RemoveRange(stale);
                 await _db.SaveChangesAsync(cancellationToken);
-                foreach (var key in stale.Select(f => f.StorageKey).Concat(orphans))
+                foreach (string? key in stale.Select(f => f.StorageKey).Concat(orphans))
                     await RemoveBytesAsync(key);
             }
             return (stale.Count, orphans.Count);
@@ -287,7 +287,7 @@ namespace EchoPhase.Files
         {
             if (_events is null)
                 return;
-            var line = _options.QuotaBytes * QuotaWarningPercent / 100;
+            long line = _options.QuotaBytes * QuotaWarningPercent / 100;
             if (before >= line || after < line)
                 return;
             try
@@ -304,8 +304,8 @@ namespace EchoPhase.Files
         // The name as shown: its last path segment, no control characters, at most the column's length.
         private static string CleanName(string name)
         {
-            var last = name.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? string.Empty;
-            var clean = new string(last.Where(c => !char.IsControl(c)).ToArray()).Trim();
+            string last = name.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? string.Empty;
+            string clean = new string(last.Where(c => !char.IsControl(c)).ToArray()).Trim();
             if (clean.Length > StoredFileConfiguration.MaxNameLength)
                 clean = clean[..StoredFileConfiguration.MaxNameLength];
             return clean.Length == 0 ? "file" : clean;

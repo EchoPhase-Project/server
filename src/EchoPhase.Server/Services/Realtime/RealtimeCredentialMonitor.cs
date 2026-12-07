@@ -71,7 +71,7 @@ namespace EchoPhase.Server.Services.Realtime
 
             async Task<PrincipalValidity> CheckAsync(ClaimsPrincipal principal)
             {
-                var key = PrincipalVerdictKey.For(principal);
+                string key = PrincipalVerdictKey.For(principal);
                 if (!verdicts.TryGetValue(key, out var validity))
                     verdicts[key] = validity = await jwt.RevalidateAsync(principal, ct);
                 return validity;

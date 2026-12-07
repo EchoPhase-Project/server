@@ -46,7 +46,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
                 Columns[column.Name] = column.Type;
             PartitionKey = partitionKey;
             ClusteringKey = clusteringKey;
-            Descending = clusteringKey.Select(c => descending.TryGetValue(c, out var d) && d).ToArray();
+            Descending = clusteringKey.Select(c => descending.TryGetValue(c, out bool d) && d).ToArray();
             DefaultTtl = defaultTtl;
             ClusteringComparer = Comparer<object?[]>.Create(CompareClustering);
         }
@@ -98,9 +98,9 @@ namespace EchoPhase.DAL.Scylla.InMemory
 
         private int CompareClustering(object?[] a, object?[] b)
         {
-            for (var i = 0; i < ClusteringKey.Count; i++)
+            for (int i = 0; i < ClusteringKey.Count; i++)
             {
-                var c = TypeOf(ClusteringKey[i]).Compare(a[i], b[i]);
+                int c = TypeOf(ClusteringKey[i]).Compare(a[i], b[i]);
                 if (c != 0)
                     return Descending[i] ? -c : c;
             }

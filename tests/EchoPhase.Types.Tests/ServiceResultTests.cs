@@ -31,7 +31,7 @@ namespace EchoPhase.Types.Tests
         [Fact]
         public void Failure_SkipsTheStepsAndKeepsItsError()
         {
-            var calls = 0;
+            int calls = 0;
             var result = ServiceResult<int>.Failure(NotFound)
                 .Map(v => { calls++; return v + 1; })
                 .Bind(v => { calls++; return ServiceResult<string>.Success(v.ToString()); });

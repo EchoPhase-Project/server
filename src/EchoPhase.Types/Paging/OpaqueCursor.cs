@@ -30,7 +30,7 @@ namespace EchoPhase.Types.Paging
                 return null;
             try
             {
-                var parts = Encoding.UTF8.GetString(Base64Url.DecodeFromChars(cursor)).Split(Separator);
+                string[] parts = Encoding.UTF8.GetString(Base64Url.DecodeFromChars(cursor)).Split(Separator);
                 return parts.Length == count ? parts : null;
             }
             catch (FormatException)
@@ -44,7 +44,7 @@ namespace EchoPhase.Types.Paging
 
         /// <summary>A cursor value read as a time; null when it is not one.</summary>
         public static DateTime? Time(string value)
-            => long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var ticks)
+            => long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out long ticks)
                && ticks <= DateTime.MaxValue.Ticks
                 ? new DateTime(ticks, DateTimeKind.Utc)
                 : null;

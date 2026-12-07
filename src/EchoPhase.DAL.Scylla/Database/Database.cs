@@ -165,13 +165,13 @@ namespace EchoPhase.DAL.Scylla.Database
 
             lock (_sync)
             {
-                for (var i = 0; i < loaded.Count; i++)
+                for (int i = 0; i < loaded.Count; i++)
                 {
                     var entity = loaded[i];
                     if (entity is null)
                         continue;
                     var identity = KeyOf(entity, builder);
-                    if (_identities.TryGetValue(identity, out var existing))
+                    if (_identities.TryGetValue(identity, out object? existing))
                     {
                         loaded[i] = (T)existing;
                         continue;
@@ -202,14 +202,14 @@ namespace EchoPhase.DAL.Scylla.Database
             foreach (var tracked in _changeTracker.Values)
             {
                 // Unchanged, or found changed before (its set may have grown since).
-                var detected = tracked.State == EntityState.Unchanged
+                bool detected = tracked.State == EntityState.Unchanged
                                || (tracked.State == EntityState.Modified && tracked.Changed is not null);
                 if (!detected || tracked.Original is null)
                     continue;
-                var original = tracked.Original;
+                object?[] original = tracked.Original;
                 var accessors = EntityAccessors.For(tracked.EntityType, GetBuilder(tracked.EntityType));
                 HashSet<string>? changed = null;
-                for (var i = 0; i < accessors.Length; i++)
+                for (int i = 0; i < accessors.Length; i++)
                 {
                     var property = accessors[i];
                     if (!property.IsKey && !Same(original[i], property.Get(tracked.Entity)))
@@ -225,8 +225,8 @@ namespace EchoPhase.DAL.Scylla.Database
         private static object?[] Snapshot(object entity, IEntityBuilder builder)
         {
             var accessors = EntityAccessors.For(entity.GetType(), builder);
-            var values = new object?[accessors.Length];
-            for (var i = 0; i < accessors.Length; i++)
+            object?[] values = new object?[accessors.Length];
+            for (int i = 0; i < accessors.Length; i++)
                 values[i] = Copy(accessors[i].Get(entity));
             return values;
         }
@@ -258,9 +258,9 @@ namespace EchoPhase.DAL.Scylla.Database
         private static EntityKey KeyOf(object entity, IEntityBuilder builder)
         {
             var accessors = EntityAccessors.For(entity.GetType(), builder);
-            var keys = builder.GetPrimaryKey().Count;
-            var values = new object?[keys];
-            for (var i = 0; i < keys; i++)
+            int keys = builder.GetPrimaryKey().Count;
+            object?[] values = new object?[keys];
+            for (int i = 0; i < keys; i++)
                 values[i] = accessors[i].Get(entity);
             return new EntityKey(entity.GetType(), values);
         }
@@ -285,7 +285,7 @@ namespace EchoPhase.DAL.Scylla.Database
             if (builder is null)
                 return;
             var key = KeyOf(tracked.Entity, builder);
-            if (_identities.TryGetValue(key, out var known) && ReferenceEquals(known, tracked.Entity))
+            if (_identities.TryGetValue(key, out object? known) && ReferenceEquals(known, tracked.Entity))
                 _identities.Remove(key);
         }
 
@@ -376,7 +376,7 @@ namespace EchoPhase.DAL.Scylla.Database
             var snapshot = TakeSnapshot();
             if (snapshot.Count == 0) return 0;
 
-            var count = StrategyFor(batch).Execute(snapshot.Select(s => s.Entity), batch);
+            int count = StrategyFor(batch).Execute(snapshot.Select(s => s.Entity), batch);
             Complete(snapshot);
             ThrowIfConflicted(snapshot);
             return count;
@@ -388,7 +388,7 @@ namespace EchoPhase.DAL.Scylla.Database
             var snapshot = TakeSnapshot();
             if (snapshot.Count == 0) return 0;
 
-            var count = await StrategyFor(batch).ExecuteAsync(snapshot.Select(s => s.Entity), batch, ct);
+            int count = await StrategyFor(batch).ExecuteAsync(snapshot.Select(s => s.Entity), batch, ct);
             Complete(snapshot);
             ThrowIfConflicted(snapshot);
             return count;
@@ -649,7 +649,7 @@ namespace EchoPhase.DAL.Scylla.Database
             var migration = new MigrationBuilder(_connection.Keyspace);
             buildAction(migration);
 
-            foreach (var command in migration.GetCommands())
+            foreach (string command in migration.GetCommands())
             {
                 ExecuteNonQuery(command);
             }
@@ -661,7 +661,7 @@ namespace EchoPhase.DAL.Scylla.Database
             var migration = new MigrationBuilder(_connection.Keyspace);
             buildAction(migration);
 
-            foreach (var command in migration.GetCommands())
+            foreach (string command in migration.GetCommands())
             {
                 await ExecuteNonQueryAsync(command, [], ct);
             }

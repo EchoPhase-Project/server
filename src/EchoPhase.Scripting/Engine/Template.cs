@@ -32,7 +32,7 @@ namespace EchoPhase.Scripting.Engine
                 return only;
 
             var sb = new StringBuilder();
-            foreach (var part in _parts)
+            foreach (object part in _parts)
                 sb.Append(part is Node node ? Values.Format(node.Evaluate(variables)) : (string)part);
             return sb.ToString();
         }

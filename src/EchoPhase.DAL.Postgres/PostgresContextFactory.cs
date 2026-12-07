@@ -17,7 +17,7 @@ namespace EchoPhase.DAL.Postgres
 
         public PostgresContext CreateDbContext(string[] args)
         {
-            var connection = Environment.GetEnvironmentVariable(ConnectionVariable)
+            string connection = Environment.GetEnvironmentVariable(ConnectionVariable)
                 ?? "Host=localhost;Database=echophase;Username=echophase";
             var options = new DbContextOptionsBuilder<PostgresContext>()
                 .UseNpgsql(connection, PostgresContext.ConfigureNpgsql)

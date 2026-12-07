@@ -70,7 +70,7 @@ namespace EchoPhase.Cli.Commands.User.Lock
 
             if (settings.Verbose)
             {
-                var span = until == DateTimeOffset.MaxValue ? "until unlocked" : $"until {until.UtcDateTime:u}";
+                string span = until == DateTimeOffset.MaxValue ? "until unlocked" : $"until {until.UtcDateTime:u}";
                 AnsiConsole.MarkupLineInterpolated($"[green]'{settings.Username}' is locked {span}; their sessions are ended.[/]");
             }
             return settings.Continue ? CliExit.StartServer : CliExit.Success;

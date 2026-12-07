@@ -109,11 +109,11 @@ namespace EchoPhase.Server.Services.Storage
                     entry = await In(slot).Where(e => e.Key == key).FirstOrDefaultAsync(ct);
                     // The stored entry while it has not expired; null otherwise.
                     var current = entry is not null && !Expired(entry, now) ? entry : null;
-                    var live = current is not null;
+                    bool live = current is not null;
 
-                    var value = update(current is not null ? Parse(current.Value) : null);
-                    var json = Eval.ToJson(value);
-                    var size = Encoding.UTF8.GetByteCount(json);
+                    object? value = update(current is not null ? Parse(current.Value) : null);
+                    string json = Eval.ToJson(value);
+                    int size = Encoding.UTF8.GetByteCount(json);
                     if (size > _options.MaxValueBytes)
                         throw new StorageLimitException($"The value is {size} bytes as JSON; at most {_options.MaxValueBytes}.");
 
@@ -149,7 +149,7 @@ namespace EchoPhase.Server.Services.Storage
             if (isNew && await live.CountAsync(ct) >= _options.MaxEntriesPerUser)
                 throw new StorageLimitException($"Storage holds at most {_options.MaxEntriesPerUser} keys; delete some first.");
 
-            var bytes = await live.SumAsync(e => (long)e.Size, ct);
+            long bytes = await live.SumAsync(e => (long)e.Size, ct);
             if (bytes - oldSize + newSize > _options.MaxBytesPerUser)
                 throw new StorageLimitException($"Storage holds at most {_options.MaxBytesPerUser} bytes; delete some first.");
         }
@@ -172,7 +172,7 @@ namespace EchoPhase.Server.Services.Storage
         /// <summary>The advisory lock of one key: 64 bits of a hash of package, scope and key.</summary>
         public static long LockId(StorageSlot slot, string key)
         {
-            var text = $"{slot.PackageId:N}/{slot.WorkflowId?.ToString("N") ?? "-"}/{key}";
+            string text = $"{slot.PackageId:N}/{slot.WorkflowId?.ToString("N") ?? "-"}/{key}";
             return BinaryPrimitives.ReadInt64LittleEndian(XxHash64.Hash(Encoding.UTF8.GetBytes(text)));
         }
     }

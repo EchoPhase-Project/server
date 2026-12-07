@@ -22,7 +22,7 @@ namespace EchoPhase.DAL.Abstractions.Repository
             CancellationToken ct = default)
         {
             configure?.Invoke(entity);
-            var exists = Build().Any(e => e.Id == entity.Id);
+            bool exists = Build().Any(e => e.Id == entity.Id);
             if (exists) Update(entity);
             else Add(entity);
             return await SaveAsync(ct);

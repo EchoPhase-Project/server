@@ -17,7 +17,7 @@ namespace EchoPhase.DAL.Postgres.Tests
         [Fact]
         public void Active_KeepsOpenEndedAndUnexpiredGrants()
         {
-            var sql = new UserPermissionGrantRepository(_context).Query()
+            string sql = new UserPermissionGrantRepository(_context).Query()
                 .WithUserIds(Guid.NewGuid())
                 .Active(DateTime.UtcNow)
                 .ToQueryString();
@@ -28,7 +28,7 @@ namespace EchoPhase.DAL.Postgres.Tests
         [Fact]
         public void ExpiryDue_MatchesThePartialIndexFilter()
         {
-            var sql = new UserPermissionGrantRepository(_context).Query()
+            string sql = new UserPermissionGrantRepository(_context).Query()
                 .ExpiryDue(DateTime.UtcNow)
                 .ToQueryString();
 

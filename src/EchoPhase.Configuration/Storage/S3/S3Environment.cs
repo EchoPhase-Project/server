@@ -30,7 +30,7 @@ namespace EchoPhase.Configuration.Storage.S3
                 options.AccessKeyId = accessKeyId;
             if (Value(variable, "S3_SECRET_ACCESS_KEY") is { } secretAccessKey)
                 options.SecretAccessKey = secretAccessKey;
-            if (bool.TryParse(Value(variable, "S3_FORCE_PATH_STYLE"), out var forcePathStyle))
+            if (bool.TryParse(Value(variable, "S3_FORCE_PATH_STYLE"), out bool forcePathStyle))
                 options.ForcePathStyle = forcePathStyle;
         }
 

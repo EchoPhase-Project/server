@@ -14,7 +14,7 @@ namespace EchoPhase.Security.BitMasks.Extensions
         public static IReadOnlyDictionary<string, string[]> GetPermissions(
             this ResourcePermissionsBitMask mask, ClaimsPrincipal principal)
         {
-            var claim = principal.FindFirst(mask.ClaimName)?.Value;
+            string? claim = principal.FindFirst(mask.ClaimName)?.Value;
             if (claim is null)
                 return new Dictionary<string, string[]>();
 

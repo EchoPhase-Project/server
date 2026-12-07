@@ -60,8 +60,8 @@ namespace EchoPhase.Server.Tests
             // Sign-in: the first tab gets the cookie and its header token.
             var signIn = new Tab("u1");
             signIn.Service.Set();
-            var cookie = Must.Present(signIn.SetCookie);
-            var firstHeader = signIn.Header;
+            string cookie = Must.Present(signIn.SetCookie);
+            string firstHeader = signIn.Header;
 
             // A second tab asks GET me: a header token, the cookie left alone.
             var second = new Tab("u1", cookie);
@@ -79,12 +79,12 @@ namespace EchoPhase.Server.Tests
         {
             var alone = new Tab("u1");
             alone.Service.Reissue();
-            var cookie = Must.Present(alone.SetCookie);
+            string cookie = Must.Present(alone.SetCookie);
             await new Tab("u1", cookie, alone.Header).Service.ValidateAsync();
 
             var other = new Tab("u2", cookie);
             other.Service.Reissue();
-            var otherCookie = Must.Present(other.SetCookie);
+            string otherCookie = Must.Present(other.SetCookie);
             await new Tab("u2", otherCookie, other.Header).Service.ValidateAsync();
             await Assert.ThrowsAsync<InvalidOperationException>(() => new Tab("u2", cookie, other.Header).Service.ValidateAsync());
         }

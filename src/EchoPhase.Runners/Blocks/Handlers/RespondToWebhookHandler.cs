@@ -17,7 +17,7 @@ namespace EchoPhase.Runners.Blocks.Handlers
             if (call.Context.Reply is { HasResponded: false } reply)
             {
                 var scope = call.Scope;
-                var body = param.Body.ValueKind == JsonValueKind.Undefined ? call.Input : BlockValues.Evaluate(param.Body, scope);
+                object? body = param.Body.ValueKind == JsonValueKind.Undefined ? call.Input : BlockValues.Evaluate(param.Body, scope);
                 var headers = param.Headers.ToDictionary(h => h.Key, h => Eval.TypedProcess<string>(h.Value, scope));
                 reply.TrySend(new WebhookResponse(param.Status, body, headers));
             }

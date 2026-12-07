@@ -111,7 +111,7 @@ namespace EchoPhase.Server.Tests
         public async Task ListsByKeyWithPrefixAndCursor()
         {
             var store = Store();
-            foreach (var key in new[] { "b:2", "a:1", "b:1", "b:3" })
+            foreach (string? key in new[] { "b:2", "a:1", "b:1", "b:3" })
                 await store.SetAsync(_slot, key, key, null, Ct);
 
             var first = await store.ListAsync(_slot, "b:", null, 2, values: true, Ct);
@@ -150,7 +150,7 @@ namespace EchoPhase.Server.Tests
         [Fact]
         public void EachKeyAndScopeHasItsOwnLock()
         {
-            var id = WorkflowStore.LockId(_slot, "k");
+            long id = WorkflowStore.LockId(_slot, "k");
             Assert.Equal(id, WorkflowStore.LockId(_slot, "k"));
             Assert.NotEqual(id, WorkflowStore.LockId(_slot, "k2"));
             Assert.NotEqual(id, WorkflowStore.LockId(_slot with { WorkflowId = null }, "k"));

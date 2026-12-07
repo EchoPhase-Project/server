@@ -70,7 +70,7 @@ namespace EchoPhase.Server.Controllers.Api.v1.Common
         // "Username" or "$.username" -> "username"; "" or "$" -> no field.
         private static string? FieldName(string key)
         {
-            var name = key.StartsWith("$.", StringComparison.Ordinal) ? key[2..] : key;
+            string name = key.StartsWith("$.", StringComparison.Ordinal) ? key[2..] : key;
             return name.Length == 0 || name == "$" ? null : JsonNamingPolicy.CamelCase.ConvertName(name);
         }
     }

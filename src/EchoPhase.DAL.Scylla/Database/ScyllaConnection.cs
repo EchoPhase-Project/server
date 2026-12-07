@@ -95,7 +95,7 @@ namespace EchoPhase.DAL.Scylla.Database
 
         private static ICluster BuildCluster(IScyllaOptions settings)
         {
-            var contactPoints = settings.ContactPoint
+            string[] contactPoints = settings.ContactPoint
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
             var builder = Cluster.Builder()
@@ -164,7 +164,7 @@ namespace EchoPhase.DAL.Scylla.Database
                     .PrimaryKey("lock_id"),
                 ifNotExists: true);
 
-            foreach (var command in migration.GetCommands())
+            foreach (string command in migration.GetCommands())
                 Executor.ExecuteNonQuery(command);
         }
 

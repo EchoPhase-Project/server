@@ -55,7 +55,7 @@ namespace EchoPhase.Cli.Commands.User.Delete
                     return CliExit.Failure;
                 }
 
-                var typed = AnsiConsole.Prompt(new TextPrompt<string>(
+                string typed = AnsiConsole.Prompt(new TextPrompt<string>(
                     $"Delete '{Markup.Escape(user.UserName ?? settings.Username)}' and everything they own? Type the user name to confirm:")
                     .AllowEmpty());
                 if (!UserDeletion.Confirms(typed, user.UserName ?? settings.Username))

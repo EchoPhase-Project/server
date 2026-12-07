@@ -47,7 +47,7 @@ namespace EchoPhase.Scripting.Engine
                 return;
             }
 
-            if (!variables.TryGetValue(path.Root, out var current) || current is null)
+            if (!variables.TryGetValue(path.Root, out object? current) || current is null)
                 variables[path.Root] = current = NewContainer(path.Segments[0]);
             else if (Frozen.Thaw(current) is { } own && !ReferenceEquals(own, current))
                 variables[path.Root] = current = own;
@@ -65,7 +65,7 @@ namespace EchoPhase.Scripting.Engine
                 }
 
                 // A shared constant on the way is copied, never written into.
-                var child = Frozen.Thaw(Read(current, key)) ?? NewContainer(path.Segments[i + 1]);
+                object child = Frozen.Thaw(Read(current, key)) ?? NewContainer(path.Segments[i + 1]);
                 Write(current, key, child);
                 current = child;
             }

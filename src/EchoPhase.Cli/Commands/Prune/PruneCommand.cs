@@ -79,7 +79,7 @@ namespace EchoPhase.Cli.Commands.Prune
             var table = new Table().AddColumns("What", settings.DryRun ? "Would delete" : "Deleted");
             foreach (var (name, rows, delete) in targets)
             {
-                var count = settings.DryRun ? await rows.CountAsync(cancellationToken) : await delete();
+                int count = settings.DryRun ? await rows.CountAsync(cancellationToken) : await delete();
                 table.AddRow(name, count.ToString());
             }
             // Files go by Storage:Files:PendingTimeout, not --older-than: an

@@ -38,8 +38,8 @@ namespace EchoPhase.Scripting.Engine
             Budget.Spend(1 + a.Length * b.Length / 256);
 
             int window = Math.Max(0, Math.Max(a.Length, b.Length) / 2 - 1);
-            var matchedA = new bool[a.Length];
-            var matchedB = new bool[b.Length];
+            bool[] matchedA = new bool[a.Length];
+            bool[] matchedB = new bool[b.Length];
             int matches = 0;
 
             for (int i = 0; i < a.Length; i++)
@@ -83,8 +83,8 @@ namespace EchoPhase.Scripting.Engine
                 return a.Length;
             Budget.Spend(1 + a.Length * b.Length / 256);
 
-            var previous = new int[b.Length + 1];
-            var current = new int[b.Length + 1];
+            int[] previous = new int[b.Length + 1];
+            int[] current = new int[b.Length + 1];
             for (int j = 0; j <= b.Length; j++)
                 previous[j] = j;
 
@@ -120,14 +120,14 @@ namespace EchoPhase.Scripting.Engine
         public static string Normalize(string text)
         {
             var plain = new StringBuilder(text.Length);
-            foreach (var c in text.Normalize(NormalizationForm.FormD))
+            foreach (char c in text.Normalize(NormalizationForm.FormD))
             {
                 if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
                     continue;
                 plain.Append(char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : ' ');
             }
 
-            var words = plain.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            string[] words = plain.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries);
             Array.Sort(words, StringComparer.Ordinal);
             return string.Join(' ', words);
         }

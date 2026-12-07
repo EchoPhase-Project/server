@@ -21,7 +21,7 @@ namespace EchoPhase.DAL.Postgres.Tests
         [Fact]
         public void WithIntents_FiltersInSqlWithArrayContainment()
         {
-            var sql = new WebHookRepository(_context).Query()
+            string sql = new WebHookRepository(_context).Query()
                 .WithStatus(WebHookStatus.Enabled)
                 .WithIntents("blocks", "connections")
                 .ToQueryString();
@@ -34,7 +34,7 @@ namespace EchoPhase.DAL.Postgres.Tests
         public void WithIntents_StaysAnEfQuery()
         {
             // An in-memory filter would make ToQueryString throw.
-            var sql = new WebHookRepository(_context).Query()
+            string sql = new WebHookRepository(_context).Query()
                 .WithUserIds(Guid.NewGuid())
                 .WithIntents("blocks")
                 .ToQueryString();

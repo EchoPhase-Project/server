@@ -33,7 +33,7 @@ namespace EchoPhase.Security.Cryptography
         // ------------------ Key generation ------------------
         public (byte[] PublicKey, byte[] SecretKey) GenerateEd25519KeyPair()
         {
-            var seed = new byte[32];
+            byte[] seed = new byte[32];
             _random.NextBytes(seed);
             var priv = new Ed25519PrivateKeyParameters(seed, 0);
             var pub = priv.GeneratePublicKey();
@@ -86,20 +86,20 @@ namespace EchoPhase.Security.Cryptography
             ephemeralSenderPublicKey = ephPub.GetEncoded();
 
             var recipientPub = new X25519PublicKeyParameters(recipientX25519PublicKey, 0);
-            var shared = new byte[32];
+            byte[] shared = new byte[32];
             var agree = new X25519Agreement();
             agree.Init(ephPriv);
             agree.CalculateAgreement(recipientPub, shared, 0);
 
-            var aeadKey = HkdfSha256(shared, null, null, 32);
+            byte[] aeadKey = HkdfSha256(shared, null, null, 32);
 
             var strategies = new Dictionary<AeadChoice, Func<EncryptedMessage>>()
             {
                 [AeadChoice.AesGcm] = () =>
                 {
-                    var nonce = new byte[12]; _random.NextBytes(nonce);
-                    var cipher = new byte[plaintext.Length];
-                    var tag = new byte[16];
+                    byte[] nonce = new byte[12]; _random.NextBytes(nonce);
+                    byte[] cipher = new byte[plaintext.Length];
+                    byte[] tag = new byte[16];
                     using (var aes = new SystemAesGcm(aeadKey, 16))
                     {
                         aes.Encrypt(nonce, plaintext, cipher, tag, null);
@@ -115,9 +115,9 @@ namespace EchoPhase.Security.Cryptography
                 },
                 [AeadChoice.ChaCha20Poly1305] = () =>
                 {
-                    var nonce = new byte[12]; _random.NextBytes(nonce);
-                    var cipher = new byte[plaintext.Length];
-                    var tag = new byte[16];
+                    byte[] nonce = new byte[12]; _random.NextBytes(nonce);
+                    byte[] cipher = new byte[plaintext.Length];
+                    byte[] tag = new byte[16];
                     using (var ch = new ChaCha20Poly1305(aeadKey))
                     {
                         ch.Encrypt(nonce, plaintext, cipher, tag, null);
@@ -133,14 +133,14 @@ namespace EchoPhase.Security.Cryptography
                 },
                 [AeadChoice.XChaCha20Poly1305] = () =>
                 {
-                    var nonce24 = new byte[24]; _random.NextBytes(nonce24);
-                    var subKey = HChaCha20(aeadKey, nonce24.AsSpan(0, 16));
+                    byte[] nonce24 = new byte[24]; _random.NextBytes(nonce24);
+                    byte[] subKey = HChaCha20(aeadKey, nonce24.AsSpan(0, 16));
 
-                    var nonce12 = new byte[12];
+                    byte[] nonce12 = new byte[12];
                     Buffer.BlockCopy(nonce24, 16, nonce12, 4, 8);
 
-                    var cipher = new byte[plaintext.Length];
-                    var tag = new byte[16];
+                    byte[] cipher = new byte[plaintext.Length];
+                    byte[] tag = new byte[16];
                     using (var ch = new ChaCha20Poly1305(subKey))
                     {
                         ch.Encrypt(nonce12, plaintext, cipher, tag, null);
@@ -171,13 +171,13 @@ namespace EchoPhase.Security.Cryptography
 
             var pub = new X25519PublicKeyParameters(box.EphemeralPublicKey, 0);
             var priv = new X25519PrivateKeyParameters(recipientX25519SecretKey, 0);
-            var shared = new byte[32];
+            byte[] shared = new byte[32];
             var agree = new X25519Agreement();
             agree.Init(priv);
             agree.CalculateAgreement(pub, shared, 0);
 
-            var aeadKey = HkdfSha256(shared, null, null, 32);
-            var plaintext = new byte[box.CipherText.Length];
+            byte[] aeadKey = HkdfSha256(shared, null, null, 32);
+            byte[] plaintext = new byte[box.CipherText.Length];
 
             var decryptors = new Dictionary<AeadChoice, Action>
             {
@@ -196,8 +196,8 @@ namespace EchoPhase.Security.Cryptography
                     if (box.Nonce == null || box.Nonce.Length != 24)
                         throw new ArgumentException("XChaCha20 nonce must be 24 bytes");
 
-                    var subKey = HChaCha20(aeadKey, box.Nonce.AsSpan(0, 16));
-                    var nonce12 = new byte[12];
+                    byte[] subKey = HChaCha20(aeadKey, box.Nonce.AsSpan(0, 16));
+                    byte[] nonce12 = new byte[12];
                     Buffer.BlockCopy(box.Nonce, 16, nonce12, 4, 8);
 
                     using var ch = new ChaCha20Poly1305(subKey);
@@ -222,7 +222,7 @@ namespace EchoPhase.Security.Cryptography
         // ------------------ Serialization conveniences ------------------
         public string EncryptToJson(byte[] plaintext, byte[] recipientX25519PublicKey, AeadChoice? aead = null)
         {
-            var box = EncryptForRecipientStructured(plaintext, recipientX25519PublicKey, out var _, aead);
+            var box = EncryptForRecipientStructured(plaintext, recipientX25519PublicKey, out byte[] _, aead);
             return JsonSerializer.Serialize(box);
         }
 
@@ -239,7 +239,7 @@ namespace EchoPhase.Security.Cryptography
 
         public byte[] EncryptToMessagePack(byte[] plaintext, byte[] recipientX25519PublicKey, AeadChoice? aead = null)
         {
-            var box = EncryptForRecipientStructured(plaintext, recipientX25519PublicKey, out var _, aead);
+            var box = EncryptForRecipientStructured(plaintext, recipientX25519PublicKey, out byte[] _, aead);
             return MessagePackSerializer.Serialize(box);
         }
 
@@ -252,7 +252,7 @@ namespace EchoPhase.Security.Cryptography
         // ------------------ Sealed-box (anonymous) ------------------
         public EncryptedMessage SealToRecipient(byte[] plaintext, byte[] recipientX25519PublicKey, AeadChoice? aead = null)
         {
-            return EncryptForRecipientStructured(plaintext, recipientX25519PublicKey, out var _, aead);
+            return EncryptForRecipientStructured(plaintext, recipientX25519PublicKey, out byte[] _, aead);
         }
 
         public byte[] UnsealFromAnonymous(EncryptedMessage sealedBox, byte[] recipientX25519SecretKey)
@@ -280,8 +280,8 @@ namespace EchoPhase.Security.Cryptography
 
             using (var sha = SHA512.Create())
             {
-                var h = sha.ComputeHash(seed);
-                var scalar = new byte[32]; Array.Copy(h, 0, scalar, 0, 32);
+                byte[] h = sha.ComputeHash(seed);
+                byte[] scalar = new byte[32]; Array.Copy(h, 0, scalar, 0, 32);
                 scalar[0] &= 248; scalar[31] &= 127; scalar[31] |= 64;
                 return scalar;
             }
@@ -292,7 +292,7 @@ namespace EchoPhase.Security.Cryptography
         {
             var hkdf = new HkdfBytesGenerator(new Sha256Digest());
             hkdf.Init(new HkdfParameters(ikm, salt, info));
-            var okm = new byte[length]; hkdf.GenerateBytes(okm, 0, length);
+            byte[] okm = new byte[length]; hkdf.GenerateBytes(okm, 0, length);
             return okm;
         }
 
@@ -325,7 +325,7 @@ namespace EchoPhase.Security.Cryptography
                 x[c] += x[d]; x[b] ^= x[c]; x[b] = (x[b] << 7) | (x[b] >> 25);
             }
 
-            var working = new uint[16];
+            uint[] working = new uint[16];
             Array.Copy(state, working, 16);
 
             for (int i = 0; i < 10; i++)
@@ -340,7 +340,7 @@ namespace EchoPhase.Security.Cryptography
                 QuarterRound(working, 3, 4, 9, 14);
             }
 
-            var outBytes = new byte[32];
+            byte[] outBytes = new byte[32];
             BinaryPrimitives.WriteUInt32LittleEndian(outBytes.AsSpan(0, 4), working[0]);
             BinaryPrimitives.WriteUInt32LittleEndian(outBytes.AsSpan(4, 4), working[1]);
             BinaryPrimitives.WriteUInt32LittleEndian(outBytes.AsSpan(8, 4), working[2]);

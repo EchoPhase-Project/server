@@ -67,9 +67,9 @@ namespace EchoPhase.Server.Idempotency
             }
 
             // The path as routing reads it: case does not make another action.
-            var path = http.Request.Path.Value?.ToLowerInvariant();
-            var key = $"idempotency:{owner}:{http.Request.Method}:{path}:{Hash(value)}";
-            var bodyHash = await HashBodyAsync(http.Request, ct);
+            string? path = http.Request.Path.Value?.ToLowerInvariant();
+            string key = $"idempotency:{owner}:{http.Request.Method}:{path}:{Hash(value)}";
+            string bodyHash = await HashBodyAsync(http.Request, ct);
             var state = await _store.BeginAsync(key, bodyHash, Pending, ct);
             switch (state.Begin)
             {
@@ -95,7 +95,7 @@ namespace EchoPhase.Server.Idempotency
             var original = http.Response.Body;
             using var buffer = new MemoryStream();
             http.Response.Body = buffer;
-            var kept = false;
+            bool kept = false;
             try
             {
                 var executed = await next();
@@ -104,7 +104,7 @@ namespace EchoPhase.Server.Idempotency
                 // Kept before the answer goes out, and not with the request's
                 // token: an answer the client did not get must still be kept,
                 // so its retry gets it instead of running the action again.
-                var failed = executed.Exception is not null && !executed.ExceptionHandled;
+                bool failed = executed.Exception is not null && !executed.ExceptionHandled;
                 if (!failed && Keeps(http.Response.StatusCode) && buffer.Length <= MaxKeptBody)
                 {
                     var headers = http.Response.Headers
@@ -137,7 +137,7 @@ namespace EchoPhase.Server.Idempotency
         {
             if (_source == IdempotencySource.Webhook)
                 return ("webhook", await _webhooks.DeliveryIdAsync(http, ct));
-            var value = http.Request.Headers[KeyHeader].ToString();
+            string value = http.Request.Headers[KeyHeader].ToString();
             return string.IsNullOrEmpty(value) ? ("", null) : ($"user:{http.User.GetUserId()}", value);
         }
 
@@ -147,7 +147,7 @@ namespace EchoPhase.Server.Idempotency
             request.EnableBuffering();
             using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             sha.AppendData(System.Text.Encoding.UTF8.GetBytes((request.QueryString.Value ?? string.Empty) + "\n"));
-            var chunk = new byte[81920];
+            byte[] chunk = new byte[81920];
             int read;
             while ((read = await request.Body.ReadAsync(chunk, ct)) > 0)
                 sha.AppendData(chunk, 0, read);

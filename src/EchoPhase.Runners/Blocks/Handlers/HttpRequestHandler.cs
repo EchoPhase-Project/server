@@ -62,16 +62,16 @@ namespace EchoPhase.Runners.Blocks.Handlers
                 using var response = await _clients.CreateClient(ClientName)
                     .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
 
-                var bytes = await ReadAsync(response.Content, timeout.Token);
-                var status = (int)response.StatusCode;
+                byte[] bytes = await ReadAsync(response.Content, timeout.Token);
+                int status = (int)response.StatusCode;
                 if (param.FailOnError && !response.IsSuccessStatusCode)
                 {
-                    var text = Encoding.UTF8.GetString(bytes);
+                    string text = Encoding.UTF8.GetString(bytes);
                     throw new HttpStatusException(status, $"{request.Method} {request.RequestUri} returned {status} {response.ReasonPhrase}: "
                         + (text.Length > ErrorBodyChars ? text[..ErrorBodyChars] + "…" : text));
                 }
 
-                var body = Body(param.ResponseType, response.Content.Headers.ContentType, bytes);
+                object? body = Body(param.ResponseType, response.Content.Headers.ContentType, bytes);
                 return BlockResult.Main(param.FullResponse
                     ? new Dictionary<string, object?>
                     {
@@ -90,7 +90,7 @@ namespace EchoPhase.Runners.Blocks.Handlers
 
         private static Uri Url(HttpRequestParams param, IDictionary<string, object?> scope)
         {
-            var url = Eval.TypedProcess<string>(param.Url, scope).Trim();
+            string url = Eval.TypedProcess<string>(param.Url, scope).Trim();
             if (param.Query.Count > 0)
                 url = QueryHelpers.AddQueryString(url,
                     param.Query.Select(q => KeyValuePair.Create(q.Key, (string?)Eval.TypedProcess<string>(q.Value, scope))));
@@ -128,7 +128,7 @@ namespace EchoPhase.Runners.Blocks.Handlers
 
             await using var stream = await content.ReadAsStreamAsync(ct);
             using var buffer = new MemoryStream();
-            var chunk = new byte[16 * 1024];
+            byte[] chunk = new byte[16 * 1024];
             int read;
             while ((read = await stream.ReadAsync(chunk, ct)) > 0)
             {

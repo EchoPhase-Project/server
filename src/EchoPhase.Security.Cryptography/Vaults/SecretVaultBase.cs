@@ -132,7 +132,7 @@ namespace EchoPhase.Security.Cryptography.Vaults
             When when = When.Always,
             CommandFlags flags = CommandFlags.None)
         {
-            var encrypted = AesGcm.Encrypt(Serialize(value));
+            byte[] encrypted = AesGcm.Encrypt(Serialize(value));
             return await Db.StringSetAsync(Prefixed(key), encrypted, expiry, keepTtl, when, flags);
         }
 
@@ -144,7 +144,7 @@ namespace EchoPhase.Security.Cryptography.Vaults
             When when = When.Always,
             CommandFlags flags = CommandFlags.None)
         {
-            var encrypted = AesGcm.Encrypt(Serialize(value));
+            byte[] encrypted = AesGcm.Encrypt(Serialize(value));
             return Db.StringSet(Prefixed(key), encrypted, expiry, keepTtl, when, flags);
         }
 
@@ -220,7 +220,7 @@ namespace EchoPhase.Security.Cryptography.Vaults
                 if (typeof(T) == typeof(byte[]))
                     return ServiceResult<T>.Success((T)(object)raw);
 
-                var str = Encoding.UTF8.GetString(raw);
+                string str = Encoding.UTF8.GetString(raw);
 
                 if (typeof(T) == typeof(string))
                     return ServiceResult<T>.Success((T)(object)str);

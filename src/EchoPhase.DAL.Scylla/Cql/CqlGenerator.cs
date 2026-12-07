@@ -101,7 +101,7 @@ namespace EchoPhase.DAL.Scylla.Cql
             var (usingClause, usingValues) = BuildUsing(options, allowTtl: true, conditional: condition is not null);
             values.AddRange(usingValues);
 
-            var cql = $"INSERT INTO {builder.GetFullTableName()} " +
+            string cql = $"INSERT INTO {builder.GetFullTableName()} " +
                       $"({string.Join(", ", columns)}) " +
                       $"VALUES ({string.Join(", ", placeholders)})" +
                       (condition is { IfNotExists: true } ? " IF NOT EXISTS" : string.Empty) +
@@ -143,7 +143,7 @@ namespace EchoPhase.DAL.Scylla.Cql
             values.AddRange(GetPrimaryKeyValues(entity, pkNames, builder));
 
             var setClauses = props.Select(p => $"{builder.GetColumn(p.Name)} = ?");
-            var cql = $"UPDATE {builder.GetFullTableName()}{usingClause} " +
+            string cql = $"UPDATE {builder.GetFullTableName()}{usingClause} " +
                       $"SET {string.Join(", ", setClauses)} " +
                       $"WHERE {BuildWhereClause(builder, pkNames)}" +
                       IfClause(condition, builder, values);
@@ -165,7 +165,7 @@ namespace EchoPhase.DAL.Scylla.Cql
             var values = new List<object?>(usingValues);
             values.AddRange(GetPrimaryKeyValues(entity, pkNames, builder));
 
-            var cql = $"DELETE FROM {builder.GetFullTableName()}{usingClause} WHERE {BuildWhereClause(builder, pkNames)}" +
+            string cql = $"DELETE FROM {builder.GetFullTableName()}{usingClause} WHERE {BuildWhereClause(builder, pkNames)}" +
                       IfClause(condition, builder, values);
             return (cql, values.ToArray());
         }
@@ -211,7 +211,7 @@ namespace EchoPhase.DAL.Scylla.Cql
             values.AddRange(GetPrimaryKeyValues(entity, pkNames, builder));
 
             var columns = properties.Select(builder.GetColumn);
-            var cql = $"DELETE {string.Join(", ", columns)} FROM {builder.GetFullTableName()}{usingClause} " +
+            string cql = $"DELETE {string.Join(", ", columns)} FROM {builder.GetFullTableName()}{usingClause} " +
                       $"WHERE {BuildWhereClause(builder, pkNames)}";
 
             return (cql, values.ToArray());
@@ -261,7 +261,7 @@ namespace EchoPhase.DAL.Scylla.Cql
         private static object ValueOf(PropertyInfo property, object entity, IReadOnlyDictionary<string, object?>? overrides,
             IEntityBuilder builder)
             => builder.ToProvider(property.Name,
-                   overrides is not null && overrides.TryGetValue(property.Name, out var value) ? value : property.GetValue(entity))
+                   overrides is not null && overrides.TryGetValue(property.Name, out object? value) ? value : property.GetValue(entity))
                ?? Unset.Value;
 
         private static List<PropertyInfo> GetMappedProperties(Type type, IEntityBuilder builder) =>

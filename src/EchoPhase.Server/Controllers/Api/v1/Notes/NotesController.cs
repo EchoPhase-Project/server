@@ -32,7 +32,7 @@ namespace EchoPhase.Server.Controllers.Api.v1.Notes
         public static NoteResponse From(NoteView view)
         {
             var note = view.Note;
-            var mine = view.Access == NoteAccess.Owner;
+            bool mine = view.Access == NoteAccess.Owner;
             return new(note.Id, note.Title, note.Body, mine && note.Pinned, mine ? note.RemindAt : null, view.Access,
                 UserSummaryResponse.From(note.Owner, note.OwnerId), note.ConcurrencyStamp, note.CreatedAt, note.UpdatedAt);
         }

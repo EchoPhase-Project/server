@@ -227,11 +227,11 @@ namespace EchoPhase.Server.Services.Workflows
             if (await CheckLinksAsync(workflow, program, package, ct) is { } badLink)
                 return Failure<WorkflowDetails>(WorkflowErrors.Invalid, badLink);
 
-            var hash = BlockProgramHash.Of(program);
+            string hash = BlockProgramHash.Of(program);
             // Saved before hashes: its hash, from the stored program.
-            var currentHash = workflow.ContentHash ?? BlockProgramHash.OfJson(workflow.Definition);
+            string currentHash = workflow.ContentHash ?? BlockProgramHash.OfJson(workflow.Definition);
             bool changed = hash != currentHash;
-            var parent = workflow.Version;
+            int parent = workflow.Version;
             if (changed)
                 workflow.Version++;
             workflow.Name = name.Trim();
@@ -322,7 +322,7 @@ namespace EchoPhase.Server.Services.Workflows
                 (name, program, number) = (workflow.Name, Parse(workflow), workflow.Version);
             }
 
-            var json = WorkflowFile.Write(name, program, number, _time.GetUtcNow());
+            string json = WorkflowFile.Write(name, program, number, _time.GetUtcNow());
             return ServiceResult<WorkflowExport>.Success(
                 new WorkflowExport($"{FileNameOf(name)}-v{number}.json", json, BlockProgramHash.Of(program)));
         }
@@ -369,7 +369,7 @@ namespace EchoPhase.Server.Services.Workflows
         // Letters, digits, - and _: a name any system takes as a file name.
         private static string FileNameOf(string name)
         {
-            var safe = new string(name.Trim().Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '-').ToArray()).Trim('-');
+            string safe = new string(name.Trim().Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '-').ToArray()).Trim('-');
             return safe.Length == 0 ? "workflow" : safe.Length > 60 ? safe[..60] : safe;
         }
 
@@ -611,7 +611,7 @@ namespace EchoPhase.Server.Services.Workflows
             if (triggers.Count == 0)
                 return [];
 
-            var zone = program.Settings.TimeZone
+            string zone = program.Settings.TimeZone
                 ?? (await _users.Query().WithIds(workflow.UserId).FirstOrDefaultAsync(ct))?.TimeZone
                 ?? "UTC";
             var now = _time.GetUtcNow();

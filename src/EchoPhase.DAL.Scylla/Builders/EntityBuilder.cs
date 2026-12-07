@@ -45,13 +45,13 @@ namespace EchoPhase.DAL.Scylla.Builders
 
         public PropertyBuilder<TEntity, TProp> Property<TProp>(Expression<Func<TEntity, TProp>> propertyExpression)
         {
-            var propertyName = GetPropertyName(propertyExpression);
+            string propertyName = GetPropertyName(propertyExpression);
             return new PropertyBuilder<TEntity, TProp>(this, propertyName);
         }
 
         public IEntityBuilder<TEntity> Ignore<TProp>(Expression<Func<TEntity, TProp>> propertyExpression)
         {
-            var propertyName = GetPropertyName(propertyExpression);
+            string propertyName = GetPropertyName(propertyExpression);
             _ignoredProperties.Add(propertyName);
             return this;
         }
@@ -94,7 +94,7 @@ namespace EchoPhase.DAL.Scylla.Builders
             if (_ignoredProperties.Contains(propertyName))
                 throw new InvalidOperationException($"Property {propertyName} is ignored");
 
-            return _columnMappings.TryGetValue(propertyName, out var columnName)
+            return _columnMappings.TryGetValue(propertyName, out string? columnName)
                 ? columnName
                 : propertyName.ToLowerInvariant();
         }
@@ -181,7 +181,7 @@ namespace EchoPhase.DAL.Scylla.Builders
                 .Select(p => p.Name)
                 .ToHashSet();
 
-            foreach (var key in _partitionKeys.Concat(_clusteringKeys))
+            foreach (string? key in _partitionKeys.Concat(_clusteringKeys))
             {
                 if (!properties.Contains(key))
                     throw new InvalidOperationException(

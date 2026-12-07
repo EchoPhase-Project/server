@@ -174,7 +174,7 @@ namespace EchoPhase.Runners.Blocks
                     $"Output exceeded {context.Limits.MaxOutputEntries} entries.");
 
             if (result.Output is { } output)
-                foreach (var target in context.Graph.Targets(block.Id, output))
+                foreach (int target in context.Graph.Targets(block.Id, output))
                     queue.Enqueue((target, new BlockInput(block.Id, result.Data)));
         }
 

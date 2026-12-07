@@ -96,7 +96,7 @@ namespace EchoPhase.Types.Result
         }
 
         /// <summary>The value a detail holds, or default when it is absent or of another type.</summary>
-        public T? Detail<T>(string key) => _details.TryGetValue(key, out var value) && value is T typed ? typed : default;
+        public T? Detail<T>(string key) => _details.TryGetValue(key, out object? value) && value is T typed ? typed : default;
 
         /// <summary>
         /// Returns a string representation of this error.

@@ -69,12 +69,12 @@ namespace EchoPhase.Cli.Commands
             Func<IReadOnlyList<T>, Task> page,
             CancellationToken ct)
         {
-            var size = settings.All ? BatchSize : settings.Limit;
-            var after = settings.After;
+            int size = settings.All ? BatchSize : settings.Limit;
+            string? after = settings.After;
             while (true)
             {
                 var rows = await fetch(after, size + 1, ct);
-                var more = rows.Count > size;
+                bool more = rows.Count > size;
                 if (more)
                     rows.RemoveAt(rows.Count - 1);
 

@@ -27,10 +27,10 @@ namespace EchoPhase.DAL.Scylla.Cql
         private static string FormatTokens(List<Token> tokens, int indentSize)
         {
             var sb = new StringBuilder();
-            var indent = new string(' ', indentSize);
+            string indent = new string(' ', indentSize);
             var currentLine = new List<Token>();
-            var parenDepth = 0;
-            var isInParentheses = false;
+            int parenDepth = 0;
+            bool isInParentheses = false;
 
             for (int i = 0; i < tokens.Count; i++)
             {
@@ -81,7 +81,7 @@ namespace EchoPhase.DAL.Scylla.Cql
             for (int i = 0; i < tokens.Count; i++)
             {
                 var token = tokens[i];
-                var needsSpace = i > 0 &&
+                bool needsSpace = i > 0 &&
                                  tokens[i - 1].Type != TokenType.OpenParen &&
                                  token.Type != TokenType.CloseParen &&
                                  token.Type != TokenType.Comma &&

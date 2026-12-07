@@ -37,9 +37,9 @@ namespace EchoPhase.Security.Authentication.Handlers
         protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             string? token = null;
-            var fromHeader = false;
+            bool fromHeader = false;
 
-            var authorization = Request.Headers.Authorization.FirstOrDefault();
+            string? authorization = Request.Headers.Authorization.FirstOrDefault();
             if (!string.IsNullOrEmpty(authorization) &&
                 authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
             {
@@ -119,7 +119,7 @@ namespace EchoPhase.Security.Authentication.Handlers
 
         private async Task<ClaimsPrincipal?> TrySilentRefreshAsync()
         {
-            if (!Request.Cookies.TryGetValue(CookieNames.RefreshToken, out var refreshToken)
+            if (!Request.Cookies.TryGetValue(CookieNames.RefreshToken, out string? refreshToken)
                 || string.IsNullOrEmpty(refreshToken))
                 return null;
 

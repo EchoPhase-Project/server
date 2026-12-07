@@ -36,7 +36,7 @@ namespace EchoPhase.Security.Cryptography.Vaults
 
             result.OnFailure(err => throw new InvalidOperationException(err.Value));
 
-            return result.TryGetValue(out var key)
+            return result.TryGetValue(out byte[]? key)
                 ? key
                 : throw new InvalidOperationException($"Missing '{name}' key.");
         }

@@ -33,7 +33,7 @@ namespace EchoPhase.Server.Tests
         [Fact]
         public async Task Put_ThenGet_ReturnsTheContentAndItsSize()
         {
-            var key = Prefix + "hello.txt";
+            string key = Prefix + "hello.txt";
 
             await Storage.PutAsync(key, Text("hello, world"), "text/plain", CancellationToken.None);
 
@@ -47,8 +47,8 @@ namespace EchoPhase.Server.Tests
         [Fact]
         public async Task Put_AStreamWithoutALength_IsStored()
         {
-            var key = Prefix + "stream.bin";
-            var bytes = new byte[100_000];
+            string key = Prefix + "stream.bin";
+            byte[] bytes = new byte[100_000];
             Random.Shared.NextBytes(bytes);
 
             await Storage.PutAsync(key, new ForwardOnlyStream(bytes), null, CancellationToken.None);
@@ -59,7 +59,7 @@ namespace EchoPhase.Server.Tests
         [Fact]
         public async Task Put_TheSameKeyAgain_ReplacesTheContent()
         {
-            var key = Prefix + "replaced.txt";
+            string key = Prefix + "replaced.txt";
 
             await Storage.PutAsync(key, Text("first"), null, CancellationToken.None);
             await Storage.PutAsync(key, Text("second"), null, CancellationToken.None);
@@ -95,7 +95,7 @@ namespace EchoPhase.Server.Tests
         [Fact]
         public async Task Delete_RemovesTheObject_AndAMissingOneIsNoError()
         {
-            var key = Prefix + "gone.txt";
+            string key = Prefix + "gone.txt";
             await Storage.PutAsync(key, Text("bye"), null, CancellationToken.None);
 
             await Storage.DeleteAsync(key, CancellationToken.None);

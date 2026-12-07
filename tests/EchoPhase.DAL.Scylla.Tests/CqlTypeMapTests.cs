@@ -31,7 +31,7 @@ namespace EchoPhase.DAL.Scylla.Tests
         [Fact]
         public void TableBuilder_ColumnOfT_UsesMappedType()
         {
-            var cql = new TableBuilder("audit", "ks")
+            string cql = new TableBuilder("audit", "ks")
                 .Column<HashSet<string>>("tags")
                 .Uuid("id")
                 .PrimaryKey("id")
@@ -43,7 +43,7 @@ namespace EchoPhase.DAL.Scylla.Tests
         [Fact]
         public void TableBuilder_Named_SetsNameWhenCreatedWithoutOne()
         {
-            var cql = new TableBuilder("", "ks").Named("audit").Uuid("id").PrimaryKey("id").Build();
+            string cql = new TableBuilder("", "ks").Named("audit").Uuid("id").PrimaryKey("id").Build();
 
             Assert.StartsWith("CREATE TABLE ks.audit", cql);
         }

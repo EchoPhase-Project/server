@@ -55,7 +55,7 @@ namespace EchoPhase.Clients.Discord.WebSocket
         /// <summary>The last dispatch sequence number ("s"), sent back in heartbeats and on resume.</summary>
         public long? Sequence
         {
-            get { var s = Interlocked.Read(ref _sequence); return s < 0 ? null : s; }
+            get { long s = Interlocked.Read(ref _sequence); return s < 0 ? null : s; }
             set => Interlocked.Exchange(ref _sequence, value ?? -1);
         }
 
@@ -88,7 +88,7 @@ namespace EchoPhase.Clients.Discord.WebSocket
         /// </summary>
         public async Task SendAsync(string json, CancellationToken ct)
         {
-            var bytes = Encoding.UTF8.GetBytes(json);
+            byte[] bytes = Encoding.UTF8.GetBytes(json);
             await _sendLock.WaitAsync(ct);
             try
             {

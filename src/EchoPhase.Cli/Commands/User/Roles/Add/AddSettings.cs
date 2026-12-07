@@ -17,7 +17,7 @@ namespace EchoPhase.Cli.Commands.User.Roles.Add
             if (Roles == null || Roles.Length == 0)
                 return ValidationResult.Error("At least one role is required.");
 
-            foreach (var role in Roles)
+            foreach (string role in Roles)
                 if (string.IsNullOrWhiteSpace(role))
                     return ValidationResult.Error("Roles cant be blank or whilespace.");
 

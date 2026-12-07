@@ -74,7 +74,7 @@ namespace EchoPhase.Runners.Tests
                 => FindInPackageAsync(user, Package, workflowId, ct);
 
             public Task<SavedProgram?> FindInPackageAsync(Guid user, Guid package, Guid key, CancellationToken ct)
-                => Task.FromResult(user == Owner && package == Package && programs.TryGetValue(key, out var json)
+                => Task.FromResult(user == Owner && package == Package && programs.TryGetValue(key, out string? json)
                     ? new SavedProgram(key, package, RunnerHarness.Parse(json))
                     : null);
         }
@@ -140,7 +140,7 @@ namespace EchoPhase.Runners.Tests
         [Fact]
         public async Task ExecuteWorkflow_SelfCall_StopsAtTheDepthLimit()
         {
-            var self = """
+            string self = """
                 { "blocks": [ { "id": 1, "type": "ExecuteWorkflow", "params": { "workflow": "CHILD" } } ] }
                 """;
             var context = await RunWithChildAsync(self, self.Replace("CHILD", Child.ToString()));

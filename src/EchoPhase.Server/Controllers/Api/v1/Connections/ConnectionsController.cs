@@ -114,7 +114,7 @@ namespace EchoPhase.Server.Controllers.Api.v1.Connections
             [FromQuery] string? error,
             CancellationToken ct = default)
         {
-            var nonce = Request.Cookies[NonceCookie];
+            string? nonce = Request.Cookies[NonceCookie];
             Response.Cookies.Delete(NonceCookie, new CookieOptions { Path = CookiePath });
 
             if (!string.IsNullOrEmpty(error))

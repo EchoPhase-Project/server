@@ -49,7 +49,7 @@ namespace EchoPhase.Cli.Commands.Users
             var filtered = Filter(settings, now);
             var table = new Table().AddColumns("User name", "Name", "Roles", "Locked until", "2FA", "Created (UTC)");
 
-            var next = await Listing.PagesAsync(settings,
+            string? next = await Listing.PagesAsync(settings,
                 (after, take, ct) =>
                 {
                     var page = filtered;
@@ -75,7 +75,7 @@ namespace EchoPhase.Cli.Commands.Users
 
             if (!settings.Json)
             {
-                var total = await filtered.CountAsync(cancellationToken);
+                int total = await filtered.CountAsync(cancellationToken);
                 table.Caption($"{table.Rows.Count} shown of {total}");
                 AnsiConsole.Write(table);
             }
@@ -88,7 +88,7 @@ namespace EchoPhase.Cli.Commands.Users
             var users = _db.Users.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(settings.Search))
             {
-                var pattern = Listing.Contains(settings.Search.Trim());
+                string pattern = Listing.Contains(settings.Search.Trim());
                 users = users.Where(u =>
                     (u.UserName != null && EF.Functions.ILike(u.UserName, pattern)) ||
                     EF.Functions.ILike(u.Name, pattern) ||
@@ -96,7 +96,7 @@ namespace EchoPhase.Cli.Commands.Users
             }
             if (!string.IsNullOrWhiteSpace(settings.Role))
             {
-                var role = settings.Role.Trim();
+                string role = settings.Role.Trim();
                 users = users.Where(u => _db.UserRoles.Any(ur => ur.UserId == u.Id &&
                     _db.Roles.Any(r => r.Id == ur.RoleId && r.Name == role)));
             }

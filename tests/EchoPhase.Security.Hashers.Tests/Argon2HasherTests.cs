@@ -52,7 +52,7 @@ namespace EchoPhase.Security.Hashers.Tests
         public void NewHash_RoundTripsWithTheCurrentParameters()
         {
             var hasher = Hasher();
-            var stored = hasher.HashPassword(User, Password);
+            string stored = hasher.HashPassword(User, Password);
 
             Assert.StartsWith("$argon2id$v=19$m=65536,t=3,p=4$", stored);
             Assert.Equal(PasswordVerificationResult.Success, hasher.VerifyHashedPassword(User, stored, Password));

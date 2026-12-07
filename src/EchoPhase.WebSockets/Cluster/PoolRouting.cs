@@ -23,7 +23,7 @@ namespace EchoPhase.WebSockets.Cluster
             {
                 if (exclude?.Contains(member.Id) == true)
                     continue;
-                var score = Score(key, member.Id);
+                ulong score = Score(key, member.Id);
                 // Ties (practically never) broken by id, so every replica agrees.
                 if (best is null || score > bestScore
                     || (score == bestScore && string.CompareOrdinal(member.Id, best.Id) < 0))

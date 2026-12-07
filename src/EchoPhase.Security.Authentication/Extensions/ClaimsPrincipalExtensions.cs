@@ -24,7 +24,7 @@ namespace EchoPhase.Security.Authentication.Extensions
         /// </summary>
         public static Guid? GetActorId(this ClaimsPrincipal principal)
         {
-            var act = principal.FindFirstValue(EchoPhaseClaimTypes.Act);
+            string? act = principal.FindFirstValue(EchoPhaseClaimTypes.Act);
             if (act is null)
                 return null;
 

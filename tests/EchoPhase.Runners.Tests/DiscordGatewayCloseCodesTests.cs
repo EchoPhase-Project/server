@@ -32,7 +32,7 @@ namespace EchoPhase.Runners.Tests
         [Fact]
         public void Intents_CoverTheTriggerEvents()
         {
-            var intents = DiscordGatewayIntents.For(["MESSAGE_CREATE", "GUILD_MEMBER_ADD"]);
+            int intents = DiscordGatewayIntents.For(["MESSAGE_CREATE", "GUILD_MEMBER_ADD"]);
 
             Assert.NotEqual(0, intents & DiscordGatewayIntents.MessageContent);
             Assert.NotEqual(0, intents & DiscordGatewayIntents.GuildMembers);

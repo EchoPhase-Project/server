@@ -23,16 +23,16 @@ namespace EchoPhase.Server.Services.Workflows
         {
             var route = context.Request.RouteValues;
             if (!Guid.TryParse(route["workflowId"]?.ToString(), out var workflowId)
-                || !int.TryParse(route["blockId"]?.ToString(), out var blockId))
+                || !int.TryParse(route["blockId"]?.ToString(), out int blockId))
                 return null;
-            var secret = context.Request.Headers[WebhooksController.SecretHeader].ToString();
+            string secret = context.Request.Headers[WebhooksController.SecretHeader].ToString();
             // No secret: the call is refused anyway, without a read of the workflow here.
             if (string.IsNullOrEmpty(secret))
                 return null;
-            var header = await _workflows.WebhookDeliveryHeaderAsync(workflowId, blockId, secret, ct);
+            string? header = await _workflows.WebhookDeliveryHeaderAsync(workflowId, blockId, secret, ct);
             if (header is null)
                 return null;
-            var value = context.Request.Headers[header].ToString();
+            string value = context.Request.Headers[header].ToString();
             return string.IsNullOrEmpty(value) ? null : value;
         }
     }

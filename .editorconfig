@@ -283,8 +283,8 @@ dotnet_diagnostic.IDE0003.severity = suggestion
 dotnet_diagnostic.IDE0004.severity = warning
 # IDE0005: Remove unnecessary imports
 dotnet_diagnostic.IDE0005.severity = warning
-# IDE0008: Use explicit type — disabled, var_elsewhere handles this
-dotnet_diagnostic.IDE0008.severity = none
+# IDE0008: Use explicit type — only for built-in types (var_for_built_in_types = false)
+dotnet_diagnostic.IDE0008.severity = warning
 # IDE0034: Simplify default literal
 dotnet_diagnostic.IDE0034.severity = suggestion
 # IDE0036: Sort modifiers

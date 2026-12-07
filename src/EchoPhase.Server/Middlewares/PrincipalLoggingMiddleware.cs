@@ -28,7 +28,7 @@ namespace EchoPhase.Server.Middlewares
         public async Task InvokeAsync(HttpContext context)
         {
             var user = context.User;
-            var userId = user.FindFirst("sub")?.Value;
+            string? userId = user.FindFirst("sub")?.Value;
 
             if (userId is null)
             {
@@ -37,11 +37,11 @@ namespace EchoPhase.Server.Middlewares
             }
 
             var kind = PrincipalKinds.Of(user);
-            var clientId = user.FindFirst(EchoPhaseClaimTypes.ClientId)?.Value;
-            var impersonationId = user.FindFirst(EchoPhaseClaimTypes.ImpersonationId)?.Value;
-            var actorId = kind == PrincipalKind.Impersonation ? ReadActorId(user) : null;
+            string? clientId = user.FindFirst(EchoPhaseClaimTypes.ClientId)?.Value;
+            string? impersonationId = user.FindFirst(EchoPhaseClaimTypes.ImpersonationId)?.Value;
+            string? actorId = kind == PrincipalKind.Impersonation ? ReadActorId(user) : null;
 
-            var principal = Describe(kind, userId, clientId, actorId, impersonationId);
+            string principal = Describe(kind, userId, clientId, actorId, impersonationId);
 
             using (_logger.BeginScope(new PrincipalScope(principal,
             [
@@ -73,7 +73,7 @@ namespace EchoPhase.Server.Middlewares
 
         private static string? ReadActorId(ClaimsPrincipal user)
         {
-            var act = user.FindFirst(EchoPhaseClaimTypes.Act)?.Value;
+            string? act = user.FindFirst(EchoPhaseClaimTypes.Act)?.Value;
             if (act is null)
                 return null;
 

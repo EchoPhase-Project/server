@@ -23,7 +23,7 @@ namespace EchoPhase.Security.BitMasks
         {
             _versionCache = new Lazy<byte[]>(() =>
             {
-                var str = string.Join(';', ConstantsBase<TConstants>
+                string str = string.Join(';', ConstantsBase<TConstants>
                     .AsEnumerable()
                     .Order());
                 return str.ComputeXxHash3();
@@ -68,7 +68,7 @@ namespace EchoPhase.Security.BitMasks
                 return ServiceResult<BitArray>.Failure(err =>
                     err.Set("InvalidArguments", "Serialized value is null or empty."));
 
-            var parts = serialized.Trim().Split('$', 2);
+            string[] parts = serialized.Trim().Split('$', 2);
             if (parts.Length != 2)
                 return ServiceResult<BitArray>.Failure(err =>
                     err.Set("InvalidVersion", "Unable to parse version."));

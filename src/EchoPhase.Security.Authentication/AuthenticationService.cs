@@ -37,7 +37,7 @@ namespace EchoPhase.Security.Authentication
         {
             var context = Request();
 
-            if (context.Request.Cookies.TryGetValue(CookieNames.RefreshToken, out var refreshToken)
+            if (context.Request.Cookies.TryGetValue(CookieNames.RefreshToken, out string? refreshToken)
                 && !string.IsNullOrEmpty(refreshToken))
             {
                 await _signInManager.LogoutAsync(userId, refreshToken, ct);
@@ -63,7 +63,7 @@ namespace EchoPhase.Security.Authentication
         public Task<IdentityResult> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword,
             CancellationToken ct = default)
         {
-            Request().Request.Cookies.TryGetValue(CookieNames.RefreshToken, out var refreshToken);
+            Request().Request.Cookies.TryGetValue(CookieNames.RefreshToken, out string? refreshToken);
             return _signInManager.ChangePasswordAsync(userId, currentPassword, newPassword, refreshToken, ct);
         }
 

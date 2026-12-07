@@ -20,7 +20,7 @@ namespace EchoPhase.Cli.Commands.User.Create
         {
             // Not an argument: it would show in the process list and the shell's
             // history. From stdin when redirected (scripts, kubectl exec -i).
-            var password = UserLookup.ReadSecret("Password:");
+            string password = UserLookup.ReadSecret("Password:");
             if (string.IsNullOrEmpty(password))
             {
                 AnsiConsole.MarkupLine("[red]A password is required.[/]");
@@ -31,7 +31,7 @@ namespace EchoPhase.Cli.Commands.User.Create
 
             if (!result.Succeeded)
             {
-                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                string errors = string.Join(", ", result.Errors.Select(e => e.Description));
                 AnsiConsole.MarkupLine($"[red]Failed to create user: {errors}[/]");
                 return CliExit.Failure;
             }

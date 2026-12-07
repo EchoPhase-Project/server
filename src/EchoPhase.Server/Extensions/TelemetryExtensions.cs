@@ -36,7 +36,7 @@ namespace EchoPhase.Server.Extensions
             if (!Endpoints.Any(name => !string.IsNullOrWhiteSpace(configuration[name])))
                 return services;
 
-            var version = ServerVersion.Current;
+            string version = ServerVersion.Current;
 
             services.AddOpenTelemetry()
                 .ConfigureResource(resource => resource.AddService(ServiceName, serviceVersion: version))

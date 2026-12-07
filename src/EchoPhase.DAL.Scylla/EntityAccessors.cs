@@ -24,7 +24,7 @@ namespace EchoPhase.DAL.Scylla
             _values = values;
             var hash = new HashCode();
             hash.Add(type);
-            foreach (var value in values)
+            foreach (object? value in values)
                 hash.Add(value);
             _hash = hash.ToHashCode();
         }
@@ -33,7 +33,7 @@ namespace EchoPhase.DAL.Scylla
         {
             if (_type != other._type || _values.Length != other._values.Length)
                 return false;
-            for (var i = 0; i < _values.Length; i++)
+            for (int i = 0; i < _values.Length; i++)
                 if (!Equals(_values[i], other._values[i]))
                     return false;
             return true;

@@ -58,7 +58,7 @@ namespace EchoPhase.Identity
             string reason, DateTimeOffset? expiresAt, CancellationToken ct = default)
         {
             reason = reason.Trim();
-            var actions = permissions.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+            string[] actions = permissions.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
             var requested = new Dictionary<string, string[]>(StringComparer.Ordinal) { [resource] = actions };
 
             if (actions.Length == 0)
@@ -76,7 +76,7 @@ namespace EchoPhase.Identity
                 return Failure<UserPermissionGrant>(UserPermissionErrors.Invalid,
                     $"Unknown permissions: {string.Join(", ", unknown)}.");
 
-            var roleOnly = actions.Where(a => !RolePermissions.IsGrantable(resource, a)).ToArray();
+            string[] roleOnly = actions.Where(a => !RolePermissions.IsGrantable(resource, a)).ToArray();
             if (roleOnly.Length > 0)
                 return Failure<UserPermissionGrant>(UserPermissionErrors.Forbidden,
                     $"Only a role can give: {string.Join(", ", roleOnly.Select(a => $"{resource}:{a}"))}.");

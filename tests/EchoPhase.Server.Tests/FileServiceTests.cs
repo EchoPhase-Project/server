@@ -55,7 +55,7 @@ namespace EchoPhase.Server.Tests
 
         private async Task<int> ObjectCount()
         {
-            var count = 0;
+            int count = 0;
             await foreach (var _ in _storage.ListAsync(FileService.KeyPrefix, Ct))
                 count++;
             return count;
@@ -177,7 +177,7 @@ namespace EchoPhase.Server.Tests
         public async Task List_OnlyOwnReadyFiles_APageAfterTheCursor()
         {
             var ids = new List<Guid>();
-            for (var i = 0; i < 3; i++)
+            for (int i = 0; i < 3; i++)
                 ids.Add((await Files().UploadAsync(_alice.Id, FilePurpose.Attachment, $"{i}.txt", Text("x"), 1, Ct)).Ok().Id);
             await Files().UploadAsync(_alice.Id, FilePurpose.Import, "data.json", Text("{}"), 2, Ct);
             await Files().UploadAsync(_bob.Id, FilePurpose.Attachment, "bob.txt", Text("x"), 1, Ct);
@@ -308,7 +308,7 @@ namespace EchoPhase.Server.Tests
         [Fact]
         public void Detect_TextCutInsideACharacter_IsStillText()
         {
-            var bytes = Encoding.UTF8.GetBytes("привет");
+            byte[] bytes = Encoding.UTF8.GetBytes("привет");
             Assert.Equal("text/plain", FileContent.Detect(bytes.AsSpan(0, bytes.Length - 1), "a.txt"));
         }
 

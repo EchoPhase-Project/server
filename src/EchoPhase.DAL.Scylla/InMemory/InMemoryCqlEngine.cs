@@ -79,7 +79,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
             lock (_sync)
             {
                 // One timestamp for the whole batch, as the coordinator gives it.
-                var timestamp = NextTimestamp();
+                long timestamp = NextTimestamp();
                 foreach (var (statement, _, source) in parsed.Select(p => (p.Parsed, p.Statement, p.Source)))
                 {
                     Log.Enqueue(source.Cql);
@@ -116,7 +116,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
         // Microseconds, strictly increasing: writes in one test never tie.
         private long NextTimestamp()
         {
-            var now = (Now - DateTimeOffset.UnixEpoch).Ticks / 10;
+            long now = (Now - DateTimeOffset.UnixEpoch).Ticks / 10;
             _lastTimestamp = Math.Max(now, _lastTimestamp + 1);
             return _lastTimestamp;
         }
@@ -174,7 +174,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
 
         private InMemoryTable Table(TableName name)
         {
-            var key = Key(name);
+            string key = Key(name);
             return _tables.TryGetValue(key, out var table)
                 ? table
                 : throw new InvalidQueryException($"unconfigured table {name.Name}");
@@ -188,7 +188,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
 
         private CqlResult RunCreateTable(CreateTable create)
         {
-            var key = Key(create.Table);
+            string key = Key(create.Table);
             if (_tables.ContainsKey(key))
                 return create.IfNotExists ? CqlResult.Empty : throw new InvalidQueryException($"Table {key} already exists");
 
@@ -231,10 +231,10 @@ namespace EchoPhase.DAL.Scylla.InMemory
 
         private CqlResult RunDropTable(DropTable drop)
         {
-            var key = Key(drop.Table);
+            string key = Key(drop.Table);
             if (!_tables.Remove(key, out var table))
                 return drop.IfExists ? CqlResult.Empty : throw new InvalidQueryException($"unconfigured table {drop.Table.Name}");
-            foreach (var index in _indexes.Where(i => i.Value.Table == table).Select(i => i.Key).ToList())
+            foreach (string? index in _indexes.Where(i => i.Value.Table == table).Select(i => i.Key).ToList())
                 _indexes.Remove(index);
             return CqlResult.Empty;
         }
@@ -243,8 +243,8 @@ namespace EchoPhase.DAL.Scylla.InMemory
         {
             var table = Table(create.Table);
             table.TypeOf(create.Column);
-            var name = create.Name ?? $"{table.Name}_{create.Column}_idx";
-            var key = $"{table.Keyspace}.{name}";
+            string name = create.Name ?? $"{table.Name}_{create.Column}_idx";
+            string key = $"{table.Keyspace}.{name}";
             if (_indexes.ContainsKey(key))
                 return create.IfNotExists ? CqlResult.Empty : throw new InvalidQueryException($"Index {name} already exists");
             _indexes[key] = (table, create.Column);
@@ -254,7 +254,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
 
         private CqlResult RunDropIndex(DropIndex drop)
         {
-            var key = Key(drop.Index);
+            string key = Key(drop.Index);
             if (!_indexes.Remove(key, out var index))
                 return drop.IfExists ? CqlResult.Empty : throw new InvalidQueryException($"Index '{drop.Index.Name}' could not be found");
             index.Table.Indexed.Remove(index.Column);
@@ -273,11 +273,11 @@ namespace EchoPhase.DAL.Scylla.InMemory
             if (isDelete && usingClause.Ttl is not null)
                 throw new InvalidQueryException("TTL attribute is not allowed for deletes");
 
-            var timestamp = usingClause.Timestamp is { } ts
+            long timestamp = usingClause.Timestamp is { } ts
                 ? Convert.ToInt64(bind.Raw(ts), System.Globalization.CultureInfo.InvariantCulture)
                 : batchTimestamp ?? NextTimestamp();
 
-            var ttl = usingClause.Ttl is { } t
+            int ttl = usingClause.Ttl is { } t
                 ? Convert.ToInt32(bind.Raw(t), System.Globalization.CultureInfo.InvariantCulture)
                 : table.DefaultTtl ?? 0;
             if (ttl < 0)
@@ -289,9 +289,9 @@ namespace EchoPhase.DAL.Scylla.InMemory
         {
             var table = Table(insert.Table);
             var values = new Dictionary<string, object?>(StringComparer.Ordinal);
-            for (var i = 0; i < insert.Columns.Count; i++)
+            for (int i = 0; i < insert.Columns.Count; i++)
             {
-                var column = insert.Columns[i];
+                string column = insert.Columns[i];
                 var type = table.TypeOf(column);
                 // Unset: the value is left as it is (the driver's "not bound").
                 if (bind.Raw(insert.Values[i]) is Unset)
@@ -302,16 +302,16 @@ namespace EchoPhase.DAL.Scylla.InMemory
                     throw new InvalidQueryException($"Multiple definitions found for column {column}");
             }
 
-            var missingPartition = table.PartitionKey.Where(c => !values.TryGetValue(c, out var v) || v is null).ToList();
+            var missingPartition = table.PartitionKey.Where(c => !values.TryGetValue(c, out object? v) || v is null).ToList();
             if (missingPartition.Count > 0)
                 throw new InvalidQueryException($"Some partition key parts are missing: {string.Join(", ", missingPartition)}");
-            var missingClustering = table.ClusteringKey.Where(c => !values.TryGetValue(c, out var v) || v is null).ToList();
+            var missingClustering = table.ClusteringKey.Where(c => !values.TryGetValue(c, out object? v) || v is null).ToList();
             if (missingClustering.Count > 0)
                 throw new InvalidQueryException($"Some clustering keys are missing: {string.Join(", ", missingClustering)}");
 
             var (timestamp, expires) = WriteTime(table, insert.Using, bind, batchTimestamp, conditional: insert.IfNotExists);
-            var partitionKey = table.PartitionKey.Select(c => values[c]).ToArray();
-            var clustering = table.ClusteringKey.Select(c => values[c]).ToArray();
+            object?[] partitionKey = table.PartitionKey.Select(c => values[c]).ToArray();
+            object?[] clustering = table.ClusteringKey.Select(c => values[c]).ToArray();
 
             if (insert.IfNotExists)
             {
@@ -354,7 +354,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
                 if (table.IsKey(a.Column))
                     throw new InvalidQueryException($"PRIMARY KEY part {a.Column} found in SET part");
                 var type = table.TypeOf(a.Column);
-                var key = a.Key is null ? null : bind.Raw(a.Key);
+                object? key = a.Key is null ? null : bind.Raw(a.Key);
                 object? value = a.Kind switch
                 {
                     "set" => bind.Value(a.Value, type),
@@ -382,12 +382,12 @@ namespace EchoPhase.DAL.Scylla.InMemory
             foreach (var (pk, ck) in targets)
             {
                 var row = EnsureRow(table, pk, ck);
-                var shadow = Math.Max(row.Tombstone, EnsurePartition(table, pk).Tombstone);
+                long shadow = Math.Max(row.Tombstone, EnsurePartition(table, pk).Tombstone);
                 foreach (var (assignment, type, value, key) in assignments)
                 {
                     row.Cells.TryGetValue(assignment.Column, out var current);
-                    var currentValue = current is not null && current.IsLive(Now, shadow) ? current.Value : null;
-                    var next = Assign(type, assignment, currentValue, value, key);
+                    object? currentValue = current is not null && current.IsLive(Now, shadow) ? current.Value : null;
+                    object? next = Assign(type, assignment, currentValue, value, key);
                     WriteCell(row, assignment.Column, new Cell(next, timestamp, next is null || type.IsCounter ? null : expires));
                 }
             }
@@ -439,7 +439,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
                     return t.Normalize(map);
                 case "element" when t.Name == "list":
                     var list = ((Array?)current)?.Cast<object?>().ToList() ?? [];
-                    var index = Convert.ToInt32(key, System.Globalization.CultureInfo.InvariantCulture);
+                    int index = Convert.ToInt32(key, System.Globalization.CultureInfo.InvariantCulture);
                     if (index < 0 || index >= list.Count)
                         throw new InvalidQueryException($"List index {index} out of bound, list has size {list.Count}");
                     list[index] = t.Arguments[0].Normalize(value);
@@ -457,7 +457,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
         private CqlResult RunDelete(Delete delete, Binder bind, long? batchTimestamp)
         {
             var table = Table(delete.Table);
-            foreach (var column in delete.Columns)
+            foreach (string column in delete.Columns)
                 if (table.IsKey(column))
                     throw new InvalidQueryException($"Invalid identifier {column} for deletion (should not be a PRIMARY KEY part)");
                 else
@@ -469,7 +469,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
             foreach (var relation in delete.Where.Where(r => !table.IsKey(r.Column)))
                 throw new InvalidQueryException($"Non PRIMARY KEY columns found in where clause: {relation.Column}");
 
-            var fullClustering = table.ClusteringKey.All(c => clusteringRelations.Any(r => r.Column == c && r.Op == Operator.Eq));
+            bool fullClustering = table.ClusteringKey.All(c => clusteringRelations.Any(r => r.Column == c && r.Op == Operator.Eq));
             if (delete.Columns.Count > 0 && !fullClustering)
                 throw new InvalidQueryException("Range deletions are not supported for specific columns");
 
@@ -477,14 +477,14 @@ namespace EchoPhase.DAL.Scylla.InMemory
             {
                 if (partitions.Count != 1 || !fullClustering)
                     throw new InvalidQueryException("DELETE statements must restrict all PRIMARY KEY columns with equality relations in order to use IF conditions");
-                var ck = table.ClusteringKey.Select(c => bind.Value(clusteringRelations.First(r => r.Column == c).Value, table.TypeOf(c))).ToArray();
+                object?[] ck = table.ClusteringKey.Select(c => bind.Value(clusteringRelations.First(r => r.Column == c).Value, table.TypeOf(c))).ToArray();
                 var check = Check(table, delete.If, bind, partitions[0], ck);
                 if (check is not null)
                     return check;
             }
 
             var clusteringValues = clusteringRelations.Select(r => (Relation: r, Value: Bound(table, r, bind))).ToList();
-            foreach (var pk in partitions)
+            foreach (object?[] pk in partitions)
             {
                 var partition = EnsurePartition(table, pk);
                 if (clusteringRelations.Count == 0 && delete.Columns.Count == 0)
@@ -495,12 +495,12 @@ namespace EchoPhase.DAL.Scylla.InMemory
 
                 if (fullClustering)
                 {
-                    var ck = table.ClusteringKey.Select(c => clusteringValues.First(v => v.Relation.Column == c).Value).ToArray();
+                    object?[] ck = table.ClusteringKey.Select(c => clusteringValues.First(v => v.Relation.Column == c).Value).ToArray();
                     var row = EnsureRow(table, pk, ck);
                     if (delete.Columns.Count == 0)
                         row.Tombstone = Math.Max(row.Tombstone, timestamp);
                     else
-                        foreach (var column in delete.Columns)
+                        foreach (string column in delete.Columns)
                             WriteCell(row, column, new Cell(null, timestamp, null));
                     continue;
                 }
@@ -529,7 +529,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
 
             var partitions = PartitionKeys(table, where, bind);
             var choices = new List<List<object?>>();
-            foreach (var column in table.ClusteringKey)
+            foreach (string column in table.ClusteringKey)
             {
                 var relation = where.FirstOrDefault(r => r.Column == column);
                 if (relation is null || relation.Op is not (Operator.Eq or Operator.In))
@@ -545,7 +545,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
         {
             var choices = new List<List<object?>>();
             var missing = new List<string>();
-            foreach (var column in table.PartitionKey)
+            foreach (string column in table.PartitionKey)
             {
                 var relation = where.FirstOrDefault(r => r.Column == column);
                 if (relation is null)
@@ -590,10 +590,10 @@ namespace EchoPhase.DAL.Scylla.InMemory
             if (condition.IfNotExists)
                 return live is null ? null : Applied(false, table, live, table.StarColumns);
 
-            var holds = condition.Relations.All(r =>
+            bool holds = condition.Relations.All(r =>
             {
                 var type = table.TypeOf(r.Column);
-                var current = live?.GetValueOrDefault(r.Column);
+                object? current = live?.GetValueOrDefault(r.Column);
                 return r.Op switch
                 {
                     Operator.Ne => type.Compare(current, bind.Value(r.Value, type)) != 0,
@@ -616,7 +616,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
             var values = new List<object?> { applied };
             if (!applied && table is not null && row is not null)
             {
-                foreach (var column in columns ?? [])
+                foreach (string column in columns ?? [])
                 {
                     names.Add(new(column, table.TypeOf(column), table.Keyspace, table.Name));
                     values.Add(row.GetValueOrDefault(column));
@@ -661,16 +661,16 @@ namespace EchoPhase.DAL.Scylla.InMemory
         private Dictionary<string, object?>? Materialize(InMemoryTable table, Partition partition, StoredRow row)
         {
             var now = Now;
-            var shadow = Math.Max(partition.Tombstone, row.Tombstone);
+            long shadow = Math.Max(partition.Tombstone, row.Tombstone);
             var cells = row.Cells.Where(c => c.Value.IsLive(now, shadow)).ToList();
-            var markerLive = row.Marker is not null && row.Marker.IsLive(now, shadow);
+            bool markerLive = row.Marker is not null && row.Marker.IsLive(now, shadow);
             if (!markerLive && cells.Count == 0)
                 return null;
 
             var values = new Dictionary<string, object?>(StringComparer.Ordinal);
-            for (var i = 0; i < table.PartitionKey.Count; i++)
+            for (int i = 0; i < table.PartitionKey.Count; i++)
                 values[table.PartitionKey[i]] = partition.Key[i];
-            for (var i = 0; i < table.ClusteringKey.Count; i++)
+            for (int i = 0; i < table.ClusteringKey.Count; i++)
                 values[table.ClusteringKey[i]] = row.Clustering[i];
             foreach (var (column, cell) in cells)
                 values[column] = cell.Value;
@@ -692,11 +692,11 @@ namespace EchoPhase.DAL.Scylla.InMemory
             ValidateRestrictions(table, select);
 
             var bound = select.Where.Select(r => (Relation: r, Value: Bound(table, r, bind))).ToList();
-            var limit = select.Limit is null ? (int?)null : Convert.ToInt32(bind.Raw(select.Limit), System.Globalization.CultureInfo.InvariantCulture);
+            int? limit = select.Limit is null ? null : Convert.ToInt32(bind.Raw(select.Limit), System.Globalization.CultureInfo.InvariantCulture);
             if (limit <= 0)
                 throw new InvalidQueryException("LIMIT must be strictly positive");
 
-            var reversed = select.OrderBy.Count > 0 && select.OrderBy[0].Descending != table.Descending[table.ClusteringKey.ToList().IndexOf(select.OrderBy[0].Column)];
+            bool reversed = select.OrderBy.Count > 0 && select.OrderBy[0].Descending != table.Descending[table.ClusteringKey.ToList().IndexOf(select.OrderBy[0].Column)];
 
             IEnumerable<Partition> partitions;
             if (table.PartitionKey.All(c => select.Where.Any(r => r.Column == c && r.Op is Operator.Eq or Operator.In)))
@@ -719,7 +719,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
 
             if (select.Count)
             {
-                var count = (long)(limit is { } l ? Math.Min(l, rows.Count) : rows.Count);
+                long count = limit is { } l ? Math.Min(l, rows.Count) : rows.Count;
                 return new CqlResult([RowFactory.Create(RowFactory.Columns([new("count", CqlType.Of("bigint"))]), [count])], null);
             }
 
@@ -727,14 +727,14 @@ namespace EchoPhase.DAL.Scylla.InMemory
                 rows = rows.Take(max).ToList();
 
             var columns = (select.Columns ?? table.StarColumns.ToList()).ToList();
-            foreach (var column in columns)
+            foreach (string? column in columns)
                 table.TypeOf(column);
             var cqlColumns = RowFactory.Columns(columns.Select(c => new RowFactory.Column(c, table.TypeOf(c), table.Keyspace, table.Name)).ToList());
 
-            var start = source.PagingState is { Length: 4 } state ? BitConverter.ToInt32(state) : 0;
-            var take = source.PageSize ?? int.MaxValue;
+            int start = source.PagingState is { Length: 4 } state ? BitConverter.ToInt32(state) : 0;
+            int take = source.PageSize ?? int.MaxValue;
             var page = rows.Skip(start).Take(take).Select(r => RowFactory.Create(cqlColumns, columns.Select(c => r.GetValueOrDefault(c)).ToArray())).ToList();
-            var next = source.PageSize is not null && start + page.Count < rows.Count ? BitConverter.GetBytes(start + page.Count) : null;
+            byte[]? next = source.PageSize is not null && start + page.Count < rows.Count ? BitConverter.GetBytes(start + page.Count) : null;
             return new CqlResult(page, next);
         }
 
@@ -779,7 +779,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
                 case Operator.ContainsKey:
                     return ((System.Collections.IDictionary)actual).Keys.Cast<object?>().Any(k => type.Unfrozen.Arguments[0].Compare(k, expected) == 0);
             }
-            var c = type.Compare(actual, expected);
+            int c = type.Compare(actual, expected);
             return op switch
             {
                 Operator.Eq => c == 0,
@@ -799,16 +799,16 @@ namespace EchoPhase.DAL.Scylla.InMemory
             if (where.Any(r => r.Op == Operator.Ne))
                 throw new InvalidQueryException("Unsupported \"!=\" relation");
 
-            var filtering = false;
-            var anyPartition = table.PartitionKey.Any(c => where.Any(r => r.Column == c));
-            var fullPartition = table.PartitionKey.All(c => where.Any(r => r.Column == c && r.Op is Operator.Eq or Operator.In));
+            bool filtering = false;
+            bool anyPartition = table.PartitionKey.Any(c => where.Any(r => r.Column == c));
+            bool fullPartition = table.PartitionKey.All(c => where.Any(r => r.Column == c && r.Op is Operator.Eq or Operator.In));
             if (anyPartition && !fullPartition)
                 filtering = true;
             if (where.Any(r => table.PartitionKey.Contains(r.Column) && r.Op is not (Operator.Eq or Operator.In)))
                 filtering = true;
 
-            var gap = false;
-            foreach (var column in table.ClusteringKey)
+            bool gap = false;
+            foreach (string column in table.ClusteringKey)
             {
                 var relations = where.Where(r => r.Column == column).ToList();
                 if (relations.Count == 0)
@@ -825,7 +825,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
                 filtering = true;
 
             var regular = where.Where(r => !table.IsKey(r.Column)).ToList();
-            var indexed = regular.Count(r => r.Op == Operator.Eq && table.Indexed.Contains(r.Column));
+            int indexed = regular.Count(r => r.Op == Operator.Eq && table.Indexed.Contains(r.Column));
             if (regular.Count > indexed || indexed > 1 || (indexed == 1 && regular.Count > 1))
                 filtering = true;
             if (indexed == 1 && filtering && !select.AllowFiltering)
@@ -838,12 +838,12 @@ namespace EchoPhase.DAL.Scylla.InMemory
             {
                 if (!table.PartitionKey.All(c => where.Any(r => r.Column == c && r.Op is Operator.Eq or Operator.In)))
                     throw new InvalidQueryException("ORDER BY is only supported when the partition key is restricted by an EQ or an IN.");
-                for (var i = 0; i < select.OrderBy.Count; i++)
+                for (int i = 0; i < select.OrderBy.Count; i++)
                 {
                     if (i >= table.ClusteringKey.Count || select.OrderBy[i].Column != table.ClusteringKey[i])
                         throw new InvalidQueryException("Order by currently only supports the ordering of columns following their declared order in the PRIMARY KEY");
                 }
-                var flips = select.OrderBy.Select((o, i) => o.Descending != table.Descending[i]).Distinct().Count();
+                int flips = select.OrderBy.Select((o, i) => o.Descending != table.Descending[i]).Distinct().Count();
                 if (flips > 1)
                     throw new InvalidQueryException("Unsupported order by relation");
             }
@@ -857,8 +857,8 @@ namespace EchoPhase.DAL.Scylla.InMemory
                 return relation is null ? null : bind.Raw(relation.Value) as string;
             }
 
-            var keyspace = Wanted("keyspace_name");
-            var tableName = Wanted("table_name");
+            string? keyspace = Wanted("keyspace_name");
+            string? tableName = Wanted("table_name");
             var tables = _tables.Values
                 .Where(t => (keyspace is null || t.Keyspace == keyspace) && (tableName is null || t.Name == tableName))
                 .OrderBy(t => t.Name, StringComparer.Ordinal)
@@ -878,10 +878,10 @@ namespace EchoPhase.DAL.Scylla.InMemory
                         ("position", CqlType.Of("int")), ("type", text), ("clustering_order", text)];
                     rows = tables.SelectMany(t => t.Columns.Select(c =>
                     {
-                        var pk = t.PartitionKey.ToList().IndexOf(c.Key);
-                        var ck = t.ClusteringKey.ToList().IndexOf(c.Key);
-                        var kind = pk >= 0 ? "partition_key" : ck >= 0 ? "clustering" : "regular";
-                        var order = ck >= 0 ? (t.Descending[ck] ? "desc" : "asc") : "none";
+                        int pk = t.PartitionKey.ToList().IndexOf(c.Key);
+                        int ck = t.ClusteringKey.ToList().IndexOf(c.Key);
+                        string kind = pk >= 0 ? "partition_key" : ck >= 0 ? "clustering" : "regular";
+                        string order = ck >= 0 ? (t.Descending[ck] ? "desc" : "asc") : "none";
                         return new object?[] { t.Keyspace, t.Name, c.Key, kind, pk >= 0 ? pk : ck >= 0 ? ck : -1, c.Value.ToString(), order };
                     })).ToList();
                     break;
@@ -889,7 +889,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
                     throw new InvalidQueryException($"unconfigured table {select.Table.Name}");
             }
 
-            var columnName = Wanted("column_name");
+            string? columnName = Wanted("column_name");
             if (columnName is not null)
                 rows = rows.Where(r => (string?)r[2] == columnName).ToList();
 

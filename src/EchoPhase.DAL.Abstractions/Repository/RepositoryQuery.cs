@@ -211,7 +211,7 @@ namespace EchoPhase.DAL.Abstractions.Repository
             if (_cursor is null)
                 return new CursorPage<TEntity> { Data = items };
 
-            var hasMore = items.Count > _cursor.Limit;
+            bool hasMore = items.Count > _cursor.Limit;
             if (hasMore) items.RemoveAt(items.Count - 1);
 
             string? nextCursor = null;

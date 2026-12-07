@@ -16,13 +16,13 @@ namespace EchoPhase.Server.Tests
         [Fact]
         public void NoCode_SuppressesANullableWarning()
         {
-            var root = RepositoryRoot();
+            string root = RepositoryRoot();
             var offenders = new List<string>();
-            foreach (var directory in new[] { "src", "tests" })
+            foreach (string? directory in new[] { "src", "tests" })
             {
-                foreach (var file in Directory.EnumerateFiles(Path.Combine(root, directory), "*.cs", SearchOption.AllDirectories))
+                foreach (string file in Directory.EnumerateFiles(Path.Combine(root, directory), "*.cs", SearchOption.AllDirectories))
                 {
-                    var relative = Path.GetRelativePath(root, file);
+                    string relative = Path.GetRelativePath(root, file);
                     if (relative.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
                         || relative.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                         || relative.Contains($"{Path.DirectorySeparatorChar}Migrations{Path.DirectorySeparatorChar}"))
@@ -33,7 +33,7 @@ namespace EchoPhase.Server.Tests
                     {
                         if (node.IsKind(SyntaxKind.SuppressNullableWarningExpression))
                         {
-                            var line = node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+                            int line = node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
                             offenders.Add($"{relative}:{line}: {node}");
                         }
                     }

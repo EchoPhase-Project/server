@@ -41,7 +41,7 @@ namespace EchoPhase.Server.Services.Blocks
 
         public static void Finished(Activity? activity, BlockRun run, TimeSpan elapsed, int steps)
         {
-            var status = run.Status.ToString();
+            string status = run.Status.ToString();
             activity?.SetTag("echophase.run.status", status);
             activity?.SetTag("echophase.run.steps", steps);
             if (run.Status is not BlockRunStatus.Succeeded)

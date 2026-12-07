@@ -67,7 +67,7 @@ namespace EchoPhase.Security.Hashers
                     return PasswordVerificationResult.Failed;
                 config.Threads = 1;
 
-                var matches = WithMemory(config, memory =>
+                bool matches = WithMemory(config, memory =>
                 {
                     using var argon2 = new Argon2(memory);
                     return Argon2.FixedTimeEquals(expected.Buffer, argon2.Hash());
@@ -136,7 +136,7 @@ namespace EchoPhase.Security.Hashers
 
         private static byte[] GenerateSalt()
         {
-            var salt = new byte[16];
+            byte[] salt = new byte[16];
             RNG.Fill(salt);
             return salt;
         }

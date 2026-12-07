@@ -32,12 +32,12 @@ namespace EchoPhase.DAL.Scylla.Cql
 
         public int Execute(IEnumerable<TrackedEntity> entities, Batch? batch)
         {
-            var count = 0;
+            int count = 0;
             foreach (var tracked in entities)
             {
                 var builder = _getBuilder(tracked.EntityType);
-                var conditional = Prepare(tracked, builder);
-                var applied = true;
+                bool conditional = Prepare(tracked, builder);
+                bool applied = true;
                 foreach (var (cql, parameters) in _cqlGenerator.Generate(tracked, builder))
                     applied &= _queryExecutor.Run(new CqlStatement(cql, parameters, Idempotent: !conditional, Options: tracked.Options?.Statement)).Applied ?? true;
                 count += Finish(tracked, builder, applied);
@@ -47,12 +47,12 @@ namespace EchoPhase.DAL.Scylla.Cql
 
         public async Task<int> ExecuteAsync(IEnumerable<TrackedEntity> entities, Batch? batch, CancellationToken ct = default)
         {
-            var count = 0;
+            int count = 0;
             foreach (var tracked in entities)
             {
                 var builder = _getBuilder(tracked.EntityType);
-                var conditional = Prepare(tracked, builder);
-                var applied = true;
+                bool conditional = Prepare(tracked, builder);
+                bool applied = true;
                 foreach (var (cql, parameters) in _cqlGenerator.Generate(tracked, builder))
                     applied &= (await _queryExecutor.RunAsync(new CqlStatement(cql, parameters, Idempotent: !conditional, Options: tracked.Options?.Statement), null, ct)).Applied ?? true;
                 count += Finish(tracked, builder, applied);

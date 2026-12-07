@@ -42,7 +42,7 @@ namespace EchoPhase.DAL.Scylla.Linq
         public UpdateSetters<TEntity> Append<TItem>(Expression<Func<TEntity, IEnumerable<TItem>?>> collection, IEnumerable<TItem> items)
         {
             var (_, column) = Column(collection);
-            var isSet = IsSet(collection.Body);
+            bool isSet = IsSet(collection.Body);
             return Add($"{column} = {column} + ?", [Typed(items, isSet)], idempotent: isSet);
         }
 

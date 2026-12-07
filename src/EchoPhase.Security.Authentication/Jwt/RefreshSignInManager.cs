@@ -56,7 +56,7 @@ namespace EchoPhase.Security.Authentication.Jwt
             if (await _userManager.IsLockedOutAsync(user))
                 return ServiceResult.Failure(e => e.Set(AuthErrors.LockedOut, "Account locked out."));
 
-            var valid = await _hashing.RunAsync(() => _userManager.CheckPasswordAsync(user, password), ct);
+            bool valid = await _hashing.RunAsync(() => _userManager.CheckPasswordAsync(user, password), ct);
             if (!valid)
             {
                 await _userManager.AccessFailedAsync(user);

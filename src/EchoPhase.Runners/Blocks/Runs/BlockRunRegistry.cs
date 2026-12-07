@@ -27,7 +27,7 @@ namespace EchoPhase.Runners.Blocks.Runs
         {
             lock (_sync)
             {
-                var active = _perUser.GetValueOrDefault(userId);
+                int active = _perUser.GetValueOrDefault(userId);
                 if (active >= maxPerUser)
                     return null;
 

@@ -71,14 +71,14 @@ namespace EchoPhase.Server.Controllers.Api.v1.Auth
 
         private (string? Id, string? Secret)? ReadBasicCredentials()
         {
-            var header = Request.Headers.Authorization.FirstOrDefault();
+            string? header = Request.Headers.Authorization.FirstOrDefault();
             if (header is null || !header.StartsWith("Basic ", StringComparison.OrdinalIgnoreCase))
                 return null;
 
             try
             {
-                var decoded = Encoding.UTF8.GetString(Convert.FromBase64String(header["Basic ".Length..].Trim()));
-                var separator = decoded.IndexOf(':');
+                string decoded = Encoding.UTF8.GetString(Convert.FromBase64String(header["Basic ".Length..].Trim()));
+                int separator = decoded.IndexOf(':');
                 if (separator < 0)
                     return (null, null);
 

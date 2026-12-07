@@ -29,7 +29,7 @@ namespace EchoPhase.Server.Tests
             }.OfType<object>().ToList();
 
             Assert.NotEmpty(events);
-            foreach (var e in events)
+            foreach (object? e in events)
             {
                 Assert.Contains(e.GetType(), RealtimeEvents.All);
                 Assert.NotNull(e.GetType().GetCustomAttribute<RealtimeEventAttribute>());
@@ -39,7 +39,7 @@ namespace EchoPhase.Server.Tests
         [Fact]
         public void AChange_IsTheTypeAndTheItemsIdAndStamp_UnderItsNoun()
         {
-            var json = JsonSerializer.Serialize(
+            string json = JsonSerializer.Serialize(
                 RealtimeDataChanges.Changed(DataKind.ApiClient, new ItemChangedData(Id, Stamp)),
                 typeof(object), WebSocketService.JsonOptions);
 

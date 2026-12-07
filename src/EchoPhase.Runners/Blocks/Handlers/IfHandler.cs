@@ -13,7 +13,7 @@ namespace EchoPhase.Runners.Blocks.Handlers
     {
         public override Task<BlockResult> ExecuteAsync(BlockCall call, IfParams param)
         {
-            var flag = Eval.TypedExecute<bool>(param.Condition, call.Scope);
+            bool flag = Eval.TypedExecute<bool>(param.Condition, call.Scope);
             return Task.FromResult(BlockResult.To(flag ? BlockOutputs.True : BlockOutputs.False, call.Input));
         }
     }

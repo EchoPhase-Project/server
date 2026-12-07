@@ -117,7 +117,7 @@ namespace EchoPhase.Scripting.Engine
                 {
                     if (InPower < minPower)
                         break;
-                    var negated = op.Kind == Tk.Not;
+                    bool negated = op.Kind == Tk.Not;
                     Advance();
                     if (negated)
                         Advance();
@@ -300,7 +300,7 @@ namespace EchoPhase.Scripting.Engine
                             return false;
                     return true;
                 case System.Collections.IList list:
-                    foreach (var item in list)
+                    foreach (object? item in list)
                         if (--items < 0 || !Small(Values.Unwrap(item), ref items, ref text))
                             return false;
                     return true;

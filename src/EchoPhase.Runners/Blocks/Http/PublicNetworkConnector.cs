@@ -48,7 +48,7 @@ namespace EchoPhase.Runners.Blocks.Http
 
             if (address.AddressFamily == AddressFamily.InterNetwork)
             {
-                var b = address.GetAddressBytes();
+                byte[] b = address.GetAddressBytes();
                 return !(b[0] is 0 or 10 or 127 or >= 224
                          || (b[0] == 100 && b[1] is >= 64 and <= 127)
                          || (b[0] == 169 && b[1] == 254)
@@ -66,7 +66,7 @@ namespace EchoPhase.Runners.Blocks.Http
                     || address.IsIPv6LinkLocal || address.IsIPv6SiteLocal || address.IsIPv6Multicast)
                     return false;
 
-                var b = address.GetAddressBytes();
+                byte[] b = address.GetAddressBytes();
                 return !((b[0] & 0xFE) == 0xFC                                  // fc00::/7 unique local
                          || (b[0] == 0x20 && b[1] == 0x01 && b[2] == 0x0D && b[3] == 0xB8) // 2001:db8::/32 documentation
                          || (b[0] == 0x20 && b[1] == 0x02)                        // 2002::/16 6to4 (wraps IPv4)

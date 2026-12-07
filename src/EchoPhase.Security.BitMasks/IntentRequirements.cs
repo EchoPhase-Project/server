@@ -36,7 +36,7 @@ namespace EchoPhase.Security.BitMasks
             IReadOnlyDictionary<string, string[]> permissions)
             => intents
                 .Where(intent => !Map.TryGetValue(intent, out var required)
-                    || !permissions.TryGetValue(required.Resource, out var actions)
+                    || !permissions.TryGetValue(required.Resource, out string[]? actions)
                     || !actions.Contains(required.Permission, StringComparer.Ordinal))
                 .ToList();
     }

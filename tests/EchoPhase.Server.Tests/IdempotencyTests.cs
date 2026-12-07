@@ -73,7 +73,7 @@ namespace EchoPhase.Server.Tests
             }
             if (context.Result is { } result and not ObjectResult)
                 await result.ExecuteResultAsync(action);
-            var body = Encoding.UTF8.GetString(((MemoryStream)http.Response.Body).ToArray());
+            string body = Encoding.UTF8.GetString(((MemoryStream)http.Response.Body).ToArray());
             return (context.Result is ObjectResult o ? o.StatusCode ?? 200 : http.Response.StatusCode, body, context.Result, http);
         }
 

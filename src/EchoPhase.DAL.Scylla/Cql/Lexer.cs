@@ -19,8 +19,8 @@ namespace EchoPhase.DAL.Scylla.Cql
         {
             var tokens = new List<Token>();
             var current = new StringBuilder();
-            var inString = false;
-            var stringChar = '\0';
+            bool inString = false;
+            char stringChar = '\0';
 
             for (int i = 0; i < cql.Length; i++)
             {
@@ -103,7 +103,7 @@ namespace EchoPhase.DAL.Scylla.Cql
             if (string.IsNullOrWhiteSpace(value))
                 return;
 
-            var upperValue = value.ToUpperInvariant();
+            string upperValue = value.ToUpperInvariant();
             var type = Keywords.Contains(upperValue) ? TokenType.Keyword :
                        char.IsDigit(value[0]) ? TokenType.Number :
                        TokenType.Identifier;

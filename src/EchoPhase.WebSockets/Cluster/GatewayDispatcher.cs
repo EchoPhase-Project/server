@@ -53,8 +53,8 @@ namespace EchoPhase.WebSockets.Cluster
         {
             if (userIds is { Count: 0 })
                 return;
-            var key = shardKey ?? Guid.NewGuid().ToString("N");
-            var required = requiredIntents.ToArray();
+            string key = shardKey ?? Guid.NewGuid().ToString("N");
+            string[] required = requiredIntents.ToArray();
             var picks = Pick(await _backplane.MembersAsync(userIds, ct), required, key, exclude: null);
             await _backplane.PublishAsync(new GatewayDelivery(userIds?.ToArray(), required, payload, picks, key), ct);
         }
@@ -71,7 +71,7 @@ namespace EchoPhase.WebSockets.Cluster
         /// <summary>What this replica does with a close order: closes its own connections of those sessions.</summary>
         public async Task CloseAsync(GatewayClose close)
         {
-            var closed = await _connections.CloseSessionsAsync(close.UserId, close.SessionIds,
+            int closed = await _connections.CloseSessionsAsync(close.UserId, close.SessionIds,
                 CloseCodes.SessionEnded, CloseCodes.SessionEndedReason);
             if (closed > 0)
                 _logger.LogInformation("Closed {Count} gateway connection(s) of user {UserId}: session ended",
@@ -81,7 +81,7 @@ namespace EchoPhase.WebSockets.Cluster
         /// <summary>What this replica does with a delivery: its shared connections, and its picks.</summary>
         public async Task DeliverAsync(GatewayDelivery delivery)
         {
-            var mine = _backplane.ReplicaId + "/";
+            string mine = _backplane.ReplicaId + "/";
             var picks = delivery.Picks
                 .Where(p => p.MemberId.StartsWith(mine, StringComparison.Ordinal))
                 .ToDictionary(p => p.MemberId, StringComparer.Ordinal);

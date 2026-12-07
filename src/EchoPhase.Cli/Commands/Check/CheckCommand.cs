@@ -45,7 +45,7 @@ namespace EchoPhase.Cli.Commands.Check
         public override async Task<int> ExecuteAsync(CommandContext context, CheckSettings settings, CancellationToken cancellationToken)
         {
             var table = new Table().AddColumns("Check", "Result", "Time");
-            var failed = false;
+            bool failed = false;
 
             async Task Run(string name, Func<CancellationToken, Task<string>> check)
             {
@@ -54,13 +54,13 @@ namespace EchoPhase.Cli.Commands.Check
                 var watch = Stopwatch.StartNew();
                 try
                 {
-                    var result = await check(cts.Token);
+                    string result = await check(cts.Token);
                     table.AddRow(name, $"[green]{Markup.Escape(result)}[/]", $"{watch.ElapsedMilliseconds} ms");
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
                 {
                     failed = true;
-                    var reason = ex is OperationCanceledException ? $"no answer in {Timeout.TotalSeconds:0} s" : ex.Message;
+                    string reason = ex is OperationCanceledException ? $"no answer in {Timeout.TotalSeconds:0} s" : ex.Message;
                     table.AddRow(name, $"[red]{Markup.Escape(reason)}[/]", $"{watch.ElapsedMilliseconds} ms");
                 }
             }

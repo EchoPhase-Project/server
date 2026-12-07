@@ -27,13 +27,13 @@ namespace EchoPhase.Runners.Blocks.Handlers
             var store = Store(context);
             if (!string.IsNullOrWhiteSpace(param.Id))
             {
-                var id = Text(param.Id, call).Trim();
+                string id = Text(param.Id, call).Trim();
                 if (!Guid.TryParse(id, out var noteId))
                     throw new InvalidOperationException($"'{id}' is not a note id.");
                 return await store.GetAsync(context.UserId, noteId, context.CancellationToken);
             }
 
-            var title = Text(param.Title, call).Trim();
+            string title = Text(param.Title, call).Trim();
             if (title.Length == 0)
                 throw new InvalidOperationException("The note's title came out empty.");
             return await store.FindByTitleAsync(context.UserId, title, context.CancellationToken);

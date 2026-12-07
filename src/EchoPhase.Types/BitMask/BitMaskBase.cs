@@ -18,7 +18,7 @@ namespace EchoPhase.Types.BitMask
 
         public BitMaskBase(params IEnumerable<string> values)
         {
-            foreach (var v in values)
+            foreach (string v in values)
                 GetOrRegisterBit(v);
         }
 
@@ -26,7 +26,7 @@ namespace EchoPhase.Types.BitMask
         {
             var result = Clone(bitmask);
 
-            foreach (var v in values)
+            foreach (string v in values)
             {
                 if (!_map.TryGetValue(v, out int bit))
                 {
@@ -57,7 +57,7 @@ namespace EchoPhase.Types.BitMask
         public BitArray Remove(BitArray bitmask, params string[] values)
         {
             var result = Clone(bitmask);
-            foreach (var v in values)
+            foreach (string v in values)
             {
                 if (_map.TryGetValue(v, out int bit) && bit < result.Length)
                     result.Set(bit, false);
@@ -67,7 +67,7 @@ namespace EchoPhase.Types.BitMask
 
         public bool Has(BitArray bitmask, params string[] values)
         {
-            foreach (var v in values)
+            foreach (string v in values)
             {
                 if (_map.TryGetValue(v, out int bit))
                 {
@@ -101,7 +101,7 @@ namespace EchoPhase.Types.BitMask
                 if (next == -1) break;
                 index = next + 1;
 
-                var flag = _map.FirstOrDefault(kv => kv.Value == next).Key;
+                string flag = _map.FirstOrDefault(kv => kv.Value == next).Key;
                 if (flag != null)
                     yield return flag;
             }
@@ -109,7 +109,7 @@ namespace EchoPhase.Types.BitMask
 
         public bool IsRegistered(params string[] keys)
         {
-            foreach (var key in keys)
+            foreach (string key in keys)
                 if (!_map.ContainsKey(key))
                     return false;
             return true;

@@ -138,7 +138,7 @@ namespace EchoPhase.WebSockets
                         batch = held;
                         _held = [];
                     }
-                    foreach (var bytes in batch)
+                    foreach (byte[] bytes in batch)
                         await SendAsync(bytes, ct);
                 }
             }

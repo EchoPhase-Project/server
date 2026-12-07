@@ -144,7 +144,7 @@ namespace EchoPhase.Clients.Discord.WebSocket
                     {
                         if (!fresh)
                         {
-                            var url = connection.SessionId is not null && connection.ResumeUrl is not null
+                            string url = connection.SessionId is not null && connection.ResumeUrl is not null
                                 ? connection.ResumeUrl
                                 : GatewayUrl;
                             await connection.NewSocket().ConnectAsync(new Uri(url), ct);
@@ -198,7 +198,7 @@ namespace EchoPhase.Clients.Discord.WebSocket
         // 1 s, 2 s, 4 s ... 60 s, with up to 50% random jitter so reconnects spread out.
         private static TimeSpan Backoff(int failures)
         {
-            var seconds = Math.Min(MaxBackoff.TotalSeconds, Math.Pow(2, Math.Max(0, failures - 1)));
+            double seconds = Math.Min(MaxBackoff.TotalSeconds, Math.Pow(2, Math.Max(0, failures - 1)));
             return TimeSpan.FromSeconds(seconds * (1 + Random.Shared.NextDouble() / 2));
         }
 
@@ -253,7 +253,7 @@ namespace EchoPhase.Clients.Discord.WebSocket
                     switch (root.GetProperty("op").GetInt32())
                     {
                         case 0:
-                            var type = root.TryGetProperty("t", out var t) ? t.GetString() : null;
+                            string? type = root.TryGetProperty("t", out var t) ? t.GetString() : null;
                             if (type == "READY")
                             {
                                 var d = root.GetProperty("d");
@@ -298,7 +298,7 @@ namespace EchoPhase.Clients.Discord.WebSocket
 
         private static SocketOutcome Closed(DiscordWebSocketConnection connection, bool started)
         {
-            var code = (int?)connection.WebSocket.CloseStatus;
+            int? code = (int?)connection.WebSocket.CloseStatus;
             var (recovery, message) = DiscordGatewayCloseCodes.Classify(code);
             return new SocketOutcome(recovery, code, message, started);
         }
@@ -334,7 +334,7 @@ namespace EchoPhase.Clients.Discord.WebSocket
 
         private static async Task<JsonDocument?> ReceiveDocumentAsync(DiscordWebSocketConnection connection, CancellationToken ct)
         {
-            var buffer = new byte[BufferSize];
+            byte[] buffer = new byte[BufferSize];
             using var message = new MemoryStream();
             ValueWebSocketReceiveResult result;
             do

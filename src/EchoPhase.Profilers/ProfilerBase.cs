@@ -74,7 +74,7 @@ namespace EchoPhase.Profilers
         {
             if (_enabled && _logger is not null && _logger.IsEnabled(LogLevel.Debug))
             {
-                var report = Dump();
+                string report = Dump();
                 if (report.Length > 0)
                     _logger.LogDebug("Profile:{NewLine}{Profile}", Environment.NewLine, report);
             }

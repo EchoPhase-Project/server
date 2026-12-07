@@ -37,12 +37,12 @@ namespace EchoPhase.Runners.Blocks.Handlers
                     return BlockResult.Main(item is not null ? item.Value : Evaluate(param.Default, call.Scope));
 
                 case StorageOperation.Set:
-                    var value = Evaluate(param.Value, call.Scope);
+                    object? value = Evaluate(param.Value, call.Scope);
                     await store.SetAsync(slot, Key(param, call), value, ttl, ct);
                     return BlockResult.Main(value);
 
                 case StorageOperation.Update:
-                    var updated = await store.UpdateAsync(slot, Key(param, call),
+                    object? updated = await store.UpdateAsync(slot, Key(param, call),
                         current => Evaluate(param.Value, Eval.With(call.Scope, CurrentValueName, current)), ttl, ct);
                     return BlockResult.Main(updated);
 
@@ -68,7 +68,7 @@ namespace EchoPhase.Runners.Blocks.Handlers
 
         private static string Key(StorageParams param, BlockCall call)
         {
-            var key = Eval.TypedProcess<string>(param.Key, call.Scope).Trim();
+            string key = Eval.TypedProcess<string>(param.Key, call.Scope).Trim();
             return key.Length > 0 ? key : throw new InvalidOperationException("The key came out empty.");
         }
 

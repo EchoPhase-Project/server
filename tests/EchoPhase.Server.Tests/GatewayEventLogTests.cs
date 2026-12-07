@@ -264,7 +264,7 @@ namespace EchoPhase.Server.Tests
             Assert.Empty(next.Messages);
             await ReconnectAsync(again, last);
 
-            var types = next.Messages
+            string?[] types = next.Messages
                 .Select(m => m.TryGetProperty("op", out var op) ? $"op{op.GetInt32()}" : m.GetProperty("type").GetString())
                 .ToArray();
             Assert.Equal([$"op{(int)OpCodes.HandshakeAck}", $"op{(int)OpCodes.Replay}", "live"], types);

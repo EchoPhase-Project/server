@@ -52,8 +52,8 @@ namespace EchoPhase.Scripting.Engine
             ["bloomHas"] = new(2, 2, a =>
             {
                 var filter = Bloom(a[0], "bloomHas");
-                var bits = BitsOf(filter);
-                foreach (var bit in Positions(a[1], filter))
+                byte[] bits = BitsOf(filter);
+                foreach (int bit in Positions(a[1], filter))
                     if ((bits[bit >> 3] & (1 << (bit & 7))) == 0)
                         return false;
                 return true;
@@ -66,7 +66,7 @@ namespace EchoPhase.Scripting.Engine
 
         private static byte[] FromBase64(string text)
         {
-            var normal = text.Trim().Replace('-', '+').Replace('_', '/');
+            string normal = text.Trim().Replace('-', '+').Replace('_', '/');
             normal = normal.PadRight(normal.Length + (4 - normal.Length % 4) % 4, '=');
             try
             {
@@ -91,7 +91,7 @@ namespace EchoPhase.Scripting.Engine
             if (!(errorRate > 0 && errorRate < 1))
                 throw new InvalidOperationException("A Bloom filter's error rate must be between 0 and 1, e.g. 0.01.");
 
-            var bits = Math.Ceiling(-capacity * Math.Log(errorRate) / (Math.Log(2) * Math.Log(2)));
+            double bits = Math.Ceiling(-capacity * Math.Log(errorRate) / (Math.Log(2) * Math.Log(2)));
             if (bits > MaxBloomBits)
                 throw new InvalidOperationException(
                     $"A Bloom filter for {Values.Format(capacity)} items at {Values.Format(errorRate)} needs {Values.Format(bits)} bits; at most {MaxBloomBits} are allowed.");
@@ -117,16 +117,16 @@ namespace EchoPhase.Scripting.Engine
         private static BloomFilter Bloom(object? value, string name)
         {
             if (Values.Unwrap(value) is IDictionary<string, object?> d
-                && d.TryGetValue("type", out var type) && type as string == BloomType
-                && d.TryGetValue("bits", out var bits) && Values.TryNumber(bits, out var m)
-                && d.TryGetValue("hashes", out var hashes) && Values.TryNumber(hashes, out var k)
-                && d.TryGetValue("data", out var data) && data is string text
+                && d.TryGetValue("type", out object? type) && type as string == BloomType
+                && d.TryGetValue("bits", out object? bits) && Values.TryNumber(bits, out double m)
+                && d.TryGetValue("hashes", out object? hashes) && Values.TryNumber(hashes, out double k)
+                && d.TryGetValue("data", out object? data) && data is string text
                 && m is >= 64 and <= MaxBloomBits && m % 8 == 0 && k is >= 1 and <= 30
                 && text.Length == (int)(4 * Math.Ceiling(m / 8 / 3.0)))
             {
-                var count = d.TryGetValue("count", out var c) && Values.TryNumber(c, out var n) ? (long)n : 0;
+                long count = d.TryGetValue("count", out object? c) && Values.TryNumber(c, out double n) ? (long)n : 0;
                 long seed = 0;
-                if (d.TryGetValue("seed", out var s) && s is not null
+                if (d.TryGetValue("seed", out object? s) && s is not null
                     && !(s is string hex && long.TryParse(hex, System.Globalization.NumberStyles.HexNumber,
                         System.Globalization.CultureInfo.InvariantCulture, out seed)))
                     throw new InvalidOperationException($"'{name}': the Bloom filter's seed is damaged.");
@@ -151,16 +151,16 @@ namespace EchoPhase.Scripting.Engine
 
         private static Dictionary<string, object?> Add(BloomFilter filter, IList<object?> items)
         {
-            var bits = (byte[])BitsOf(filter).Clone();
+            byte[] bits = (byte[])BitsOf(filter).Clone();
             Budget.Spend(filter.Bits / 64);
-            foreach (var item in items)
+            foreach (object? item in items)
             {
                 Budget.Spend(filter.Hashes);
-                foreach (var bit in Positions(item, filter))
+                foreach (int bit in Positions(item, filter))
                     bits[bit >> 3] |= (byte)(1 << (bit & 7));
             }
 
-            var data = Convert.ToBase64String(bits);
+            string data = Convert.ToBase64String(bits);
             Decoded.AddOrUpdate(data, bits);
             return Shape(filter with { Count = filter.Count + items.Count, Data = data });
         }
@@ -168,11 +168,11 @@ namespace EchoPhase.Scripting.Engine
         // Kirsch–Mitzenmacher: the halves of one 64-bit XXH3 give every probe, h1 + i * h2 (mod m).
         private static int[] Positions(object? value, BloomFilter filter)
         {
-            var hash = XxHash3.HashToUInt64(Utf8(value), filter.Seed);
+            ulong hash = XxHash3.HashToUInt64(Utf8(value), filter.Seed);
             ulong h1 = (uint)hash;
             ulong h2 = (hash >> 32) | 1;
 
-            var positions = new int[filter.Hashes];
+            int[] positions = new int[filter.Hashes];
             for (int i = 0; i < filter.Hashes; i++)
                 positions[i] = (int)((h1 + (ulong)i * h2) % (ulong)filter.Bits);
             return positions;

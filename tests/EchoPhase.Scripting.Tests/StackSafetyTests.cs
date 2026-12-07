@@ -20,7 +20,7 @@ namespace EchoPhase.Scripting.Tests
         public void DeeplyNestedSource_IsASyntaxError(string open, string close)
         {
             const int Depth = 100_000;
-            var source = string.Concat(Enumerable.Repeat(open, Depth)) + "1" + string.Concat(Enumerable.Repeat(close, Depth));
+            string source = string.Concat(Enumerable.Repeat(open, Depth)) + "1" + string.Concat(Enumerable.Repeat(close, Depth));
 
             Assert.Contains("Nested more than", Eval.CheckExpression(source));
             Assert.Contains("Nested more than", Eval.CheckTemplate("@(" + source + ")"));

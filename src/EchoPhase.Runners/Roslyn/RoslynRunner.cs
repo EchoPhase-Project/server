@@ -37,7 +37,7 @@ namespace EchoPhase.Runners.Roslyn
 
         public async Task RunAsync<TPayload>(string code, TPayload payload, CancellationToken ct = default)
         {
-            var diagnostics = _validator.Validate(code).ToArray();
+            string[] diagnostics = _validator.Validate(code).ToArray();
             if (diagnostics.Length > 0)
                 throw new InvalidOperationException(
                     "Script validation failed:\n" + string.Join("\n", diagnostics));

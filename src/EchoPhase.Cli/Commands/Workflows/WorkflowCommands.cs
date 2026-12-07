@@ -45,14 +45,14 @@ namespace EchoPhase.Cli.Commands.Workflows
             var workflows = _db.Workflows.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(settings.User))
             {
-                var owner = settings.User.Trim();
+                string owner = settings.User.Trim();
                 workflows = workflows.Where(w => w.User != null && w.User.UserName == owner);
             }
             if (settings.Active)
                 workflows = workflows.Where(w => w.Active);
 
             var table = new Table().AddColumns("Id", "Owner", "Name", "Active", "Version", "Next run (UTC)", "Updated (UTC)");
-            var next = await Listing.PagesAsync(settings,
+            string? next = await Listing.PagesAsync(settings,
                 (after, take, ct) =>
                 {
                     // Cursor and order on the entity: EF cannot translate them on the row.
@@ -110,7 +110,7 @@ namespace EchoPhase.Cli.Commands.Workflows
 
         public static bool TryParseTime(string text, out DateTime utc)
         {
-            var ok = DateTime.TryParse(text, CultureInfo.InvariantCulture,
+            bool ok = DateTime.TryParse(text, CultureInfo.InvariantCulture,
                 DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out utc);
             utc = DateTime.SpecifyKind(utc, DateTimeKind.Utc);
             return ok;

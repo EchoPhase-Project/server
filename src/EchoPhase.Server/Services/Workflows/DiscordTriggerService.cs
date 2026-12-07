@@ -177,7 +177,7 @@ namespace EchoPhase.Server.Services.Workflows
                         continue;
                     }
 
-                    var intents = DiscordGatewayIntents.For(list.SelectMany(t => t.Params.Events));
+                    int intents = DiscordGatewayIntents.For(list.SelectMany(t => t.Params.Events));
                     var id = await _gateway.ConnectAsync(userId, name, credential.Value.AccessToken, intents, ct);
                     _open[(userId, name)] = new OpenConnection(id, intents);
                     _logger.LogInformation("Opened Discord gateway {ConnectionId} for triggers of user {UserId} ({Connection}).",
@@ -199,7 +199,7 @@ namespace EchoPhase.Server.Services.Workflows
                 || !_triggers.TryGetValue(userId, out var byConnection) || !byConnection.TryGetValue(tokenName, out var triggers))
                 return;
 
-            var eventName = t.GetString() ?? string.Empty;
+            string eventName = t.GetString() ?? string.Empty;
             var data = root.TryGetProperty("d", out var d) ? d : default;
 
             foreach (var trigger in triggers.Where(tr => tr.Params.Events.Contains(eventName) && Matches(tr.Params, data)))
@@ -250,7 +250,7 @@ namespace EchoPhase.Server.Services.Workflows
 
             // Messages carry author, members user: either says whether a bot did it.
             if (filter.IgnoreBots)
-                foreach (var who in new[] { "author", "user" })
+                foreach (string? who in new[] { "author", "user" })
                     if (data.TryGetProperty(who, out var person) && person.ValueKind == JsonValueKind.Object
                         && person.TryGetProperty("bot", out var bot) && bot.ValueKind == JsonValueKind.True)
                         return false;

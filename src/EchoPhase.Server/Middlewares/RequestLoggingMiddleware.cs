@@ -16,7 +16,7 @@ namespace EchoPhase.Server.Middlewares
 
         public async Task InvokeAsync(HttpContext context)
         {
-            var remoteIpAddress = context.Connection.RemoteIpAddress?.ToString();
+            string? remoteIpAddress = context.Connection.RemoteIpAddress?.ToString();
 
             _logger.LogInformation("Request info: {Time} {IP} {Path}",
                     DateTime.UtcNow.ToLocalTime().ToString("HH:mm:ss"),

@@ -149,7 +149,7 @@ namespace EchoPhase.DAL.Scylla.Builders
 
         public TableBuilder CompositePrimaryKey(string[] partitionKeys, params string[] clusteringColumns)
         {
-            var partitionPart = string.Join(", ", partitionKeys);
+            string partitionPart = string.Join(", ", partitionKeys);
             if (clusteringColumns.Length == 0)
             {
                 _primaryKey = $"PRIMARY KEY (({partitionPart}))";
@@ -164,7 +164,7 @@ namespace EchoPhase.DAL.Scylla.Builders
         // Clustering Order
         public TableBuilder ClusterKey(string column, bool descending = false)
         {
-            var order = descending ? "DESC" : "ASC";
+            string order = descending ? "DESC" : "ASC";
             _clusteringOrder = $"WITH CLUSTERING ORDER BY ({column} {order})";
             return this;
         }
@@ -227,9 +227,9 @@ namespace EchoPhase.DAL.Scylla.Builders
             if (string.IsNullOrWhiteSpace(_name))
                 throw new InvalidOperationException("Table name must be specified (pass it to CreateTable or call Named)");
 
-            var ifNotExistsClause = _ifNotExists ? "IF NOT EXISTS " : "";
-            var cols = string.Join(",\n    ", _columns);
-            var pk = _primaryKey != null ? $",\n    {_primaryKey}" : "";
+            string ifNotExistsClause = _ifNotExists ? "IF NOT EXISTS " : "";
+            string cols = string.Join(",\n    ", _columns);
+            string pk = _primaryKey != null ? $",\n    {_primaryKey}" : "";
 
             var withClauses = new List<string>();
             if (_clusteringOrder != null)
@@ -242,7 +242,7 @@ namespace EchoPhase.DAL.Scylla.Builders
                 withClauses.Add($"{option.Key} = {option.Value}");
             }
 
-            var withClause = withClauses.Count > 0
+            string withClause = withClauses.Count > 0
                 ? $"\nWITH {string.Join("\n AND ", withClauses)}"
                 : "";
 

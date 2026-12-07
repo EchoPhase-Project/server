@@ -49,12 +49,12 @@ namespace EchoPhase.Clients.Helpers
                 var properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance);
                 foreach (var property in properties)
                 {
-                    var value = property.GetValue(obj);
+                    object? value = property.GetValue(obj);
                     if (value == null)
                         continue;
 
                     var jsonPropertyNameAttr = property.GetCustomAttribute<JsonPropertyNameAttribute>();
-                    var propertyName = jsonPropertyNameAttr?.Name ?? property.Name;
+                    string propertyName = jsonPropertyNameAttr?.Name ?? property.Name;
 
                     string key = string.IsNullOrEmpty(parentKey)
                         ? propertyName
@@ -69,12 +69,12 @@ namespace EchoPhase.Clients.Helpers
                 var fields = type.GetFields(BindingFlags.Public | BindingFlags.Instance);
                 foreach (var field in fields)
                 {
-                    var value = field.GetValue(obj);
+                    object? value = field.GetValue(obj);
                     if (value == null)
                         continue;
 
                     var jsonPropertyNameAttr = field.GetCustomAttribute<JsonPropertyNameAttribute>();
-                    var fieldName = jsonPropertyNameAttr?.Name ?? field.Name;
+                    string fieldName = jsonPropertyNameAttr?.Name ?? field.Name;
 
                     string key = string.IsNullOrEmpty(parentKey)
                         ? fieldName
@@ -93,7 +93,7 @@ namespace EchoPhase.Clients.Helpers
             }
             else if (value is IEnumerable<object> collection && value is not string)
             {
-                foreach (var item in collection)
+                foreach (object item in collection)
                 {
                     if (item == null)
                         continue;

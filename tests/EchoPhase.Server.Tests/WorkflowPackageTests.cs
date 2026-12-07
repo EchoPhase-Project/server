@@ -376,7 +376,7 @@ namespace EchoPhase.Server.Tests
             var links = WorkflowLinks.Of(main.Program);
             Assert.Equal(new HashSet<Guid> { onError.Workflow.Key }, links.Workflows);
             Assert.Equal(["my-bot"], links.Connections);
-            var secret = ((WebhookTriggerParams)BlockParamsBinder.Bind(typeof(WebhookTriggerParams),
+            string secret = ((WebhookTriggerParams)BlockParamsBinder.Bind(typeof(WebhookTriggerParams),
                 main.Program.Blocks.Single(b => b.Type == BlockTypes.WebhookTrigger).Params)).Secret;
             Assert.NotEqual("the-authors-own-secret", secret);
             Assert.True(secret.Length >= WebhookTriggerParams.MinSecretLength);

@@ -35,11 +35,11 @@ namespace EchoPhase.Scripting.Tests
         [Fact]
         public void TheSameExpression_OnManyThreads_GivesEachItsOwnAnswer()
         {
-            var failures = 0;
+            int failures = 0;
             Parallel.For(0, 2000, new ParallelOptions { MaxDegreeOfParallelism = 8 }, i =>
             {
                 var vars = new Dictionary<string, object?> { ["n"] = (double)i };
-                var result = Eval.TypedExecute<string>("join(map([n, n + 1, n + 2], x => str(max(x, 0) * 2)), ',')", vars);
+                string result = Eval.TypedExecute<string>("join(map([n, n + 1, n + 2], x => str(max(x, 0) * 2)), ',')", vars);
                 if (result != $"{2 * i},{2 * i + 2},{2 * i + 4}")
                     Interlocked.Increment(ref failures);
             });

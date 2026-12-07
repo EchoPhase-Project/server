@@ -31,7 +31,7 @@ namespace EchoPhase.Server.Extensions
                     // The defaults trust only loopback; replace them with the proxy networks.
                     options.KnownIPNetworks.Clear();
                     options.KnownProxies.Clear();
-                    foreach (var network in settings.Value.KnownNetworks)
+                    foreach (string network in settings.Value.KnownNetworks)
                         options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
                 });
 

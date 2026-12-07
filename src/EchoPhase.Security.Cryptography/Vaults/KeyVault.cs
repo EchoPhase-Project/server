@@ -92,7 +92,7 @@ namespace EchoPhase.Security.Cryptography.Vaults
             When when = When.Always,
             CommandFlags flags = CommandFlags.None)
         {
-            var redisKey = Prefixed(key);
+            string redisKey = Prefixed(key);
             return _db.StringSetAsync(redisKey, value, expiry, keepTtl, when, flags);
         }
 
@@ -112,7 +112,7 @@ namespace EchoPhase.Security.Cryptography.Vaults
                 return await GetAsync(key);
 
             generator ??= () => Task.FromResult(GenerateRandom());
-            var value = await generator();
+            byte[] value = await generator();
             if (await SetAsync(key, value, when: When.NotExists))
                 return ServiceResult<byte[]>.Success(value);
 
@@ -204,7 +204,7 @@ namespace EchoPhase.Security.Cryptography.Vaults
                 return Get(key);
 
             generator ??= GenerateRandom;
-            var value = generator();
+            byte[] value = generator();
             if (Set(key, value, when: When.NotExists))
                 return ServiceResult<byte[]>.Success(value);
 
@@ -234,7 +234,7 @@ namespace EchoPhase.Security.Cryptography.Vaults
         /// <returns>A byte array containing <paramref name="size"/> random bytes.</returns>
         public static byte[] GenerateRandom(int size)
         {
-            var data = new byte[size];
+            byte[] data = new byte[size];
             using var rng = RandomNumberGenerator.Create();
             rng.GetBytes(data);
             return data;
@@ -248,7 +248,7 @@ namespace EchoPhase.Security.Cryptography.Vaults
         private string Prefixed(string key) =>
             KeyCache.GetOrAdd(key, k =>
             {
-                var raw = $"{KeyPrefix}tenant:{_settings.TenantId}:{k}";
+                string raw = $"{KeyPrefix}tenant:{_settings.TenantId}:{k}";
                 var uuid = Uuid.NewNameBased(_settings.TenantId, raw);
                 return $"{_settings.InstanceName}{uuid}";
             });

@@ -32,7 +32,7 @@ namespace EchoPhase.DAL.Redis.Database
 
         public CacheEntry<T> Entry<T>(string key)
         {
-            if (_sets.TryGetValue(typeof(T), out var obj) && obj is CacheSet<T> set)
+            if (_sets.TryGetValue(typeof(T), out object? obj) && obj is CacheSet<T> set)
             {
                 return set[key];
             }

@@ -24,7 +24,7 @@ namespace EchoPhase.Security.Authorization.Handlers
             AuthorizationHandlerContext context,
             PermissionRequirement requirement)
         {
-            var claim = context.User
+            string? claim = context.User
                 .FindFirstValue(_mask.ClaimName);
 
             if (claim is null)

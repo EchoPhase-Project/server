@@ -57,7 +57,7 @@ namespace EchoPhase.DAL.Scylla.Linq
 
         private TResult ExecuteTerminal<TResult>(MethodCallExpression call)
         {
-            var name = call.Method.Name;
+            string name = call.Method.Name;
             var source = call.Arguments[0];
             var elementType = GetElementType(source.Type);
             var rest = call.Arguments.Skip(1).ToList();
@@ -74,8 +74,8 @@ namespace EchoPhase.DAL.Scylla.Linq
             if (name is "Count" or "LongCount" && rest.Count == 0)
             {
                 var visitor = new ExpressionVisitor<object>(Database.GetBuilder);
-                var cql = visitor.VisitCount(source);
-                var count = Database.Executor.Run(Statement(cql, visitor)).Rows
+                string cql = visitor.VisitCount(source);
+                long count = Database.Executor.Run(Statement(cql, visitor)).Rows
                     .Select(row => row.GetValue<long>(0))
                     .FirstOrDefault();
 
@@ -114,7 +114,7 @@ namespace EchoPhase.DAL.Scylla.Linq
         private List<T> ExecuteSequence<T>(Expression expression)
         {
             var visitor = new ExpressionVisitor<T>(Database.GetBuilder);
-            var cql = visitor.VisitExpression(expression);
+            string cql = visitor.VisitExpression(expression);
 
             if (visitor.Limit == 0)
                 return new List<T>();
@@ -126,7 +126,7 @@ namespace EchoPhase.DAL.Scylla.Linq
         internal async Task<List<T>> ExecuteSequenceAsync<T>(Expression expression, CancellationToken ct)
         {
             var visitor = new ExpressionVisitor<T>(Database.GetBuilder);
-            var cql = visitor.VisitExpression(expression);
+            string cql = visitor.VisitExpression(expression);
 
             if (visitor.Limit == 0)
                 return new List<T>();
@@ -138,10 +138,10 @@ namespace EchoPhase.DAL.Scylla.Linq
         internal async Task<long> CountAsync<T>(Expression expression, CancellationToken ct)
         {
             var visitor = new ExpressionVisitor<object>(Database.GetBuilder);
-            var cql = visitor.VisitCount(expression);
+            string cql = visitor.VisitCount(expression);
 
             var result = await Database.Executor.RunAsync(Statement(cql, visitor), typeof(long), ct);
-            var count = result.Rows.Select(row => row.GetValue<long>(0)).FirstOrDefault();
+            long count = result.Rows.Select(row => row.GetValue<long>(0)).FirstOrDefault();
 
             // COUNT(*) yields a single row, so LIMIT would not cap it; apply Take() here instead.
             return visitor.Limit.HasValue ? Math.Min(count, visitor.Limit.Value) : count;
@@ -151,7 +151,7 @@ namespace EchoPhase.DAL.Scylla.Linq
             Expression expression, int pageSize, byte[]? pagingState, CancellationToken ct)
         {
             var visitor = new ExpressionVisitor<T>(Database.GetBuilder);
-            var cql = visitor.VisitExpression(expression);
+            string cql = visitor.VisitExpression(expression);
 
             if (visitor.Limit.HasValue)
                 throw new NotSupportedException("ToPageAsync() pages through all matching rows; remove Take() and use pageSize.");
@@ -190,8 +190,8 @@ namespace EchoPhase.DAL.Scylla.Linq
             values.AddRange(setters.Assignments.SelectMany(a => a.Values));
             values.AddRange(visitor.Parameters);
 
-            var usingClause = usingParts.Count > 0 ? $" USING {string.Join(" AND ", usingParts)}" : string.Empty;
-            var cql = $"UPDATE {table}{usingClause} SET {string.Join(", ", setters.Assignments.Select(a => a.Clause))} WHERE {where}";
+            string usingClause = usingParts.Count > 0 ? $" USING {string.Join(" AND ", usingParts)}" : string.Empty;
+            string cql = $"UPDATE {table}{usingClause} SET {string.Join(", ", setters.Assignments.Select(a => a.Clause))} WHERE {where}";
             await Database.Executor.RunAsync(
                 new CqlStatement(cql, values.ToArray(), Idempotent: setters.Assignments.All(a => a.Idempotent)), null, ct);
         }

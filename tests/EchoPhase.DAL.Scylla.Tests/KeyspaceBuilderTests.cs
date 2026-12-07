@@ -14,7 +14,7 @@ namespace EchoPhase.DAL.Scylla.Tests
             var migration = new MigrationBuilder();
             migration.CreateKeyspace("echophase", replicationFactor: 1);
 
-            var cql = Assert.Single(migration.GetCommands());
+            string cql = Assert.Single(migration.GetCommands());
             Assert.Contains("CREATE KEYSPACE IF NOT EXISTS echophase", cql);
             Assert.Contains("{'class': 'NetworkTopologyStrategy', 'replication_factor': 1}", cql);
             Assert.DoesNotContain("SimpleStrategy", cql);

@@ -98,7 +98,7 @@ namespace EchoPhase.Runners.Blocks.Observers
                 return null;
             try
             {
-                var json = JsonSerializer.Serialize(data, Json);
+                string json = JsonSerializer.Serialize(data, Json);
                 return json.Length <= MaxDataChars ? json : json[..MaxDataChars] + "…";
             }
             catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException)

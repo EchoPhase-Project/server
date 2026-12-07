@@ -36,11 +36,11 @@ namespace EchoPhase.Configuration.Database.Postgres
         /// </exception>
         public static string? ConnectionString(Func<string, string?> variable)
         {
-            var host = variable("POSTGRES_HOST");
-            var port = variable("POSTGRES_PORT");
-            var user = variable("POSTGRES_USER");
-            var password = variable("POSTGRES_PASSWORD");
-            var database = variable("POSTGRES_DB");
+            string? host = variable("POSTGRES_HOST");
+            string? port = variable("POSTGRES_PORT");
+            string? user = variable("POSTGRES_USER");
+            string? password = variable("POSTGRES_PASSWORD");
+            string? database = variable("POSTGRES_DB");
 
             if (string.IsNullOrEmpty(host) || string.IsNullOrEmpty(port) || string.IsNullOrEmpty(user) ||
                 string.IsNullOrEmpty(password) || string.IsNullOrEmpty(database))
@@ -59,7 +59,7 @@ namespace EchoPhase.Configuration.Database.Postgres
                 ["GSS Encryption Mode"] = "Disable",
             };
 
-            var sslMode = variable("POSTGRES_SSL_MODE");
+            string? sslMode = variable("POSTGRES_SSL_MODE");
             if (!string.IsNullOrWhiteSpace(sslMode))
             {
                 builder["SSL Mode"] = SslModes.FirstOrDefault(mode =>
@@ -68,7 +68,7 @@ namespace EchoPhase.Configuration.Database.Postgres
                         $"POSTGRES_SSL_MODE must be one of {string.Join(", ", SslModes)}, not '{sslMode}'.");
             }
 
-            var rootCertificate = variable("POSTGRES_SSL_ROOT_CERT");
+            string? rootCertificate = variable("POSTGRES_SSL_ROOT_CERT");
             if (!string.IsNullOrWhiteSpace(rootCertificate))
                 builder["Root Certificate"] = rootCertificate;
 

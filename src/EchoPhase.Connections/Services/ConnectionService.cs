@@ -102,7 +102,7 @@ namespace EchoPhase.Connections.Services
 
             if (impl.ManualAuthType == ConnectionAuthType.OAuth2)
             {
-                var clientId = validation.Identity?.ClientId;
+                string? clientId = validation.Identity?.ClientId;
                 if (string.IsNullOrEmpty(clientId))
                     return Failure<ConnectionSummary>(ConnectionErrors.Invalid, "Could not determine which app issued the token.");
 

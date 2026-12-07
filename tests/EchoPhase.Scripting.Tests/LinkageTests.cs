@@ -232,16 +232,16 @@ namespace EchoPhase.Scripting.Tests
                     word.Append(Consonants[random.Next(Consonants.Length)]).Append(Vowels[random.Next(Vowels.Length)]);
                 return char.ToUpperInvariant(word[0]) + word.ToString()[1..];
             }
-            var first = Enumerable.Range(0, 30).Select(_ => Word(2 + random.Next(2))).ToArray();
-            var last = Enumerable.Range(0, 40).Select(_ => Word(3 + random.Next(2))).ToArray();
+            string[] first = Enumerable.Range(0, 30).Select(_ => Word(2 + random.Next(2))).ToArray();
+            string[] last = Enumerable.Range(0, 40).Select(_ => Word(3 + random.Next(2))).ToArray();
             var people = new List<object?>();
             var twins = new HashSet<(int, int)>();
 
             for (int i = 0; i < 300; i++)
             {
-                var name = $"{first[random.Next(first.Length)]} {last[random.Next(last.Length)]}";
-                var email = $"user{i}@mail.test";
-                var city = cities[random.Next(cities.Length)];
+                string name = $"{first[random.Next(first.Length)]} {last[random.Next(last.Length)]}";
+                string email = $"user{i}@mail.test";
+                string city = cities[random.Next(cities.Length)];
                 double year = 1950 + random.Next(55);
                 people.Add(Person(name, email, city, year));
                 if (i < 60)
@@ -251,8 +251,8 @@ namespace EchoPhase.Scripting.Tests
                     do
                         at = 1 + random.Next(name.Length - 2);
                     while (name[at] == ' ');
-                    var typo = name.Remove(at, 1);
-                    var copyYear = random.Next(10) == 0 ? year + 1 : year;
+                    string typo = name.Remove(at, 1);
+                    double copyYear = random.Next(10) == 0 ? year + 1 : year;
                     people.Add(Person(typo, random.Next(4) == 0 ? null : email, city, copyYear));
                     twins.Add((people.Count - 2, people.Count - 1));
                 }

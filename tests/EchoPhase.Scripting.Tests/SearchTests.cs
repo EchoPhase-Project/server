@@ -14,7 +14,7 @@ namespace EchoPhase.Scripting.Tests
 
         private static object Value(string expression, Dictionary<string, object?>? vars = null)
         {
-            var value = Run(expression, vars);
+            object? value = Run(expression, vars);
             Assert.NotNull(value);
             return value;
         }
@@ -31,7 +31,7 @@ namespace EchoPhase.Scripting.Tests
                     ["xs"] = Value("sort(raw)", new() { ["raw"] = Enumerable.Range(0, random.Next(0, 40)).Select(_ => (object?)pool[random.Next(pool.Length)]).ToList() })
                 };
                 var sorted = Assert.IsType<List<object?>>(vars["xs"]);
-                foreach (var probe in new double?[] { null, double.NaN, -3, -2, 0, 1, 2, 5, 8, 9 })
+                foreach (double? probe in new double?[] { null, double.NaN, -3, -2, 0, 1, 2, 5, 8, 9 })
                 {
                     // null is searched for as a literal: a variable may not hold it.
                     if (probe is { } number)
@@ -49,7 +49,7 @@ namespace EchoPhase.Scripting.Tests
 
                     int left = sorted.FindIndex(x => Cmp(x) >= 0) is var l && l >= 0 ? l : sorted.Count;
                     int right = sorted.FindIndex(x => Cmp(x) > 0) is var r && r >= 0 ? r : sorted.Count;
-                    var call = probe is null ? "null" : "v";
+                    string call = probe is null ? "null" : "v";
                     Assert.Equal(left, Int($"bisectLeft(xs, {call})", vars));
                     Assert.Equal(right, Int($"bisectRight(xs, {call})", vars));
                     Assert.Equal(left < right ? left : -1, Int($"binarySearch(xs, {call})", vars));

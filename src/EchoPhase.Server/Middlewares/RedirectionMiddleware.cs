@@ -44,7 +44,7 @@ namespace EchoPhase.Server.Middlewares
             if (context.Response.HasStarted)
                 return;
 
-            var requestPath = context.Request.Path.Value ?? string.Empty;
+            string requestPath = context.Request.Path.Value ?? string.Empty;
             bool isStaticFile = StaticFileExtensions.Any(ext => requestPath.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
 
             if (!isStaticFile && StatusCodeToPath.TryGetValue(context.Response.StatusCode, out string? redirectPath))

@@ -24,7 +24,7 @@ namespace EchoPhase.DAL.Scylla.Loggers
 
         public void LogQuery(string cql, Type resultType, object?[] parameters)
         {
-            var timestamp = DateTime.Now.ToString("HH:mm:ss");
+            string timestamp = DateTime.Now.ToString("HH:mm:ss");
             Console.WriteLine($"[{timestamp}] Executing query (returning {resultType.Name})");
 
             if (parameters.Length > 0)
@@ -34,7 +34,7 @@ namespace EchoPhase.DAL.Scylla.Loggers
                     : $"      Parameters: {parameters.Length}");
             }
 
-            var formattedCql = _formatCql ? CqlFormatter.Format(cql) : cql;
+            string formattedCql = _formatCql ? CqlFormatter.Format(cql) : cql;
             Console.WriteLine(formattedCql);
         }
 

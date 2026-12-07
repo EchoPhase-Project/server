@@ -12,7 +12,7 @@ namespace EchoPhase.DAL.Scylla.Builders
         public EntityBuilder<TEntity> Entity<TEntity>()
             where TEntity : class
         {
-            if (!_configs.TryGetValue(typeof(TEntity), out var existing))
+            if (!_configs.TryGetValue(typeof(TEntity), out object? existing))
             {
                 var builder = new EntityBuilder<TEntity>();
                 _configs[typeof(TEntity)] = builder;
@@ -22,10 +22,10 @@ namespace EchoPhase.DAL.Scylla.Builders
         }
 
         internal EntityBuilder<TEntity>? GetBuilder<TEntity>() where TEntity : class
-            => _configs.TryGetValue(typeof(TEntity), out var b) ? (EntityBuilder<TEntity>)b : null;
+            => _configs.TryGetValue(typeof(TEntity), out object? b) ? (EntityBuilder<TEntity>)b : null;
 
         internal IEntityBuilder? GetBuilder(Type entityType)
-            => _configs.TryGetValue(entityType, out var b) ? (IEntityBuilder)b : null;
+            => _configs.TryGetValue(entityType, out object? b) ? (IEntityBuilder)b : null;
 
         internal IReadOnlyCollection<IEntityBuilder> GetAllBuilders()
             => _configs.Values.Cast<IEntityBuilder>().ToList();

@@ -216,7 +216,7 @@ namespace EchoPhase.DAL.Scylla.Database
             if (row == null || row.GetValue<object>(0) == null)
                 return default;
 
-            var value = row.GetValue<object>(0);
+            object value = row.GetValue<object>(0);
             if (value is TResult typedValue)
                 return typedValue;
 

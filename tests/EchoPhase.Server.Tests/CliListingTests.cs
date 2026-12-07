@@ -14,15 +14,15 @@ namespace EchoPhase.Server.Tests
         // Rows after the cursor, as a keyset query would return them.
         private static Task<List<int>> Fetch(string? after, int take, CancellationToken _)
         {
-            var from = after is null ? 0 : int.Parse(after);
+            int from = after is null ? 0 : int.Parse(after);
             return Task.FromResult(Rows.Where(r => r > from).Take(take).ToList());
         }
 
         private static async Task<(List<int> Seen, string? Next, int Pages)> Run(ListingSettings settings)
         {
             var seen = new List<int>();
-            var pages = 0;
-            var next = await Listing.PagesAsync(settings, Fetch, r => r.ToString(),
+            int pages = 0;
+            string? next = await Listing.PagesAsync(settings, Fetch, r => r.ToString(),
                 page => { pages++; seen.AddRange(page); return Task.CompletedTask; },
                 CancellationToken.None);
             return (seen, next, pages);

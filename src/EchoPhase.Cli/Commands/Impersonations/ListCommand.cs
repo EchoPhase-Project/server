@@ -48,14 +48,14 @@ namespace EchoPhase.Cli.Commands.Impersonations
             var records = _db.Impersonations.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(settings.User))
             {
-                var name = settings.User.Trim();
+                string name = settings.User.Trim();
                 records = records.Where(i => (i.Actor != null && i.Actor.UserName == name) || (i.Target != null && i.Target.UserName == name));
             }
             if (settings.Active)
                 records = records.Where(i => i.EndedAt == null && i.ExpiresAt > now);
 
             var table = new Table().AddColumns("Started (UTC)", "Actor", "Target", "Reason", "Ended (UTC)");
-            var next = await Listing.PagesAsync(settings,
+            string? next = await Listing.PagesAsync(settings,
                 (after, take, ct) =>
                 {
                     // Cursor and order on the entity: EF cannot translate them on the row.
@@ -77,7 +77,7 @@ namespace EchoPhase.Cli.Commands.Impersonations
                             Listing.WriteJson(r);
                             continue;
                         }
-                        var ended = r.EndedAt is { } at ? Listing.Time(at)
+                        string ended = r.EndedAt is { } at ? Listing.Time(at)
                             : r.ExpiresAt > now ? "[yellow]going on[/]"
                             : $"expired {Listing.Time(r.ExpiresAt)}";
                         table.AddRow(Listing.Time(r.StartedAt), Markup.Escape(r.Actor ?? "(deleted)"),

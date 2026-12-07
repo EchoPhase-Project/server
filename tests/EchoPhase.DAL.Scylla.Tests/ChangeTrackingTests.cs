@@ -68,7 +68,7 @@ namespace EchoPhase.DAL.Scylla.Tests
             profile.Name = "Anna";
             Assert.Equal(1, await db.SaveChangesAsync(Ct));
 
-            var update = Assert.Single(Writes());
+            string update = Assert.Single(Writes());
             Assert.Contains("SET name = ?", update);
             Assert.DoesNotContain("bio", update);
             using var other = Context();

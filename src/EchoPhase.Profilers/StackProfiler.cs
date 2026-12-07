@@ -42,7 +42,7 @@ namespace EchoPhase.Profilers
         // A recursive step gets its own level: name, name#1, name#2...
         private static string UniqueInChain(string name, ProfileNode parent)
         {
-            var unique = name;
+            string unique = name;
             for (int suffix = 1; InChain(unique, parent); suffix++)
                 unique = $"{name}#{suffix}";
             return unique;
@@ -70,7 +70,7 @@ namespace EchoPhase.Profilers
                 sb.Append(isLast ? "└─" : "├─");
             AppendStats(sb, node);
 
-            var childPrefix = isRoot ? "" : prefix + (isLast ? "  " : "│ ");
+            string childPrefix = isRoot ? "" : prefix + (isLast ? "  " : "│ ");
             var children = node.SnapshotChildren();
             for (int i = 0; i < children.Count; i++)
                 DumpTree(sb, children[i], childPrefix, isRoot: false, isLast: i == children.Count - 1);

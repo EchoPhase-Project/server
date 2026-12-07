@@ -187,7 +187,7 @@ namespace EchoPhase.DAL.Scylla.Tests
             var b = await Read(id);
             a.Status = "running";
             b.Status = "running";
-            var expected = "queued";
+            string expected = "queued";
             Assert.True(await db.Docs.UpdateIfAsync(a, d => d.Status == expected, ct: Ct));
             Assert.False(await db.Docs.UpdateIfAsync(b, d => d.Status == "queued", ct: Ct));
 

@@ -33,7 +33,7 @@ namespace EchoPhase.DAL.Redis.Maintenance
         /// <summary>The state while maintenance is on; null when it is off.</summary>
         public async ValueTask<MaintenanceState?> CurrentAsync(CancellationToken ct = default)
         {
-            var now = _time.GetTimestamp();
+            long now = _time.GetTimestamp();
             var snapshot = _snapshot;
             if (snapshot is null || _time.GetElapsedTime(snapshot.ReadAt, now) >= CacheFor)
             {

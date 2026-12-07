@@ -145,7 +145,7 @@ namespace EchoPhase.Cli.Commands.Storage
                 return StorageCli.NotConfigured();
 
             var table = new Table().AddColumns("Key", "Size", "Modified");
-            var count = 0;
+            int count = 0;
             await foreach (var item in _storage.ListAsync(settings.Prefix, cancellationToken))
             {
                 count++;

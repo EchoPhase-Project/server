@@ -18,10 +18,10 @@ namespace EchoPhase.Runners.Blocks.Handlers
             switch (param.Value.ValueKind)
             {
                 case JsonValueKind.String:
-                    var raw = param.Value.GetString() ?? string.Empty;
+                    string raw = param.Value.GetString() ?? string.Empty;
                     // "@items" or "@(a + 1)" keeps its value's type (a list stays a
                     // list); mixed text is text, and plain text like "5" reads as 5.
-                    var evaluated = Eval.Evaluate(raw, call.Scope);
+                    object? evaluated = Eval.Evaluate(raw, call.Scope);
                     value = evaluated is string text ? TryParsePrimitive(text) : evaluated;
                     break;
 

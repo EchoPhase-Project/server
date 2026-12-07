@@ -11,7 +11,7 @@ namespace EchoPhase.WebSockets.Cluster
     {
         public static string Write(BitArray bits)
         {
-            var bytes = new byte[(bits.Length + 7) / 8];
+            byte[] bytes = new byte[(bits.Length + 7) / 8];
             bits.CopyTo(bytes, 0);
             return $"{bits.Length.ToString(CultureInfo.InvariantCulture)}:{Convert.ToBase64String(bytes)}";
         }
@@ -19,12 +19,12 @@ namespace EchoPhase.WebSockets.Cluster
         /// <summary>Null for text that is not one (a member written by another version).</summary>
         public static BitArray? Read(string text)
         {
-            var colon = text.IndexOf(':');
-            if (colon < 0 || !int.TryParse(text.AsSpan(0, colon), NumberStyles.None, CultureInfo.InvariantCulture, out var length))
+            int colon = text.IndexOf(':');
+            if (colon < 0 || !int.TryParse(text.AsSpan(0, colon), NumberStyles.None, CultureInfo.InvariantCulture, out int length))
                 return null;
             try
             {
-                var bytes = Convert.FromBase64String(text[(colon + 1)..]);
+                byte[] bytes = Convert.FromBase64String(text[(colon + 1)..]);
                 if (length > bytes.Length * 8)
                     return null;
                 return new BitArray(bytes) { Length = length };

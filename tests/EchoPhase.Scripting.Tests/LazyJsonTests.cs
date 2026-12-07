@@ -60,7 +60,7 @@ namespace EchoPhase.Scripting.Tests
         {
             var vars = With(lazy: true);
             Assert.Equal(JsonSerializer.Serialize(JsonDocument.Parse(Document).RootElement), Eval.TypedExecute<string>("json(body)", vars));
-            var item = Eval.Evaluate("@body.items[1]", vars);
+            object? item = Eval.Evaluate("@body.items[1]", vars);
             Assert.NotNull(item);
             Assert.Equal("""{"id":2.5,"tags":[]}""", JsonSerializer.Serialize(item));
         }

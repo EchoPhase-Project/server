@@ -149,7 +149,7 @@ namespace EchoPhase.Server.Tests
             _time.Advance(TimeSpan.FromMinutes(5));
 
             // The old token again, after the grace period: taken for stolen.
-            var replay = await _a.UseAsync<RefreshSignInManager, bool>(
+            bool replay = await _a.UseAsync<RefreshSignInManager, bool>(
                 async m => (await m.RefreshAsync(phone.RefreshToken, Ct)).Successful);
 
             Assert.False(replay);

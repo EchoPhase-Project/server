@@ -204,7 +204,7 @@ namespace EchoPhase.Server.Services.Blocks
             run.Steps = context?.Steps ?? 0;
 
             // Per-block data as the program asks: always, only for failed runs, or never.
-            var keepExecution = settings.SaveExecutionData switch
+            bool keepExecution = settings.SaveExecutionData switch
             {
                 ExecutionDataPolicy.All => true,
                 ExecutionDataPolicy.Errors => run.Status != BlockRunStatus.Succeeded,
@@ -314,7 +314,7 @@ namespace EchoPhase.Server.Services.Blocks
                     : $"The result exceeded {_options.MaxResultBytes} bytes; output and variables were dropped."
             });
 
-            var trimmed = JsonSerializer.Serialize(new
+            string trimmed = JsonSerializer.Serialize(new
             {
                 output = Array.Empty<string>(),
                 variables = new Dictionary<string, object?>(),
@@ -355,7 +355,7 @@ namespace EchoPhase.Server.Services.Blocks
                     db.ActiveBlockRuns.Remove(active);
                 }
 
-                var recovered = await db.SaveChangesAsync(ct);
+                int recovered = await db.SaveChangesAsync(ct);
                 if (recovered > 0)
                     _logger.LogWarning("Marked block runs interrupted by the previous shutdown ({Writes} writes).", recovered);
             }

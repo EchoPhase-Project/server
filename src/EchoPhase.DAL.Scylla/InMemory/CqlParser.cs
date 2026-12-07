@@ -41,10 +41,10 @@ namespace EchoPhase.DAL.Scylla.InMemory
         private static List<string> Tokenize(string cql)
         {
             var tokens = new List<string>();
-            var i = 0;
+            int i = 0;
             while (i < cql.Length)
             {
-                var c = cql[i];
+                char c = cql[i];
                 if (char.IsWhiteSpace(c))
                 {
                     i++;
@@ -78,7 +78,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
                 }
                 else if (c == '"')
                 {
-                    var end = cql.IndexOf('"', i + 1);
+                    int end = cql.IndexOf('"', i + 1);
                     if (end < 0)
                         throw new SyntaxError("Unterminated quoted name.");
                     tokens.Add(cql[(i + 1)..end]);
@@ -86,13 +86,13 @@ namespace EchoPhase.DAL.Scylla.InMemory
                 }
                 else if (char.IsLetter(c) || c == '_')
                 {
-                    var start = i;
+                    int start = i;
                     while (i < cql.Length && (char.IsLetterOrDigit(cql[i]) || cql[i] == '_')) i++;
                     tokens.Add(cql[start..i]);
                 }
                 else if (char.IsDigit(c) || (c == '-' && i + 1 < cql.Length && char.IsDigit(cql[i + 1])))
                 {
-                    var start = i++;
+                    int start = i++;
                     while (i < cql.Length && (char.IsLetterOrDigit(cql[i]) || cql[i] is '.' or '-' || (cql[i] == '+' && cql[i - 1] is 'e' or 'E'))) i++;
                     tokens.Add(cql[start..i]);
                 }
@@ -145,7 +145,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
 
         private string Name()
         {
-            var name = Next();
+            string name = Next();
             if (name.StartsWith('\'') || name.Length == 0 || (!char.IsLetter(name[0]) && name[0] != '_' && name != "[applied]"))
                 throw Error($"expected a name, found '{name}'");
             return name.ToLowerInvariant();
@@ -153,7 +153,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
 
         private TableName Table()
         {
-            var first = Name();
+            string first = Name();
             if (Accept("."))
                 return new TableName(first, Name());
             return new TableName(null, first);
@@ -208,12 +208,12 @@ namespace EchoPhase.DAL.Scylla.InMemory
             }
             if (Accept("INDEX"))
             {
-                var ifNotExists = Accept("IF") && Accept("NOT") && Accept("EXISTS");
+                bool ifNotExists = Accept("IF") && Accept("NOT") && Accept("EXISTS");
                 string? name = Is("ON") ? null : Name();
                 Expect("ON");
                 var table = Table();
                 Expect("(");
-                var column = Name();
+                string column = Name();
                 Expect(")");
                 return new CreateIndex(name, table, column, ifNotExists);
             }
@@ -225,7 +225,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
 
         private Statement CreateTableStatement()
         {
-            var ifNotExists = false;
+            bool ifNotExists = false;
             if (Accept("IF"))
             {
                 Expect("NOT");
@@ -258,9 +258,9 @@ namespace EchoPhase.DAL.Scylla.InMemory
                     continue;
                 }
 
-                var name = Name();
-                var type = TypeText();
-                var isStatic = Accept("STATIC");
+                string name = Name();
+                string type = TypeText();
+                bool isStatic = Accept("STATIC");
                 if (Accept("PRIMARY"))
                 {
                     Expect("KEY");
@@ -284,7 +284,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
                         Expect("(");
                         do
                         {
-                            var column = Name();
+                            string column = Name();
                             descending[column] = Accept("DESC") || (!Accept("ASC") && false);
                         }
                         while (Accept(","));
@@ -296,9 +296,9 @@ namespace EchoPhase.DAL.Scylla.InMemory
                         Expect("STORAGE");
                         continue;
                     }
-                    var option = Name();
+                    string option = Name();
                     Expect("=");
-                    var value = OptionValue();
+                    string value = OptionValue();
                     if (option == "default_time_to_live")
                         defaultTtl = int.Parse(value, CultureInfo.InvariantCulture);
                 }
@@ -307,7 +307,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
 
             if (partition.Count == 0)
                 throw new InvalidQueryException($"Table {table.Name} has no PRIMARY KEY.");
-            foreach (var key in partition.Concat(clustering))
+            foreach (string? key in partition.Concat(clustering))
                 if (columns.All(c => c.Name != key))
                     throw new InvalidQueryException($"Unknown definition {key} referenced in PRIMARY KEY.");
             if (columns.Any(c => c.Static))
@@ -336,10 +336,10 @@ namespace EchoPhase.DAL.Scylla.InMemory
         {
             if (Accept("{"))
             {
-                var depth = 1;
+                int depth = 1;
                 while (depth > 0)
                 {
-                    var token = Next();
+                    string token = Next();
                     if (token == "{") depth++;
                     else if (token == "}") depth--;
                 }
@@ -365,22 +365,22 @@ namespace EchoPhase.DAL.Scylla.InMemory
             var table = Table();
             if (Accept("ADD"))
             {
-                var column = Name();
+                string column = Name();
                 return new AlterTable(table, "add", column, CqlType.Parse(TypeText()), null);
             }
             if (Accept("DROP"))
                 return new AlterTable(table, "drop", Name(), null, null);
             if (Accept("RENAME"))
             {
-                var from = Name();
+                string from = Name();
                 Expect("TO");
                 return new AlterTable(table, "rename", from, null, Name());
             }
             if (Accept("WITH"))
             {
-                var option = Name();
+                string option = Name();
                 Expect("=");
-                var value = OptionValue();
+                string value = OptionValue();
                 return option == "default_time_to_live"
                     ? new AlterTable(table, "ttl", value, null, null)
                     : new NoOp();
@@ -397,11 +397,11 @@ namespace EchoPhase.DAL.Scylla.InMemory
             }
             if (Accept("INDEX"))
             {
-                var ifExists = Accept("IF") && Accept("EXISTS");
+                bool ifExists = Accept("IF") && Accept("EXISTS");
                 return new DropIndex(Table(), ifExists);
             }
             Expect("TABLE");
-            var exists = false;
+            bool exists = false;
             if (Accept("IF"))
             {
                 Expect("EXISTS");
@@ -426,10 +426,10 @@ namespace EchoPhase.DAL.Scylla.InMemory
             if (columns.Count != values.Count)
                 throw new InvalidQueryException("Unmatched column names/values.");
 
-            var ifNotExists = false;
+            bool ifNotExists = false;
             WriteUsing usingClause = new(null, null);
             // Both orders occur: IF NOT EXISTS USING TTL, USING TTL ... IF NOT EXISTS.
-            for (var i = 0; i < 2; i++)
+            for (int i = 0; i < 2; i++)
             {
                 if (Accept("IF"))
                 {
@@ -472,7 +472,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
             var assignments = new List<Assignment>();
             do
             {
-                var column = Name();
+                string column = Name();
                 if (Accept("["))
                 {
                     var key = TermValue();
@@ -485,7 +485,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
                 if (Is(column) && (Is("+", 1) || Is("-", 1)))
                 {
                     Next();
-                    var op = Next();
+                    string op = Next();
                     assignments.Add(new Assignment(column, op == "+" ? "add" : "remove", TermValue()));
                     continue;
                 }
@@ -543,7 +543,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
         private Statement SelectStatement()
         {
             List<string>? columns = null;
-            var count = false;
+            bool count = false;
             if (Accept("*"))
             {
             }
@@ -570,8 +570,8 @@ namespace EchoPhase.DAL.Scylla.InMemory
                 Expect("BY");
                 do
                 {
-                    var column = Name();
-                    var descending = Accept("DESC");
+                    string column = Name();
+                    bool descending = Accept("DESC");
                     if (!descending)
                         Accept("ASC");
                     order.Add(new OrderBy(column, descending));
@@ -579,7 +579,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
                 while (Accept(","));
             }
             Term? limit = Accept("LIMIT") ? TermValue() : null;
-            var allowFiltering = false;
+            bool allowFiltering = false;
             if (Accept("ALLOW"))
             {
                 Expect("FILTERING");
@@ -597,7 +597,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
 
         private Relation RelationClause()
         {
-            var column = Name();
+            string column = Name();
             if (Accept("IN"))
             {
                 if (Accept("("))
@@ -628,7 +628,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
 
         private Term TermValue()
         {
-            var token = Next();
+            string token = Next();
             if (token == "?")
                 return new Marker(_markers++);
             if (token == "[")
@@ -672,9 +672,9 @@ namespace EchoPhase.DAL.Scylla.InMemory
                 return new Literal(false);
             if (Guid.TryParse(token, out var guid))
                 return new Literal(guid);
-            if (long.TryParse(token, NumberStyles.Integer, CultureInfo.InvariantCulture, out var integer))
+            if (long.TryParse(token, NumberStyles.Integer, CultureInfo.InvariantCulture, out long integer))
                 return new Literal(integer);
-            if (double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out var real))
+            if (double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out double real))
                 return new Literal(real);
             throw Error($"expected a value, found '{token}'");
         }

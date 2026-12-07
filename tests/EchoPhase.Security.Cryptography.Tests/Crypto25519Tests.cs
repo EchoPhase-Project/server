@@ -21,8 +21,8 @@ namespace EchoPhase.Security.Cryptography.Tests
         public void SignVerify_Ed25519_Works()
         {
             var (pub, sec) = _svc.GenerateEd25519KeyPair();
-            var msg = Encoding.UTF8.GetBytes("test-message");
-            var sig = _svc.SignDetached(msg, sec);
+            byte[] msg = Encoding.UTF8.GetBytes("test-message");
+            byte[] sig = _svc.SignDetached(msg, sec);
             Assert.True(_svc.VerifyDetached(msg, sig, pub));
         }
 
@@ -33,10 +33,10 @@ namespace EchoPhase.Security.Cryptography.Tests
         public void EncryptDecrypt_X25519_MessagePack_Works(AeadChoice aead)
         {
             var (pub, sec) = _svc.GenerateX25519KeyPair();
-            var msg = Encoding.UTF8.GetBytes("hello x25519! " + aead.ToString());
+            byte[] msg = Encoding.UTF8.GetBytes("hello x25519! " + aead.ToString());
 
-            var mp = _svc.EncryptToMessagePack(msg, pub, aead);
-            var pt = _svc.DecryptFromMessagePack(mp, sec);
+            byte[] mp = _svc.EncryptToMessagePack(msg, pub, aead);
+            byte[] pt = _svc.DecryptFromMessagePack(mp, sec);
             Assert.Equal(msg, pt);
         }
 
@@ -47,10 +47,10 @@ namespace EchoPhase.Security.Cryptography.Tests
         public void EncryptDecrypt_X25519_Json_Works(AeadChoice aead)
         {
             var (pub, sec) = _svc.GenerateX25519KeyPair();
-            var msg = Encoding.UTF8.GetBytes("hello x25519! " + aead.ToString());
+            byte[] msg = Encoding.UTF8.GetBytes("hello x25519! " + aead.ToString());
 
-            var json = _svc.EncryptToJson(msg, pub, aead);
-            var pt = _svc.DecryptFromJson(json, sec);
+            string json = _svc.EncryptToJson(msg, pub, aead);
+            byte[] pt = _svc.DecryptFromJson(json, sec);
             Assert.Equal(msg, pt);
         }
     }

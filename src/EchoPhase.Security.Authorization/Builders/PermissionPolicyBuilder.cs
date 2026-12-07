@@ -12,11 +12,11 @@ namespace EchoPhase.Security.Authorization.Builders
     {
         public AuthorizationPolicy? Build(string body)
         {
-            var parts = body.Split(':', 2);
+            string[] parts = body.Split(':', 2);
             if (parts.Length != 2) return null;
 
-            var resources = parts[0].Split(',', StringSplitOptions.RemoveEmptyEntries);
-            var permissions = parts[1].Split(',', StringSplitOptions.RemoveEmptyEntries);
+            string[] resources = parts[0].Split(',', StringSplitOptions.RemoveEmptyEntries);
+            string[] permissions = parts[1].Split(',', StringSplitOptions.RemoveEmptyEntries);
 
             if (resources.Length == 0 || permissions.Length == 0) return null;
 

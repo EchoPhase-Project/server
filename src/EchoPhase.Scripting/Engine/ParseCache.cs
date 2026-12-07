@@ -31,7 +31,7 @@ namespace EchoPhase.Scripting.Engine
 
         public T Get(string source)
         {
-            var now = _clock();
+            long now = _clock();
             if (_entries.TryGetValue(source, out var hit))
             {
                 if (hit.LastUsed != now)
@@ -66,7 +66,7 @@ namespace EchoPhase.Scripting.Engine
                     // Hits keep moving LastUsed, so it is read once into keys of its own:
                     // a sort comparing live values can see them change and throw.
                     var entries = _entries.ToArray();
-                    var used = new long[entries.Length];
+                    long[] used = new long[entries.Length];
                     for (int i = 0; i < entries.Length; i++)
                         used[i] = Volatile.Read(ref entries[i].Value.LastUsed);
                     Array.Sort(used, entries);

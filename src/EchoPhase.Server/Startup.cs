@@ -140,7 +140,7 @@ namespace EchoPhase.Server
                 // gateway's payloads too); the document still builds without them.
                 foreach (var assembly in new[] { Assembly.GetExecutingAssembly(), typeof(HandshakePayload).Assembly })
                 {
-                    var xmlPath = Path.Combine(AppContext.BaseDirectory, $"{assembly.GetName().Name}.xml");
+                    string xmlPath = Path.Combine(AppContext.BaseDirectory, $"{assembly.GetName().Name}.xml");
                     if (File.Exists(xmlPath))
                         o.IncludeXmlComments(xmlPath);
                 }

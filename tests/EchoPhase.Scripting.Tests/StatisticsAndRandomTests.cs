@@ -77,7 +77,7 @@ namespace EchoPhase.Scripting.Tests
             var seen = new HashSet<double>();
             for (int i = 0; i < 2000; i++)
             {
-                var unit = Eval.TypedExecute<double>("rand()", new Dictionary<string, object?>());
+                double unit = Eval.TypedExecute<double>("rand()", new Dictionary<string, object?>());
                 Assert.InRange(unit, 0, 0.9999999999999999);
                 seen.Add(Eval.TypedExecute<double>("randInt(1, 6)", new Dictionary<string, object?>()));
             }
@@ -94,7 +94,7 @@ namespace EchoPhase.Scripting.Tests
             Assert.InRange(Eval.TypedExecute<double>("choice(xs)", vars), 0, 49);
             Assert.Null(Run("choice([])"));
 
-            var shuffled = Text("shuffle(xs)", vars);
+            string shuffled = Text("shuffle(xs)", vars);
             Assert.NotEqual(Text("xs", vars), shuffled); // 1 in 50! to fail
             Assert.Equal(Text("xs", vars), Text("sort(shuffle(xs))", vars));
         }

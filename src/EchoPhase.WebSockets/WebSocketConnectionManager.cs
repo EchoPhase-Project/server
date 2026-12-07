@@ -111,7 +111,7 @@ namespace EchoPhase.WebSockets
         /// </summary>
         public async Task<int> CloseSilentAsync()
         {
-            var now = _time.GetTimestamp();
+            long now = _time.GetTimestamp();
             var silent = _bySocket.Values
                 .Where(c => _time.GetElapsedTime(c.LastSeen, now) > _settings.HeartbeatInterval)
                 .ToList();

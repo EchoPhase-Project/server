@@ -14,7 +14,7 @@ namespace EchoPhase.Types.Tests
             var time = new DateTime(2026, 12, 6, 10, 0, 0, DateTimeKind.Utc);
             var id = Guid.NewGuid();
 
-            var cursor = OpaqueCursor.Encode("1", OpaqueCursor.Time(time), id.ToString("N"));
+            string cursor = OpaqueCursor.Encode("1", OpaqueCursor.Time(time), id.ToString("N"));
 
             Assert.True(OpaqueCursor.Decode(cursor, 3) is ["1", var t, var i]
                 && OpaqueCursor.Time(t) == time && OpaqueCursor.Id(i) == id);

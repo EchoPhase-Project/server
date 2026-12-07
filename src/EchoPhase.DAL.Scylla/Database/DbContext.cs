@@ -108,7 +108,7 @@ namespace EchoPhase.DAL.Scylla.Database
             {
                 var entityType = prop.PropertyType.GetGenericArguments()[0];
 
-                var set = Activator.CreateInstance(
+                object set = Activator.CreateInstance(
                     typeof(DbSet<>).MakeGenericType(entityType),
                     _queryProviderFactory
                 ) ?? throw new InvalidOperationException(

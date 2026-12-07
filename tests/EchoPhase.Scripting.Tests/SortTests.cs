@@ -109,7 +109,7 @@ namespace EchoPhase.Scripting.Tests
             double[] pool = [double.NaN, -0.0, 0.0, 1.5, -1.5, 2, 2, 3, double.PositiveInfinity, double.NegativeInfinity];
             var vars = new Dictionary<string, object?> { ["xs"] = Items(Enumerable.Range(0, size).Select(_ => pool[random.Next(pool.Length)])) };
 
-            foreach (var sort in new[] { "sort", "sortDesc" })
+            foreach (string? sort in new[] { "sort", "sortDesc" })
                 Assert.Equal(
                     Eval.TypedExecute<string>($"map({sort}(xs, x => x.k), x => x.id)", vars),
                     Eval.TypedExecute<string>($"map({sort}(xs, x => x.k * 1), x => x.id)", vars));

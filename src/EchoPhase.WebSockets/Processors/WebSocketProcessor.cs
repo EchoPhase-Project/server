@@ -42,7 +42,7 @@ namespace EchoPhase.WebSockets.Processors
                 var root = document.RootElement;
                 if (root.ValueKind != JsonValueKind.Object
                     || !TryGetProperty(root, "op", out var opElement)
-                    || !opElement.TryGetInt32(out var op))
+                    || !opElement.TryGetInt32(out int op))
                 {
                     await SendErrorAsync(connection, ErrorCodes.InvalidMessage, "Expected { \"op\": number, \"d\": object }.", ct);
                     return;

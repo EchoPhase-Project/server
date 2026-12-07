@@ -119,7 +119,7 @@ namespace EchoPhase.Security.BitMasks
         {
             IReadOnlyDictionary<string, string[]> ceiling = Everyone;
 
-            foreach (var role in roles)
+            foreach (string role in roles)
                 if (ByRole.TryGetValue(role, out var bundle))
                     ceiling = Union(ceiling, bundle);
 
@@ -138,9 +138,9 @@ namespace EchoPhase.Security.BitMasks
             var granted = new Dictionary<string, string[]>(StringComparer.Ordinal);
             foreach (var (resource, actions) in grants)
             {
-                var allowed = actions.Where(a => IsGrantable(resource, a)).ToArray();
+                string[] allowed = actions.Where(a => IsGrantable(resource, a)).ToArray();
                 if (allowed.Length > 0)
-                    granted[resource] = granted.TryGetValue(resource, out var existing)
+                    granted[resource] = granted.TryGetValue(resource, out string[]? existing)
                         ? existing.Union(allowed, StringComparer.Ordinal).ToArray()
                         : allowed;
             }
@@ -159,10 +159,10 @@ namespace EchoPhase.Security.BitMasks
 
             foreach (var (resource, actions) in requested)
             {
-                if (!ceiling.TryGetValue(resource, out var allowed))
+                if (!ceiling.TryGetValue(resource, out string[]? allowed))
                     continue;
 
-                var granted = actions.Intersect(allowed, StringComparer.Ordinal).ToArray();
+                string[] granted = actions.Intersect(allowed, StringComparer.Ordinal).ToArray();
                 if (granted.Length > 0)
                     result[resource] = granted;
             }
@@ -181,8 +181,8 @@ namespace EchoPhase.Security.BitMasks
 
             foreach (var (resource, actions) in requested)
             {
-                ceiling.TryGetValue(resource, out var allowed);
-                foreach (var action in actions)
+                ceiling.TryGetValue(resource, out string[]? allowed);
+                foreach (string action in actions)
                     if (allowed is null || !allowed.Contains(action, StringComparer.Ordinal))
                         exceeding.Add($"{resource}:{action}");
             }
@@ -197,7 +197,7 @@ namespace EchoPhase.Security.BitMasks
             var result = left.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
 
             foreach (var (resource, actions) in right)
-                result[resource] = result.TryGetValue(resource, out var existing)
+                result[resource] = result.TryGetValue(resource, out string[]? existing)
                     ? existing.Union(actions, StringComparer.Ordinal).ToArray()
                     : actions;
 

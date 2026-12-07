@@ -115,7 +115,7 @@ namespace EchoPhase.Server.Services.Workflows
                 .ThenByDescending(p => p.Id)
                 .Take(limit + 1), ct);
             var page = views.Take(limit).ToList();
-            var next = views.Count > limit && page.Count > 0
+            string? next = views.Count > limit && page.Count > 0
                 ? new MineCursor(page[^1].Package.OwnerId == userId, page[^1].Package.UpdatedAt, page[^1].Package.Id).ToString()
                 : null;
             return ServiceResult<Page<PackageView>>.Success(new Page<PackageView>(page, next));
@@ -143,7 +143,7 @@ namespace EchoPhase.Server.Services.Workflows
                 .Where(p => p.Visibility == PackageVisibility.Public && p.LatestVersion > 0);
             if (!string.IsNullOrWhiteSpace(query))
             {
-                var pattern = $"%{query.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+                string pattern = $"%{query.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
                 packages = packages.Where(p => EF.Functions.ILike(p.Name, pattern) || EF.Functions.ILike(p.Summary, pattern));
             }
             if (TagOf(tag) is { } wanted)
@@ -166,7 +166,7 @@ namespace EchoPhase.Server.Services.Workflows
                 .ThenByDescending(p => p.Id)
                 .Take(limit + 1), ct);
             var page = views.Take(limit).ToList();
-            var next = views.Count > limit && page.Count > 0
+            string? next = views.Count > limit && page.Count > 0
                 ? new ExploreCursor(page[^1].Installs, page[^1].Package.UpdatedAt, page[^1].Package.Id).ToString()
                 : null;
             return ServiceResult<Page<PackageView>>.Success(new Page<PackageView>(page, next));
@@ -180,7 +180,7 @@ namespace EchoPhase.Server.Services.Workflows
 
             public static ExploreCursor? Parse(string cursor)
                 => OpaqueCursor.Decode(cursor, 3) is [var installs, var time, var id]
-                   && int.TryParse(installs, NumberStyles.None, CultureInfo.InvariantCulture, out var count)
+                   && int.TryParse(installs, NumberStyles.None, CultureInfo.InvariantCulture, out int count)
                    && OpaqueCursor.Time(time) is { } updatedAt && OpaqueCursor.Id(id) is { } value
                     ? new ExploreCursor(count, updatedAt, value)
                     : null;
@@ -193,7 +193,7 @@ namespace EchoPhase.Server.Services.Workflows
         /// </summary>
         public async Task<IReadOnlyList<TagCount>> TagsAsync(string? prefix, int limit, CancellationToken ct = default)
         {
-            var start = string.Join('-', (prefix ?? string.Empty).Trim().ToLowerInvariant()
+            string start = string.Join('-', (prefix ?? string.Empty).Trim().ToLowerInvariant()
                 .Split([' ', '_'], StringSplitOptions.RemoveEmptyEntries));
             // Only the tag arrays are read; counted here (a few per package).
             var arrays = await _db.WorkflowPackages.AsNoTracking()
@@ -249,7 +249,7 @@ namespace EchoPhase.Server.Services.Workflows
             if (view is null)
                 return NotFound<PackageVersionDetails>();
 
-            var number = version ?? view.Package.LatestVersion;
+            int number = version ?? view.Package.LatestVersion;
             var saved = await _db.WorkflowPackageVersions.AsNoTracking()
                 .FirstOrDefaultAsync(v => v.PackageId == id && v.Version == number, ct);
             return saved is null
@@ -291,7 +291,7 @@ namespace EchoPhase.Server.Services.Workflows
             if (!content.Successful)
                 return ServiceResult<PackageVersionDetails>.Failure(content.Error);
 
-            var latest = await _db.WorkflowPackageVersions.AsNoTracking()
+            string? latest = await _db.WorkflowPackageVersions.AsNoTracking()
                 .Where(v => v.PackageId == id && v.Version == package.LatestVersion)
                 .Select(v => v.ContentHash)
                 .FirstOrDefaultAsync(ct);
@@ -384,7 +384,7 @@ namespace EchoPhase.Server.Services.Workflows
             if (!owned.Successful)
                 return ServiceResult<WorkflowPackageShare>.Failure(owned.Error);
 
-            var normalized = (userName ?? string.Empty).Trim().ToUpperInvariant();
+            string normalized = (userName ?? string.Empty).Trim().ToUpperInvariant();
             var user = await _db.Users.FirstOrDefaultAsync(u => u.NormalizedUserName == normalized, ct);
             if (user is null)
                 return Fail<WorkflowPackageShare>(ErrorCodes.NotFound, "No user has this username.", "userName");
@@ -597,7 +597,7 @@ namespace EchoPhase.Server.Services.Workflows
         // Which input cannot be a package's and why, or null.
         private static (string Field, string Message)? Check(PackageInput input)
         {
-            var name = input.Name?.Trim() ?? string.Empty;
+            string name = input.Name?.Trim() ?? string.Empty;
             if (name.Length is 0 or > WorkflowPackageConfiguration.MaxNameLength)
                 return ("name", $"The name must be 1-{WorkflowPackageConfiguration.MaxNameLength} characters.");
             if ((input.Summary ?? string.Empty).Trim().Length > WorkflowPackageConfiguration.MaxSummaryLength)
@@ -617,7 +617,7 @@ namespace EchoPhase.Server.Services.Workflows
         /// <summary>A tag as stored: lower case, spaces as dashes; null when it cannot be one.</summary>
         public static string? TagOf(string? tag)
         {
-            var normalized = string.Join('-', (tag ?? string.Empty).Trim().ToLowerInvariant()
+            string normalized = string.Join('-', (tag ?? string.Empty).Trim().ToLowerInvariant()
                 .Split([' ', '_'], StringSplitOptions.RemoveEmptyEntries));
             return normalized.Length is > 0 and <= WorkflowPackageConfiguration.MaxTagLength
                 && normalized.All(c => char.IsLetterOrDigit(c) || c == '-')

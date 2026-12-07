@@ -64,10 +64,10 @@ namespace EchoPhase.Runners.Blocks.Validation
 
                 try
                 {
-                    var parameters = bound[block.Id] = BlockParamsBinder.Bind(descriptor.ParamsType, block.Params);
+                    object parameters = bound[block.Id] = BlockParamsBinder.Bind(descriptor.ParamsType, block.Params);
                     if (parameters is ScheduleTriggerParams schedule && !IsCron(schedule.Cron))
                         Fail(block.Id, $"'{schedule.Cron}' is not a five-field cron expression.");
-                    foreach (var problem in ScriptProblems(parameters))
+                    foreach (string problem in ScriptProblems(parameters))
                         Fail(block.Id, problem);
                 }
                 catch (Exception ex) when (ex is InvalidCastException or InvalidOperationException)
@@ -100,7 +100,7 @@ namespace EchoPhase.Runners.Blocks.Validation
             if (FindCycle(program) is { } cycle)
                 Fail(cycle, $"Block {cycle} is part of a cycle; repeat work with For or While instead.");
 
-            foreach (var id in program.StartIds)
+            foreach (int id in program.StartIds)
                 if (!types.ContainsKey(id))
                     Fail(null, $"Start block {id} does not exist.");
 
@@ -200,7 +200,7 @@ namespace EchoPhase.Runners.Blocks.Validation
                 .ToDictionary(g => g.Key, g => g.Select(c => c.To).Distinct().ToList());
             var state = new Dictionary<int, int>(); // 1 = on the path, 2 = done
 
-            foreach (var root in program.Blocks.Select(b => b.Id))
+            foreach (int root in program.Blocks.Select(b => b.Id))
             {
                 if (state.ContainsKey(root))
                     continue;
@@ -215,7 +215,7 @@ namespace EchoPhase.Runners.Blocks.Validation
                     if (targets is not null && next < targets.Count)
                     {
                         stack.Push((id, next + 1));
-                        var target = targets[next];
+                        int target = targets[next];
                         if (state.GetValueOrDefault(target) == 1)
                             return target;
                         if (!state.ContainsKey(target))

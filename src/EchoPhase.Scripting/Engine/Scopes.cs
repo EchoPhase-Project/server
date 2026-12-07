@@ -35,7 +35,7 @@ namespace EchoPhase.Scripting.Engine
                 scope = bound.Outer;
             }
 
-            if (scope.TryGetValue(key, out var found))
+            if (scope.TryGetValue(key, out object? found))
             {
                 value = found;
                 return true;
@@ -51,7 +51,7 @@ namespace EchoPhase.Scripting.Engine
         /// </summary>
         public bool TryGetValue(string key, [MaybeNullWhen(false)] out object? value)
         {
-            if (TryGetBound(key, out var bound))
+            if (TryGetBound(key, out object? bound))
             {
                 value = bound;
                 return value is not null;
@@ -61,7 +61,7 @@ namespace EchoPhase.Scripting.Engine
 
         public object? this[string key]
         {
-            get => TryGetValue(key, out var value) ? value : throw new KeyNotFoundException(key);
+            get => TryGetValue(key, out object? value) ? value : throw new KeyNotFoundException(key);
             set => throw ReadOnly();
         }
 
@@ -85,7 +85,7 @@ namespace EchoPhase.Scripting.Engine
 
         public void Clear() => throw ReadOnly();
 
-        public bool Contains(KeyValuePair<string, object?> item) => TryGetValue(item.Key, out var v) && Equals(v, item.Value);
+        public bool Contains(KeyValuePair<string, object?> item) => TryGetValue(item.Key, out object? v) && Equals(v, item.Value);
 
         public void CopyTo(KeyValuePair<string, object?>[] array, int arrayIndex)
         {

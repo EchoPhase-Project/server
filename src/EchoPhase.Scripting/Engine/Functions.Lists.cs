@@ -20,7 +20,7 @@ namespace EchoPhase.Scripting.Engine
                 for (int i = 0; i < xs.Count; i++)
                 {
                     Budget.Spend(1);
-                    var x = xs[i];
+                    object? x = xs[i];
                     if (Values.ToBool(fn.Invoke(x, i)))
                         result.Add(x);
                 }
@@ -37,7 +37,7 @@ namespace EchoPhase.Scripting.Engine
                 }
                 return result;
             }),
-            ["find"] = new(2, 2, a => IndexWhere(a, "find", out var found) >= 0 ? found : null),
+            ["find"] = new(2, 2, a => IndexWhere(a, "find", out object? found) >= 0 ? found : null),
             ["findIndex"] = new(2, 2, a => (double)IndexWhere(a, "findIndex", out _)),
             ["some"] = new(1, 2, a => Boxes.Bool(Truths(a, "some", stopAt: true, whenStopped: true, otherwise: false))),
             ["every"] = new(1, 2, a => Boxes.Bool(Truths(a, "every", stopAt: false, whenStopped: false, otherwise: true))),
@@ -61,7 +61,7 @@ namespace EchoPhase.Scripting.Engine
             }),
             ["sum"] = new(1, 2, a => SumOf(a, "sum", out _)),
             // null for an empty list.
-            ["avg"] = new(1, 2, a => SumOf(a, "avg", out var count) is var sum && count > 0 ? sum / count : null),
+            ["avg"] = new(1, 2, a => SumOf(a, "avg", out int count) is var sum && count > 0 ? sum / count : null),
             // Ascending by the item (or by what the lambda picks); stable.
             ["sort"] = new(1, 2, a => Sorted(a, "sort", descending: false)),
             ["sortDesc"] = new(1, 2, a => Sorted(a, "sortDesc", descending: true)),
@@ -87,7 +87,7 @@ namespace EchoPhase.Scripting.Engine
                 for (int i = 0; i < xs.Count; i++)
                 {
                     Budget.Spend(1);
-                    var key = Values.Format(fn.Invoke(xs[i], i));
+                    string key = Values.Format(fn.Invoke(xs[i], i));
                     if (groups.TryGetValue(key, out var group))
                         group.Add(xs[i]);
                     else
@@ -100,7 +100,7 @@ namespace EchoPhase.Scripting.Engine
             ["reduce"] = new(3, 3, a =>
             {
                 var (xs, fn) = (ListOf(a, "reduce"), Fn(a, 1, "reduce"));
-                var acc = a[2];
+                object? acc = a[2];
                 for (int i = 0; i < xs.Count; i++)
                 {
                     Budget.Spend(1);
@@ -162,7 +162,7 @@ namespace EchoPhase.Scripting.Engine
             {
                 if (Values.Unwrap(a[0]) is string s)
                 {
-                    var chars = s.ToCharArray();
+                    char[] chars = s.ToCharArray();
                     Array.Reverse(chars);
                     return new string(chars);
                 }
@@ -210,7 +210,7 @@ namespace EchoPhase.Scripting.Engine
                 {
                     Budget.Spend(1);
                     var entry = Object(xs[i], "fromEntries");
-                    result[Values.Format(entry.TryGetValue("key", out var k) ? k : null)] = entry.TryGetValue("value", out var v) ? v : null;
+                    result[Values.Format(entry.TryGetValue("key", out object? k) ? k : null)] = entry.TryGetValue("value", out object? v) ? v : null;
                 }
                 return result;
             }),
@@ -218,7 +218,7 @@ namespace EchoPhase.Scripting.Engine
             ["merge"] = new(1, Many, a =>
             {
                 var merged = new Dictionary<string, object?>();
-                foreach (var value in a)
+                foreach (object? value in a)
                     foreach (var (key, item) in Object(value, "merge"))
                         merged[key] = item;
                 return merged;
@@ -360,18 +360,18 @@ namespace EchoPhase.Scripting.Engine
             // An arithmetic key (u => u.price * u.qty) goes straight to numbers, unboxed.
             if (fn is { ReturnsNumber: true })
             {
-                var computed = new double?[n];
+                double?[] computed = new double?[n];
                 for (int i = 0; i < n; i++)
                     computed[i] = fn.InvokeNumber(items[i], i);
                 return Arrange(items, Sorting.Numbers(computed, descending));
             }
 
             // One pass: the keys, and whether they are all text (or null).
-            var keys = new object?[n];
+            object?[] keys = new object?[n];
             bool allText = true;
             for (int i = 0; i < n; i++)
             {
-                var key = Values.Unwrap(fn is null ? items[i] : fn.Invoke(items[i], i));
+                object? key = Values.Unwrap(fn is null ? items[i] : fn.Invoke(items[i], i));
                 keys[i] = key;
                 allText &= key is null or string;
             }
@@ -379,14 +379,14 @@ namespace EchoPhase.Scripting.Engine
             if (allText)
                 return Arrange(items, Sorting.Texts([.. keys.Select(k => (string?)k)], descending));
 
-            var numbers = new double?[n];
+            double?[] numbers = new double?[n];
             for (int i = 0; i < n; i++)
             {
                 if (keys[i] is null)
                     continue;
-                if (!Values.TryNumber(keys[i], out var number))
+                if (!Values.TryNumber(keys[i], out double number))
                 {
-                    var other = keys.First(k => k is not null and not string || Values.TryNumber(k, out _));
+                    object? other = keys.First(k => k is not null and not string || Values.TryNumber(k, out _));
                     throw new InvalidOperationException(
                         $"'{name}' cannot order {Values.Describe(keys[i])} and {Values.Describe(other)}: sort numbers or texts, not both.");
                 }
@@ -398,7 +398,7 @@ namespace EchoPhase.Scripting.Engine
         private static List<object?> Arrange(IList items, int[] order)
         {
             var sorted = new List<object?>(order.Length);
-            foreach (var i in order)
+            foreach (int i in order)
                 sorted.Add(items[i]);
             return sorted;
         }
@@ -406,7 +406,7 @@ namespace EchoPhase.Scripting.Engine
         private static List<object?> Splice(object?[] arguments)
         {
             var list = Items(arguments, "splice").ToList();
-            var start = Values.ToNumber(arguments[1]);
+            double start = Values.ToNumber(arguments[1]);
             int from = (int)Math.Clamp(start < 0 ? list.Count + start : start, 0, list.Count);
             int remove = arguments.Length > 2 ? Math.Min(Count(arguments[2]), list.Count - from) : list.Count - from;
             list.RemoveRange(from, remove);

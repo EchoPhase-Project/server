@@ -37,7 +37,7 @@ namespace EchoPhase.Security.Authentication.Jwt.Claims.Providers
             var encoded = _bitmask.Encode(effective)
                 .GetValueOrThrow();
 
-            var serialized = _bitmask.Serialize(encoded)
+            string serialized = _bitmask.Serialize(encoded)
                 .GetValueOrThrow();
 
             identity.AddClaim(new Claim(_bitmask.ClaimName, serialized));

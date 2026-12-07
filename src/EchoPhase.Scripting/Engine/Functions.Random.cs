@@ -33,10 +33,10 @@ namespace EchoPhase.Scripting.Engine
             // randomBytes(n, 'hex' | 'base64' | 'base64url'): n random bytes as text.
             ["randomBytes"] = new(1, 2, a =>
             {
-                var count = Values.ToNumber(a[0]);
+                double count = Values.ToNumber(a[0]);
                 if (count != Math.Floor(count) || count is < 1 or > MaxRandomBytes)
                     throw new InvalidOperationException($"'randomBytes' takes 1-{MaxRandomBytes} bytes.");
-                var bytes = RandomNumberGenerator.GetBytes((int)count);
+                byte[] bytes = RandomNumberGenerator.GetBytes((int)count);
                 return (a.Length > 1 ? Values.Format(a[1]).ToLowerInvariant() : "hex") switch
                 {
                     "hex" => Convert.ToHexStringLower(bytes),

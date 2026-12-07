@@ -54,7 +54,7 @@ namespace EchoPhase.DAL.Scylla.Benchmarks
             using (var db = new ScyllaContext(seed))
             {
                 db.Database.MigrateAsync().GetAwaiter().GetResult();
-                for (var i = 0; i < 100; i++)
+                for (int i = 0; i < 100; i++)
                     db.BlockRuns.Add(new BlockRun
                     {
                         UserId = _user,

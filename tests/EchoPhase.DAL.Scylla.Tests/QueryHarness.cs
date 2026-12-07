@@ -43,7 +43,7 @@ namespace EchoPhase.DAL.Scylla.Tests
         public static (string Cql, object?[] Parameters) Translate<T>(IQueryable<T> query, IEntityBuilder builder)
         {
             var visitor = new ExpressionVisitor<T>(_ => builder);
-            var cql = visitor.VisitExpression(query.Expression);
+            string cql = visitor.VisitExpression(query.Expression);
             return (cql, visitor.Parameters);
         }
 

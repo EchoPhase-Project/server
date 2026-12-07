@@ -164,7 +164,7 @@ namespace EchoPhase.Server.Tests
             var healthy = Connect("a").Socket;
             // A key the broken member wins.
             var members = await _backplane.MembersAsync([_user], Ct);
-            var key = Enumerable.Range(0, 1000).Select(i => $"k{i}")
+            string key = Enumerable.Range(0, 1000).Select(i => $"k{i}")
                 .First(k => PoolRouting.Pick(members, k)?.ConnectionId == broken.Connection.Id);
 
             await SendAsync(key);

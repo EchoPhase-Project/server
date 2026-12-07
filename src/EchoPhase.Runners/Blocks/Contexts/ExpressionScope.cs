@@ -75,7 +75,7 @@ namespace EchoPhase.Runners.Blocks.Contexts
 
         public object? this[string key]
         {
-            get => TryGetValue(key, out var value) ? value : throw new KeyNotFoundException(key);
+            get => TryGetValue(key, out object? value) ? value : throw new KeyNotFoundException(key);
             set => _variables[key] = value;
         }
 
@@ -97,7 +97,7 @@ namespace EchoPhase.Runners.Blocks.Contexts
 
         public void Clear() => _variables.Clear();
 
-        public bool Contains(KeyValuePair<string, object?> item) => TryGetValue(item.Key, out var v) && Equals(v, item.Value);
+        public bool Contains(KeyValuePair<string, object?> item) => TryGetValue(item.Key, out object? v) && Equals(v, item.Value);
 
         public void CopyTo(KeyValuePair<string, object?>[] array, int arrayIndex)
         {

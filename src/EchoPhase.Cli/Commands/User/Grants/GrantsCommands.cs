@@ -113,7 +113,7 @@ namespace EchoPhase.Cli.Commands.User.Grants
                 : null;
 
             // Accepts "read execute" as well as "read,execute".
-            var actions = settings.Actions
+            string[] actions = settings.Actions
                 .SelectMany(a => a.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                 .ToArray();
 

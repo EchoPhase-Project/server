@@ -66,7 +66,7 @@ namespace EchoPhase.Cli.Commands.User.ApiClients
                 return ValidationResult.Error("Client name is required.");
             if (ExpiresInDays is <= 0)
                 return ValidationResult.Error("--expires-in must be a positive number of days.");
-            foreach (var permission in Permissions)
+            foreach (string permission in Permissions)
                 if (!permission.Contains(':'))
                     return ValidationResult.Error($"'{permission}' is not RESOURCE:ACTIONS.");
             return ValidationResult.Success();

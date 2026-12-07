@@ -28,11 +28,11 @@ namespace EchoPhase.Security.BitMasks
         {
             _versionCache = new Lazy<byte[]>(() =>
             {
-                var keyString = string.Join(';', ConstantsBase<TKey>.AsEnumerable().Order());
-                var valString = string.Join(';', ConstantsBase<TValue>.AsEnumerable().Order());
+                string keyString = string.Join(';', ConstantsBase<TKey>.AsEnumerable().Order());
+                string valString = string.Join(';', ConstantsBase<TValue>.AsEnumerable().Order());
 
-                var hashKey = keyString.ComputeXxHash3();
-                var hashVal = valString.ComputeXxHash3();
+                byte[] hashKey = keyString.ComputeXxHash3();
+                byte[] hashVal = valString.ComputeXxHash3();
 
                 Span<byte> buffer = stackalloc byte[16];
                 hashKey.CopyTo(buffer[..hashKey.Length]);
@@ -95,14 +95,14 @@ namespace EchoPhase.Security.BitMasks
 
             foreach (var (keyBits, valBits) in bitmasks)
             {
-                var keys = KeyMask.GetFlags(keyBits).ToArray();
+                string[] keys = KeyMask.GetFlags(keyBits).ToArray();
 
                 // Каждый бит ключа — отдельная запись, values общие для всей группы
-                var values = GetFlags(valBits).ToArray();
+                string[] values = GetFlags(valBits).ToArray();
 
-                foreach (var key in keys)
+                foreach (string? key in keys)
                 {
-                    result[key] = result.TryGetValue(key, out var existing)
+                    result[key] = result.TryGetValue(key, out string[]? existing)
                         ? existing.Union(values).ToArray()
                         : values;
                 }
@@ -120,7 +120,7 @@ namespace EchoPhase.Security.BitMasks
             if (dict is { Count: 0 })
                 return Fail<string>("InvalidArguments", "Dictionary input is null or empty.");
 
-            var body = string.Join(";", dict.Select(kv =>
+            string body = string.Join(";", dict.Select(kv =>
                 $"{kv.Key.ToBase64String()}:{kv.Value.ToBase64String()}"));
 
             return ServiceResult<string>.Success(
@@ -134,7 +134,7 @@ namespace EchoPhase.Security.BitMasks
                 return Fail<IReadOnlyDictionary<BitArray, BitArray>>(
                     "InvalidArguments", "Serialized value is null or empty.");
 
-            var top = serialized.Trim().Split('$', 2);
+            string[] top = serialized.Trim().Split('$', 2);
             if (top.Length != 2)
                 return Fail<IReadOnlyDictionary<BitArray, BitArray>>(
                     "InvalidVersion", "Unable to parse version.");
@@ -153,9 +153,9 @@ namespace EchoPhase.Security.BitMasks
 
             var result = new Dictionary<BitArray, BitArray>(BitArrayComparer.Instance);
 
-            foreach (var entry in top[1].Split(';', StringSplitOptions.RemoveEmptyEntries))
+            foreach (string entry in top[1].Split(';', StringSplitOptions.RemoveEmptyEntries))
             {
-                var parts = entry.Split(':', 2);
+                string[] parts = entry.Split(':', 2);
                 if (parts.Length != 2)
                     return Fail<IReadOnlyDictionary<BitArray, BitArray>>(
                         "InvalidData", $"Invalid entry '{entry}'.");

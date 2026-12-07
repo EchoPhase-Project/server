@@ -58,7 +58,7 @@ namespace EchoPhase.DAL.Scylla.Tests
             using var db = await Migrated();
             var user = Guid.NewGuid();
             var ids = new List<Guid>();
-            for (var i = 0; i < 3; i++)
+            for (int i = 0; i < 3; i++)
             {
                 var id = Guid.CreateVersion7(_time.GetUtcNow());
                 ids.Add(id);
@@ -84,12 +84,12 @@ namespace EchoPhase.DAL.Scylla.Tests
         {
             using var db = await Migrated();
             var user = Guid.NewGuid();
-            for (var i = 0; i < 7; i++)
+            for (int i = 0; i < 7; i++)
                 db.BlockRuns.Add(new BlockRun { UserId = user, RunId = Guid.CreateVersion7(), Status = "queued" });
             await db.SaveChangesAsync(Ct);
             _engine.Log.Clear();
 
-            var seen = 0;
+            int seen = 0;
             await foreach (var _ in db.BlockRuns.Where(r => r.UserId == user).AsNoTracking().AsAsyncEnumerable(pageSize: 3, ct: Ct))
                 seen++;
 

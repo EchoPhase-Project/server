@@ -95,15 +95,15 @@ namespace EchoPhase.WebSockets
             if (userIds.Count == 0)
                 return;
             var users = userIds.ToArray();
-            var intents = requiredIntents.ToArray();
-            var bytes = logged && Stamp(message) is { } entry
+            string[] intents = requiredIntents.ToArray();
+            byte[] bytes = logged && Stamp(message) is { } entry
                 ? await LogAsync(users, entry, ct)
                 : Serialize(message);
             await _dispatcher.SendAsync(users, bytes, intents, shardKey, ct);
 
             async Task<byte[]> LogAsync(Guid[] recipients, (Guid Id, string Type, JsonObject Json) e, CancellationToken token)
             {
-                var json = e.Json.ToJsonString(JsonOptions);
+                string json = e.Json.ToJsonString(JsonOptions);
                 try
                 {
                     await _log.AppendAsync(recipients, new GatewayLoggedEvent(e.Id, e.Type, json, intents),
@@ -127,7 +127,7 @@ namespace EchoPhase.WebSockets
         {
             if (message is string || JsonSerializer.SerializeToNode(message, JsonOptions) is not JsonObject json)
                 return null;
-            if (json["type"] is not JsonValue value || !value.TryGetValue<string>(out var type)
+            if (json["type"] is not JsonValue value || !value.TryGetValue<string>(out string? type)
                 || _options.UnloggedEvents.Contains(type, StringComparer.Ordinal))
                 return null;
             var id = EventIds.New(_time.GetUtcNow());

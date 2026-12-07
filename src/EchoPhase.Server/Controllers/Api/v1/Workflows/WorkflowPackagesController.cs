@@ -54,7 +54,7 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
         public static PackageResponse From(PackageView view)
         {
             var p = view.Package;
-            var owner = view.Access == PackageAccess.Owner;
+            bool owner = view.Access == PackageAccess.Owner;
             return new(p.Id, p.Name, p.Summary, p.Readme, p.Visibility, p.Tags, p.LatestVersion, view.Installs, view.Workflows,
                 owner ? p.ErrorWorkflowKey : null,
                 owner && p.SourcePackageId is { } source ? new PackageSourceResponse(source, p.SourceVersion) : null,

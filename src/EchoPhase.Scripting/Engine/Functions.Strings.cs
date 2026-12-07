@@ -22,7 +22,7 @@ namespace EchoPhase.Scripting.Engine
             ["join"] = new(1, 2, a =>
             {
                 var xs = ListOf(a, "join");
-                var separator = a.Length > 1 ? Text(a[1]) : ",";
+                string separator = a.Length > 1 ? Text(a[1]) : ",";
                 var text = new System.Text.StringBuilder();
                 for (int i = 0; i < xs.Count; i++)
                 {
@@ -95,7 +95,7 @@ namespace EchoPhase.Scripting.Engine
 
         private static int Width(object? value)
         {
-            var width = Values.ToNumber(value);
+            double width = Values.ToNumber(value);
             return width <= MaxPad
                 ? (int)Math.Max(0, width)
                 : throw new InvalidOperationException($"Padding is limited to {MaxPad} characters.");

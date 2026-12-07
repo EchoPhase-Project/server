@@ -17,7 +17,7 @@ namespace EchoPhase.WebSockets.EventLog
 
         public static Guid New(DateTimeOffset now)
         {
-            var id = Guid.CreateVersion7(now).ToByteArray(bigEndian: true);
+            byte[] id = Guid.CreateVersion7(now).ToByteArray(bigEndian: true);
             lock (Gate)
             {
                 // The same millisecond and not after the last one: the last one
@@ -33,7 +33,7 @@ namespace EchoPhase.WebSockets.EventLog
         // The low 62 bits (rand_b) plus one; the version and variant stay.
         private static byte[] Increment(byte[] last)
         {
-            var next = (byte[])last.Clone();
+            byte[] next = (byte[])last.Clone();
             for (int i = 15; i >= 9; i--)
                 if (++next[i] != 0)
                     return next;
@@ -46,7 +46,7 @@ namespace EchoPhase.WebSockets.EventLog
         /// <summary>When the id was made; null if it is not a UUIDv7.</summary>
         public static DateTimeOffset? TimeOf(Guid id)
         {
-            var b = id.ToByteArray(bigEndian: true);
+            byte[] b = id.ToByteArray(bigEndian: true);
             if (b[6] >> 4 != 7)
                 return null;
             long ms = 0;
@@ -59,8 +59,8 @@ namespace EchoPhase.WebSockets.EventLog
         /// <summary>The smallest UUIDv7 of <paramref name="time"/>'s millisecond: every id made from then on is after it.</summary>
         public static Guid Floor(DateTimeOffset time)
         {
-            var b = new byte[16];
-            var ms = Math.Max(0, time.ToUnixTimeMilliseconds());
+            byte[] b = new byte[16];
+            long ms = Math.Max(0, time.ToUnixTimeMilliseconds());
             for (int i = 5; i >= 0; i--, ms >>= 8)
                 b[i] = (byte)ms;
             b[6] = 0x70;

@@ -14,7 +14,7 @@ namespace EchoPhase.Server.Attributes
             if (context.HttpContext.User.Identity is null)
                 return;
 
-            var isAuthenticated = context.HttpContext.User.Identity.IsAuthenticated;
+            bool isAuthenticated = context.HttpContext.User.Identity.IsAuthenticated;
 
             if (isAuthenticated)
             {

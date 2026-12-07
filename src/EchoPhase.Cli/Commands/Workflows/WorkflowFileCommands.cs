@@ -61,7 +61,7 @@ namespace EchoPhase.Cli.Commands.Workflows
             BlockProgram program;
             try
             {
-                var json = string.IsNullOrEmpty(settings.File)
+                string json = string.IsNullOrEmpty(settings.File)
                     ? await Console.In.ReadToEndAsync(cancellationToken)
                     : await File.ReadAllTextAsync(settings.File, cancellationToken);
                 var file = WorkflowFile.Parse(json);

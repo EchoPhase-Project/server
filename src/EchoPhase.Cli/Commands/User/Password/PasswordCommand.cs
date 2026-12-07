@@ -34,7 +34,7 @@ namespace EchoPhase.Cli.Commands.User.Password
             if (await UserLookup.FindAsync(_users, settings.Username, cancellationToken) is not { } user)
                 return CliExit.Failure;
 
-            var password = UserLookup.ReadSecret("New password:");
+            string password = UserLookup.ReadSecret("New password:");
 
             // Validated before the old password is removed, so a rejected one
             // does not leave the account without any.

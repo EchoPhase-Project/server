@@ -31,7 +31,7 @@ namespace EchoPhase.Scripting.Tests
                 using (profiler.Step("Lex")) { }
             }
 
-            var lines = Lines(profiler);
+            string[] lines = Lines(profiler);
             Assert.StartsWith("Parse: count=1", lines[0]);
             Assert.StartsWith("└─Lex: count=2", lines[1]);
         }
@@ -55,9 +55,9 @@ namespace EchoPhase.Scripting.Tests
 
             await Task.WhenAll(Flow("A"), Flow("B"));
 
-            var lines = Lines(profiler);
-            var a = Array.FindIndex(lines, l => l.StartsWith("A:"));
-            var b = Array.FindIndex(lines, l => l.StartsWith("B:"));
+            string[] lines = Lines(profiler);
+            int a = Array.FindIndex(lines, l => l.StartsWith("A:"));
+            int b = Array.FindIndex(lines, l => l.StartsWith("B:"));
             Assert.StartsWith("└─A.Child:", lines[a + 1]);
             Assert.StartsWith("└─B.Child:", lines[b + 1]);
             Assert.Equal(4, lines.Length);
@@ -77,7 +77,7 @@ namespace EchoPhase.Scripting.Tests
 
             Recurse(2);
 
-            var lines = Lines(profiler);
+            string[] lines = Lines(profiler);
             Assert.StartsWith("Expr:", lines[0]);
             Assert.StartsWith("└─Expr#1:", lines[1]);
             Assert.StartsWith("  └─Expr#2:", lines[2]);
@@ -92,7 +92,7 @@ namespace EchoPhase.Scripting.Tests
                 using (profiler.Step("Alloc"))
                     _ = new byte[10_000];
 
-            var line = Assert.Single(Lines(profiler));
+            string line = Assert.Single(Lines(profiler));
             Assert.StartsWith("Alloc: count=3", line);
             Assert.DoesNotContain("allocated=0 B", line);
         }

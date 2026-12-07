@@ -68,7 +68,7 @@ namespace EchoPhase.Clients.Helpers
                 if (IsEnumerable(type))
                 {
                     var list = new List<object?>();
-                    foreach (var item in (System.Collections.IEnumerable)value)
+                    foreach (object? item in (System.Collections.IEnumerable)value)
                     {
                         if (item == null)
                         {

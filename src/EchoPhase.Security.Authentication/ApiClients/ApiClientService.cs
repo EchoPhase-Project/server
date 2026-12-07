@@ -87,7 +87,7 @@ namespace EchoPhase.Security.Authentication.ApiClients
                 return Failure<ApiClientCreated>(ApiClientErrors.Invalid,
                     $"Not allowed by your permissions: {string.Join(", ", exceeding)}.");
 
-            var secret = GenerateSecret();
+            string secret = GenerateSecret();
             var client = new ApiClient
             {
                 UserId = userId,
@@ -117,7 +117,7 @@ namespace EchoPhase.Security.Authentication.ApiClients
             if (client is null)
                 return Failure<string>(ApiClientErrors.NotFound, "API client not found.");
 
-            var secret = GenerateSecret();
+            string secret = GenerateSecret();
             client.PreviousSecretHash = client.SecretHash;
             client.SecretHash = _hasher.Hash(secret);
             client.SecretRotatedAt = _time.GetUtcNow().UtcDateTime;
@@ -171,7 +171,7 @@ namespace EchoPhase.Security.Authentication.ApiClients
             if (user is null)
                 return InvalidClient();
 
-            var token = await _jwt.GenerateTokenAsync(user, _settings.TokenLifetime, new ClaimsEnrichmentContext
+            string token = await _jwt.GenerateTokenAsync(user, _settings.TokenLifetime, new ClaimsEnrichmentContext
             {
                 User = user,
                 ClientId = client.Id,

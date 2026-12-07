@@ -11,7 +11,7 @@ namespace EchoPhase.Cli.Commands.Health.Check
 
         public override async Task<int> ExecuteAsync(CommandContext context, CheckSettings settings, CancellationToken cancellationToken)
         {
-            var url = settings.Url;
+            string url = settings.Url;
 
             try
             {

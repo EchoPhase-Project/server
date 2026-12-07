@@ -33,7 +33,7 @@ namespace EchoPhase.DAL.Scylla.InMemory
         public static Row Create(CqlColumn[] columns, object?[] values)
         {
             var indexes = new Dictionary<string, int>(StringComparer.Ordinal);
-            for (var i = 0; i < columns.Length; i++)
+            for (int i = 0; i < columns.Length; i++)
                 indexes[columns[i].Name] = i;
             return (Row)Constructor.Invoke([values, columns, indexes]);
         }

@@ -49,9 +49,9 @@ namespace EchoPhase.DAL.Scylla.Schema
 
         private async Task<List<SchemaProblem>> ValidateAsync(IEntityBuilder builder, CancellationToken ct)
         {
-            var keyspace = builder.Keyspace ?? _defaultKeyspace;
-            var table = builder.GetTableName();
-            var label = $"{keyspace}.{table}";
+            string keyspace = builder.Keyspace ?? _defaultKeyspace;
+            string table = builder.GetTableName();
+            string label = $"{keyspace}.{table}";
             var problems = new List<SchemaProblem>();
 
             var rows = await _executor.ExecuteAsync(
@@ -72,9 +72,9 @@ namespace EchoPhase.DAL.Scylla.Schema
                 return problems;
             }
 
-            foreach (var property in builder.GetMappedProperties())
+            foreach (string property in builder.GetMappedProperties())
             {
-                var column = builder.GetColumn(property);
+                string column = builder.GetColumn(property);
                 if (!live.TryGetValue(column, out var liveColumn))
                 {
                     problems.Add(new SchemaProblem(label, column, "column does not exist"));

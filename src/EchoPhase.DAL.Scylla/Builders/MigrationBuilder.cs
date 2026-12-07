@@ -95,7 +95,7 @@ namespace EchoPhase.DAL.Scylla.Builders
 
         public void DropTable(string keyspace, string name, bool ifExists = true)
         {
-            var ifExistsClause = ifExists ? "IF EXISTS " : "";
+            string ifExistsClause = ifExists ? "IF EXISTS " : "";
             _commands.Add($"DROP TABLE {ifExistsClause}{keyspace}.{name};");
         }
 
@@ -141,7 +141,7 @@ namespace EchoPhase.DAL.Scylla.Builders
 
         public void DropIndex(string keyspace, string indexName, bool ifExists = true)
         {
-            var ifExistsClause = ifExists ? "IF EXISTS " : "";
+            string ifExistsClause = ifExists ? "IF EXISTS " : "";
             _commands.Add($"DROP INDEX {ifExistsClause}{keyspace}.{indexName};");
         }
 
@@ -174,7 +174,7 @@ namespace EchoPhase.DAL.Scylla.Builders
 
         public void DropType(string keyspace, string name, bool ifExists = true)
         {
-            var ifExistsClause = ifExists ? "IF EXISTS " : "";
+            string ifExistsClause = ifExists ? "IF EXISTS " : "";
             _commands.Add($"DROP TYPE {ifExistsClause}{keyspace}.{name};");
         }
 

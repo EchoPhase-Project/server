@@ -57,7 +57,7 @@ namespace EchoPhase.Scripting.Engine
         }
 
         public static double ToNumber(object? value)
-            => TryNumber(value, out var number)
+            => TryNumber(value, out double number)
                 ? number
                 : throw new InvalidOperationException($"{Describe(value)} is not a number.");
 
@@ -113,7 +113,7 @@ namespace EchoPhase.Scripting.Engine
                 return string.Equals(ls, rs, StringComparison.Ordinal);
             if (left is bool lb && right is bool rb)
                 return lb == rb;
-            if ((IsNumber(left) || IsNumber(right)) && TryNumber(left, out var ln) && TryNumber(right, out var rn))
+            if ((IsNumber(left) || IsNumber(right)) && TryNumber(left, out double ln) && TryNumber(right, out double rn))
                 return ln == rn;
             return left.Equals(right);
         }
@@ -139,7 +139,7 @@ namespace EchoPhase.Scripting.Engine
 
             if (left is string ls && right is string rs)
                 return string.CompareOrdinal(ls, rs);
-            if (TryNumber(left, out var ln) && TryNumber(right, out var rn))
+            if (TryNumber(left, out double ln) && TryNumber(right, out double rn))
                 return ln.CompareTo(rn);
             throw new InvalidOperationException($"Cannot order {Describe(left)} and {Describe(right)}.");
         }

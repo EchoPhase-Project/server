@@ -54,10 +54,10 @@ namespace EchoPhase.Scripting.Engine
             var fields = Fields(a[2], Name, needWeights: true);
             var options = a.Length > 3 ? Object(a[3], Name) : NoOptions;
             var (upper, lower) = Thresholds(options, fields, Name);
-            int limit = options.TryGetValue("limit", out var l) && l is not null ? Count(l) : int.MaxValue;
+            int limit = options.TryGetValue("limit", out object? l) && l is not null ? Count(l) : int.MaxValue;
 
             int self = TargetIndex(records, a[1], Name);
-            var target = self >= 0 ? records[self] : a[1];
+            object? target = self >= 0 ? records[self] : a[1];
 
             var found = new List<(object? Item, int Index, double Score, Dictionary<string, object?> Weights)>();
             for (int i = 0; i < records.Count; i++)
@@ -110,7 +110,7 @@ namespace EchoPhase.Scripting.Engine
             var options = a.Length > 2 ? Object(a[2], Name) : NoOptions;
             var (upper, lower) = Thresholds(options, fields, Name);
 
-            var parent = Enumerable.Range(0, records.Count).ToArray();
+            int[] parent = Enumerable.Range(0, records.Count).ToArray();
             int Root(int i)
             {
                 while (parent[i] != i)
@@ -157,7 +157,7 @@ namespace EchoPhase.Scripting.Engine
         /// </summary>
         private static IEnumerable<(int, int)> Pairs(IList records, IDictionary<string, object?> options, string name)
         {
-            if (!options.TryGetValue("block", out var block) || block is null)
+            if (!options.TryGetValue("block", out object? block) || block is null)
             {
                 for (int i = 0; i < records.Count; i++)
                     for (int j = i + 1; j < records.Count; j++)
@@ -176,10 +176,10 @@ namespace EchoPhase.Scripting.Engine
                 for (int i = 0; i < records.Count; i++)
                 {
                     Budget.Spend(1);
-                    var value = Values.Unwrap(key.Invoke(records[i], i));
+                    object? value = Values.Unwrap(key.Invoke(records[i], i));
                     if (IsMissing(value))
                         continue;
-                    var text = Values.Format(value);
+                    string text = Values.Format(value);
                     if (!blocks.TryGetValue(text, out var members))
                         blocks[text] = members = [];
                     members.Add(i);
@@ -214,7 +214,7 @@ namespace EchoPhase.Scripting.Engine
             var records = ListOf(a, Name);
             var fields = Fields(a[1], Name, needWeights: false);
             var options = a.Length > 2 ? Object(a[2], Name) : NoOptions;
-            double prevalence = options.TryGetValue("prevalence", out var p0) && p0 is not null ? Values.ToNumber(p0) : 0.1;
+            double prevalence = options.TryGetValue("prevalence", out object? p0) && p0 is not null ? Values.ToNumber(p0) : 0.1;
             if (!(prevalence > 0 && prevalence < 1))
                 throw new InvalidOperationException($"'{Name}': prevalence (the share of pairs that match) is between 0 and 1.");
 
@@ -222,10 +222,10 @@ namespace EchoPhase.Scripting.Engine
             var patterns = new List<sbyte[]>();
             foreach (var (i, j) in Pairs(records, options, Name))
             {
-                var pattern = new sbyte[fields.Count];
+                sbyte[] pattern = new sbyte[fields.Count];
                 for (int f = 0; f < fields.Count; f++)
                 {
-                    var s = FieldSimilarity(fields[f], Value(fields[f], records[i], i), Value(fields[f], records[j], j));
+                    double? s = FieldSimilarity(fields[f], Value(fields[f], records[i], i), Value(fields[f], records[j], j));
                     pattern[f] = s is not { } similarity ? (sbyte)-1 : similarity >= fields[f].Min ? (sbyte)1 : (sbyte)0;
                 }
                 patterns.Add(pattern);
@@ -234,8 +234,8 @@ namespace EchoPhase.Scripting.Engine
                 throw new InvalidOperationException($"'{Name}' needs at least one pair of records to compare.");
 
             // Start: m high; u near each field's agreement rate (most pairs are not matches).
-            var m = new double[fields.Count];
-            var u = new double[fields.Count];
+            double[] m = new double[fields.Count];
+            double[] u = new double[fields.Count];
             for (int f = 0; f < fields.Count; f++)
             {
                 var observed = patterns.Where(x => x[f] >= 0).ToList();
@@ -244,7 +244,7 @@ namespace EchoPhase.Scripting.Engine
                 u[f] = Math.Clamp(rate, 0.001, 0.5);
             }
 
-            var g = new double[patterns.Count];
+            double[] g = new double[patterns.Count];
             int iterations = 0;
             for (; iterations < MaxIterations; iterations++)
             {
@@ -308,7 +308,7 @@ namespace EchoPhase.Scripting.Engine
             {
                 // The field as given (key, compare, min), with the learnt weights.
                 var spec = new Dictionary<string, object?>(fields[f].Spec, StringComparer.Ordinal);
-                foreach (var weight in new[] { "m", "u", "agree", "disagree" })
+                foreach (string? weight in new[] { "m", "u", "agree", "disagree" })
                     spec.Remove(weight);
                 spec["m"] = m[f];
                 spec["u"] = u[f];
@@ -346,12 +346,12 @@ namespace EchoPhase.Scripting.Engine
                 var field = Values.Unwrap(raw) is bool or null ? new Dictionary<string, object?>() : Object(raw, name);
                 string Where() => $"'{name}': field '{fieldName}'";
 
-                var key = field.TryGetValue("key", out var k) && k is not null
+                var key = field.TryGetValue("key", out object? k) && k is not null
                     ? k as ScriptFunction ?? throw new InvalidOperationException($"{Where()}: key is a lambda, like r => r.{fieldName}.")
                     : null;
 
-                var (compare, within) = Compare(field.TryGetValue("compare", out var c) ? c : null, Where);
-                double min = field.TryGetValue("min", out var mn) && mn is not null
+                var (compare, within) = Compare(field.TryGetValue("compare", out object? c) ? c : null, Where);
+                double min = field.TryGetValue("min", out object? mn) && mn is not null
                     ? Values.ToNumber(mn)
                     : compare switch
                     {
@@ -361,16 +361,16 @@ namespace EchoPhase.Scripting.Engine
                     };
                 if (!(min > 0 && min <= 1))
                     throw new InvalidOperationException($"{Where()}: min is a similarity above 0, up to 1.");
-                bool partial = field.TryGetValue("partial", out var pa) && Values.ToBool(pa);
+                bool partial = field.TryGetValue("partial", out object? pa) && Values.ToBool(pa);
 
                 double agree = 0, disagree = 0;
                 bool hasProbabilities = field.ContainsKey("m") || field.ContainsKey("u");
                 bool hasWeights = field.ContainsKey("agree") || field.ContainsKey("disagree");
-                if (hasWeights && field.TryGetValue("agree", out var ag) && field.TryGetValue("disagree", out var dg))
+                if (hasWeights && field.TryGetValue("agree", out object? ag) && field.TryGetValue("disagree", out object? dg))
                 {
                     (agree, disagree) = (Values.ToNumber(ag), Values.ToNumber(dg));
                 }
-                else if (hasProbabilities && field.TryGetValue("m", out var mv) && field.TryGetValue("u", out var uv))
+                else if (hasProbabilities && field.TryGetValue("m", out object? mv) && field.TryGetValue("u", out object? uv))
                 {
                     double m = Values.ToNumber(mv), u = Values.ToNumber(uv);
                     if (!(m > 0 && m < 1 && u > 0 && u < 1))
@@ -403,7 +403,7 @@ namespace EchoPhase.Scripting.Engine
                         _ => throw new InvalidOperationException(
                             $"{where()}: compare '{text}' is not known; use exact, jaroWinkler, levenshtein, fuzzy or {{ within: n }}.")
                     }, 0);
-                case IDictionary<string, object?> numeric when numeric.TryGetValue("within", out var w) && Values.ToNumber(w) is var within && within >= 0:
+                case IDictionary<string, object?> numeric when numeric.TryGetValue("within", out object? w) && Values.ToNumber(w) is var within && within >= 0:
                     return (Comparison.Within, within);
                 default:
                     throw new InvalidOperationException($"{where()}: compare is exact, jaroWinkler, levenshtein, fuzzy or {{ within: n }}.");
@@ -415,8 +415,8 @@ namespace EchoPhase.Scripting.Engine
         // less, so with gaps in the data prefer the estimated ones.
         private static (double Upper, double Lower) Thresholds(IDictionary<string, object?> options, List<Field> fields, string name)
         {
-            double upper = options.TryGetValue("upper", out var up) && up is not null ? Values.ToNumber(up) : fields.Sum(f => f.Agree) / 2;
-            double lower = options.TryGetValue("lower", out var lo) && lo is not null ? Values.ToNumber(lo) : Math.Min(0, upper);
+            double upper = options.TryGetValue("upper", out object? up) && up is not null ? Values.ToNumber(up) : fields.Sum(f => f.Agree) / 2;
+            double lower = options.TryGetValue("lower", out object? lo) && lo is not null ? Values.ToNumber(lo) : Math.Min(0, upper);
             if (lower > upper)
                 throw new InvalidOperationException($"'{name}': lower ({Values.Format(lower)}) is above upper ({Values.Format(upper)}).");
             return (upper, lower);
@@ -440,7 +440,7 @@ namespace EchoPhase.Scripting.Engine
             return field.Compare switch
             {
                 Comparison.Exact => Values.AreEqual(a, b) ? 1 : 0,
-                Comparison.Within => Values.TryNumber(a, out var x) && Values.TryNumber(b, out var y)
+                Comparison.Within => Values.TryNumber(a, out double x) && Values.TryNumber(b, out double y)
                     ? (Math.Abs(x - y) <= field.Within ? 1 : 0)
                     : (Values.AreEqual(a, b) ? 1 : 0),
                 Comparison.JaroWinkler => Similarity.JaroWinkler(Text(a).ToLowerInvariant(), Text(b).ToLowerInvariant()),

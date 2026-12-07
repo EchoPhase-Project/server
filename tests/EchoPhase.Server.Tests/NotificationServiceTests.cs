@@ -106,7 +106,7 @@ namespace EchoPhase.Server.Tests
         [Fact]
         public async Task Inbox_IsNewestFirst_AndBounded()
         {
-            for (var i = 0; i < 5; i++)
+            for (int i = 0; i < 5; i++)
             {
                 await Send(title: $"n{i}");
                 _time.Advance(TimeSpan.FromSeconds(1));
@@ -121,7 +121,7 @@ namespace EchoPhase.Server.Tests
         [Fact]
         public async Task OlderPages_ReachEveryNotification_BeyondTheInbox()
         {
-            for (var i = 0; i < 5; i++)
+            for (int i = 0; i < 5; i++)
             {
                 await Send(title: $"n{i}");
                 _time.Advance(TimeSpan.FromSeconds(1));

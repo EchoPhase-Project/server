@@ -80,13 +80,13 @@ namespace EchoPhase.Notes
             NoteCursor? after = null;
             if (cursor is not null && (after = NoteCursor.Decode(cursor)) is null)
                 return Fail<Page<NoteView>>(NoteErrors.Invalid, OpaqueCursor.NotGiven, "cursor");
-            var size = Math.Clamp(limit, 1, MaxPage);
+            int size = Math.Clamp(limit, 1, MaxPage);
             var notes = _db.Notes.AsNoTracking()
                 .Where(n => n.OwnerId == userId || n.Shares.Any(s => s.UserId == userId));
 
             if (!string.IsNullOrWhiteSpace(query))
             {
-                var q = query.Trim().ToLower();
+                string q = query.Trim().ToLower();
                 notes = notes.Where(n => n.Title.ToLower().Contains(q) || n.Body.ToLower().Contains(q));
             }
 
@@ -110,7 +110,7 @@ namespace EchoPhase.Notes
                 return new NoteView(r.Note, AccessOf(r.Note, userId, r.Share));
             }).ToList();
             var last = views.LastOrDefault()?.Note;
-            var next = rows.Count > size && last is not null
+            string? next = rows.Count > size && last is not null
                 ? NoteCursor.Encode(new NoteCursor(last.OwnerId == userId && last.Pinned, last.UpdatedAt, last.Id))
                 : null;
             return ServiceResult<Page<NoteView>>.Success(new Page<NoteView>(views, next));
@@ -162,7 +162,7 @@ namespace EchoPhase.Notes
                 return Fail<NoteView>(NoteErrors.Forbidden, "This note is shared with you to read only.");
 
             var note = view.Note;
-            var body = note.Body.Length == 0 ? text : $"{note.Body.TrimEnd()}\n\n{text}";
+            string body = note.Body.Length == 0 ? text : $"{note.Body.TrimEnd()}\n\n{text}";
             if (body.Length > NoteConfiguration.MaxBodyLength)
                 return Fail<NoteView>(NoteErrors.Invalid, TooLong, "body");
             note.Body = body;
@@ -215,7 +215,7 @@ namespace EchoPhase.Notes
             if (owned is not null)
                 return ServiceResult<NoteShare>.Failure(owned);
 
-            var normalized = (userName ?? string.Empty).Trim().ToUpperInvariant();
+            string normalized = (userName ?? string.Empty).Trim().ToUpperInvariant();
             var user = await _db.Users.FirstOrDefaultAsync(u => u.NormalizedUserName == normalized, ct);
             if (user is null)
                 return Fail<NoteShare>(NoteErrors.NotFound, "No user has this username.", "userName");
@@ -223,7 +223,7 @@ namespace EchoPhase.Notes
                 return Fail<NoteShare>(NoteErrors.Invalid, "The note is yours already.", "userName");
 
             var share = await _db.NoteShares.FirstOrDefaultAsync(s => s.NoteId == noteId && s.UserId == user.Id, ct);
-            var isNew = share is null;
+            bool isNew = share is null;
             if (share is null)
             {
                 share = new NoteShare { NoteId = noteId, UserId = user.Id, CreatedAt = Now() };
@@ -270,7 +270,7 @@ namespace EchoPhase.Notes
         /// <summary>The user's own note with this title (ignoring case), the most recently changed one.</summary>
         public async Task<Note?> FindByTitleAsync(Guid ownerId, string title, CancellationToken ct = default)
         {
-            var wanted = title.Trim().ToLower();
+            string wanted = title.Trim().ToLower();
             return await _db.Notes.AsNoTracking()
                 .Where(n => n.OwnerId == ownerId && n.Title.ToLower() == wanted)
                 .OrderByDescending(n => n.UpdatedAt)
@@ -293,7 +293,7 @@ namespace EchoPhase.Notes
                 .Take(batch)
                 .ToListAsync(ct);
 
-            var sent = 0;
+            int sent = 0;
             foreach (var note in due)
             {
                 var at = note.RemindAt;
@@ -382,10 +382,10 @@ namespace EchoPhase.Notes
         // The title given, or the text's first line without its Markdown heading marks.
         private static string TitleOf(NoteInput input)
         {
-            var title = (input.Title ?? string.Empty).Trim();
+            string title = (input.Title ?? string.Empty).Trim();
             if (title.Length > 0)
                 return title;
-            var line = (input.Body ?? string.Empty).Split('\n')
+            string line = (input.Body ?? string.Empty).Split('\n')
                 .Select(l => l.Trim().TrimStart('#', '>', '-', '*', ' ').Trim())
                 .FirstOrDefault(l => l.Length > 0) ?? string.Empty;
             return line.Length <= DerivedTitleLength ? line : line[..(DerivedTitleLength - 1)].TrimEnd() + "…";

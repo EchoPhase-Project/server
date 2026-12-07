@@ -60,7 +60,7 @@ namespace EchoPhase.Runners.Blocks.Models
                     throw new FormatException("Expected a workflow export: { \"name\": \"...\", \"program\": { ... } }.");
 
                 if (root.TryGetProperty("format", out var format)
-                    && (format.ValueKind != JsonValueKind.Number || !format.TryGetInt32(out var number) || number > Format))
+                    && (format.ValueKind != JsonValueKind.Number || !format.TryGetInt32(out int number) || number > Format))
                     throw new FormatException($"This file is in a newer export format than this server reads ({Format}).");
 
                 string? hash = root.TryGetProperty("contentHash", out var declared) && declared.ValueKind == JsonValueKind.String

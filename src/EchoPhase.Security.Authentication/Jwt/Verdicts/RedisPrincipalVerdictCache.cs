@@ -68,7 +68,7 @@ namespace EchoPhase.Security.Authentication.Jwt.Verdicts
                 return;
 
             var key = KeyFor(userId);
-            var expiresAt = _time.GetUtcNow().Add(_ttl).ToUnixTimeMilliseconds();
+            long expiresAt = _time.GetUtcNow().Add(_ttl).ToUnixTimeMilliseconds();
 
             try
             {

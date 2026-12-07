@@ -145,7 +145,7 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
             if (dto.File.Length > MaxImportBytes)
                 return Error(WorkflowErrors.Invalid, $"An export file is at most {MaxImportBytes} bytes.", StatusCodes.Status400BadRequest);
             using var reader = new StreamReader(dto.File.OpenReadStream(), Encoding.UTF8);
-            var json = await reader.ReadToEndAsync(ct);
+            string json = await reader.ReadToEndAsync(ct);
             return Imported(await _workflows.ImportAsync(User.GetUserId(), User.GetActorId(), json, dto.Name, dto.PackageId, ct));
         }
 

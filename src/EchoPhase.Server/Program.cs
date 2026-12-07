@@ -13,7 +13,7 @@ namespace EchoPhase.Server
             var hostBuilder = CreateHostBuilder(args);
             var host = hostBuilder.Build();
 
-            var result = await host.CheckArgsAsync(args);
+            int result = await host.CheckArgsAsync(args);
 
             if (result >= 0)
                 return result;

@@ -106,7 +106,7 @@ namespace EchoPhase.Server.Controllers.WebSockets.v1
             if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri))
                 return false;
 
-            var authority = uri.IsDefaultPort ? uri.Host : $"{uri.Host}:{uri.Port}";
+            string authority = uri.IsDefaultPort ? uri.Host : $"{uri.Host}:{uri.Port}";
             return string.Equals(authority, Request.Host.Value, StringComparison.OrdinalIgnoreCase)
                 || _settings.AllowedOrigins.Contains(origin.TrimEnd('/'), StringComparer.OrdinalIgnoreCase);
         }
@@ -114,7 +114,7 @@ namespace EchoPhase.Server.Controllers.WebSockets.v1
         private async Task ReceiveLoopAsync(WebSocketConnection connection, CancellationToken ct)
         {
             var socket = connection.WebSocket;
-            var chunk = new byte[ReceiveChunk];
+            byte[] chunk = new byte[ReceiveChunk];
             using var message = new MemoryStream();
 
             try

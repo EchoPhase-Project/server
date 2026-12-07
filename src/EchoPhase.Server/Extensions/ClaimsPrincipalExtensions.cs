@@ -9,7 +9,7 @@ namespace EchoPhase.Server.Extensions
     {
         public static Guid? GetUserId(this ClaimsPrincipal user)
         {
-            var id = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            string? id = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             return Guid.TryParse(id, out var guid) ? guid : null;
         }
     }

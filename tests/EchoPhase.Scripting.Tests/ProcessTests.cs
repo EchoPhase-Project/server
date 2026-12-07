@@ -21,8 +21,8 @@ namespace EchoPhase.Scripting.Tests
                 ["age"] = 30
             };
 
-            var input = "Hello, @name! You are @age years old.";
-            var expected = "Hello, Alice! You are 30 years old.";
+            string input = "Hello, @name! You are @age years old.";
+            string expected = "Hello, Alice! You are 30 years old.";
 
             var result = Eval.Process<string>(input, variables);
 
@@ -39,8 +39,8 @@ namespace EchoPhase.Scripting.Tests
                 ["b"] = 10
             };
 
-            var input = "Sum: @(a + b), product: @(a * b)";
-            var expected = "Sum: 15, product: 50";
+            string input = "Sum: @(a + b), product: @(a * b)";
+            string expected = "Sum: 15, product: 50";
 
             var result = Eval.Process<string>(input, variables);
 
@@ -57,8 +57,8 @@ namespace EchoPhase.Scripting.Tests
                 ["y"] = 3
             };
 
-            var input = "Variables: @x and @y, sum: @(x + y)";
-            var expected = "Variables: 2 and 3, sum: 5";
+            string input = "Variables: @x and @y, sum: @(x + y)";
+            string expected = "Variables: 2 and 3, sum: 5";
 
             var result = Eval.Process<string>(input, variables);
 
@@ -70,8 +70,8 @@ namespace EchoPhase.Scripting.Tests
         public void Process_HandlesNestedExpressionInAtParentheses_ReturnsCorrectResult()
         {
             var variables = new Dictionary<string, object?> { ["val"] = 4 };
-            var input = "Square plus one: @((val * val) + 1)";
-            var expected = "Square plus one: 17";
+            string input = "Square plus one: @((val * val) + 1)";
+            string expected = "Square plus one: 17";
 
             var result = Eval.Process<string>(input, variables);
 
@@ -83,8 +83,8 @@ namespace EchoPhase.Scripting.Tests
         public void Process_EscapesAtSymbols_ReturnsCorrectResult()
         {
             var variables = new Dictionary<string, object?> { ["test"] = "value" };
-            var input = "This is @@escaped and \\@also escaped, real: @test";
-            var expected = "This is @escaped and @also escaped, real: value";
+            string input = "This is @@escaped and \\@also escaped, real: @test";
+            string expected = "This is @escaped and @also escaped, real: value";
 
             var result = Eval.Process<string>(input, variables);
 
@@ -96,8 +96,8 @@ namespace EchoPhase.Scripting.Tests
         public void Process_UnknownVariable_ReturnsError()
         {
             var variables = new Dictionary<string, object?>();
-            var input = "Unknown variable: @unknown";
-            var expected = "KeyNotFound";
+            string input = "Unknown variable: @unknown";
+            string expected = "KeyNotFound";
 
             var result = Eval.Process<string>(input, variables);
 
@@ -109,8 +109,8 @@ namespace EchoPhase.Scripting.Tests
         public void Process_InvalidExpression_ReturnsError()
         {
             var variables = new Dictionary<string, object?>();
-            var input = "Invalid expression: @(1 + )";
-            var expected = "ScriptSyntax";
+            string input = "Invalid expression: @(1 + )";
+            string expected = "ScriptSyntax";
 
             var result = Eval.Process<string>(input, variables);
 

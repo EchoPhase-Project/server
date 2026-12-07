@@ -65,12 +65,12 @@ namespace EchoPhase.Identity
         /// <returns>Fails with <see cref="RoleErrors.UnknownRole"/> or <see cref="RoleErrors.Invalid"/>.</returns>
         public async Task<IServiceResult> AddToRolesAsync(User user, params IEnumerable<string> roleNames)
         {
-            var roles = roleNames.ToArray();
+            string[] roles = roleNames.ToArray();
             if (Unknown(roles) is { } unknown)
                 return unknown;
 
-            var changed = false;
-            foreach (var roleName in roles)
+            bool changed = false;
+            foreach (string? roleName in roles)
             {
                 var created = await CreateRoleAsync(roleName);
                 if (!created.Successful)
@@ -105,12 +105,12 @@ namespace EchoPhase.Identity
         /// <returns>Fails with <see cref="RoleErrors.UnknownRole"/> or <see cref="RoleErrors.Invalid"/>.</returns>
         public async Task<IServiceResult> RemoveFromRolesAsync(User user, params IEnumerable<string>[] roleNames)
         {
-            var roles = roleNames.SelectMany(r => r).ToArray();
+            string[] roles = roleNames.SelectMany(r => r).ToArray();
             if (Unknown(roles) is { } unknown)
                 return unknown;
 
-            var changed = false;
-            foreach (var roleName in roles)
+            bool changed = false;
+            foreach (string? roleName in roles)
             {
                 if (!await IsInRoleAsync(user, roleName))
                     continue;
@@ -143,7 +143,7 @@ namespace EchoPhase.Identity
         // would grant nothing and only confuse whoever assigned it.
         private static IServiceResult? Unknown(IEnumerable<string> roleNames)
         {
-            var unknown = roleNames.Where(r => !RolePermissions.IsKnownRole(r)).ToArray();
+            string[] unknown = roleNames.Where(r => !RolePermissions.IsKnownRole(r)).ToArray();
             return unknown.Length == 0
                 ? null
                 : ServiceResult.Failure(e => e.Set(RoleErrors.UnknownRole,
@@ -162,7 +162,7 @@ namespace EchoPhase.Identity
         /// <returns>A task that represents the asynchronous operation. The task result is true if the user is in all specified roles; otherwise, false.</returns>
         public async Task<bool> IsInRolesAsync(User user, params IEnumerable<string> roleNames)
         {
-            foreach (var roleName in roleNames)
+            foreach (string roleName in roleNames)
                 if (!(await IsInRoleAsync(user, roleName)))
                     return false;
             return true;
@@ -185,7 +185,7 @@ namespace EchoPhase.Identity
         /// <returns>True if the user has all the specified roles; otherwise, false.</returns>
         public bool IsInRoles(ClaimsPrincipal userClaims, params IEnumerable<string> roleNames)
         {
-            foreach (var roleName in roleNames)
+            foreach (string roleName in roleNames)
                 if (!IsInRole(userClaims, roleName))
                     return false;
             return true;
@@ -217,7 +217,7 @@ namespace EchoPhase.Identity
         {
             var users = new HashSet<User>();
 
-            foreach (var role in roles.Distinct())
+            foreach (string? role in roles.Distinct())
             {
                 var usersInRole = await _userManager.GetUsersInRoleAsync(role);
                 foreach (var user in usersInRole)

@@ -19,7 +19,7 @@ namespace EchoPhase.Server.Tests
 
         private static NpgsqlConnectionStringBuilder Parse(Dictionary<string, string> variables)
         {
-            var connectionString = PostgresEnvironment.ConnectionString(name => variables.GetValueOrDefault(name));
+            string? connectionString = PostgresEnvironment.ConnectionString(name => variables.GetValueOrDefault(name));
             Assert.NotNull(connectionString);
             return new NpgsqlConnectionStringBuilder(connectionString);
         }

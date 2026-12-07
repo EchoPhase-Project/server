@@ -23,7 +23,7 @@ namespace EchoPhase.DAL.Scylla.Builders
 
         public string Build()
         {
-            var fields = string.Join(",\n    ", _fields);
+            string fields = string.Join(",\n    ", _fields);
             return $@"CREATE TYPE {_keyspace}.{_name} (
     {fields}
 );".Trim();

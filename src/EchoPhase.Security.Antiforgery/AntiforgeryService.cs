@@ -28,15 +28,15 @@ namespace EchoPhase.Security.Antiforgery
         public void Set()
         {
             var context = GetContext();
-            var userId = context.User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? "anonymous";
+            string userId = context.User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? "anonymous";
 
-            var binding = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+            string binding = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
             var cookiePayload = new CsrfPayload(UserId: userId, Random: binding + ":cookie");
             var headerPayload = new CsrfPayload(UserId: userId, Random: binding + ":header");
 
-            var cookieToken = ToUrlSafeBase64(_aes.EncryptToBase64(JsonSerializer.Serialize(cookiePayload)));
-            var headerToken = ToUrlSafeBase64(_aes.EncryptToBase64(JsonSerializer.Serialize(headerPayload)));
+            string cookieToken = ToUrlSafeBase64(_aes.EncryptToBase64(JsonSerializer.Serialize(cookiePayload)));
+            string headerToken = ToUrlSafeBase64(_aes.EncryptToBase64(JsonSerializer.Serialize(headerPayload)));
 
             context.Response.Cookies.Append(CookieName, cookieToken, BuildCookieOptions(context));
             context.Response.Headers[HeaderName] = headerToken;
@@ -50,9 +50,9 @@ namespace EchoPhase.Security.Antiforgery
         public void Reissue()
         {
             var context = GetContext();
-            var userId = context.User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? "anonymous";
+            string userId = context.User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? "anonymous";
 
-            if (context.Request.Cookies.TryGetValue(CookieName, out var cookie) && !string.IsNullOrEmpty(cookie))
+            if (context.Request.Cookies.TryGetValue(CookieName, out string? cookie) && !string.IsNullOrEmpty(cookie))
             {
                 CsrfPayload? payload = null;
                 try
@@ -69,7 +69,7 @@ namespace EchoPhase.Security.Antiforgery
                 if (payload is not null && payload.UserId == userId
                     && payload.Random.EndsWith(CookieSuffix, StringComparison.Ordinal))
                 {
-                    var binding = payload.Random[..^CookieSuffix.Length];
+                    string binding = payload.Random[..^CookieSuffix.Length];
                     context.Response.Headers[HeaderName] = Encrypt(new CsrfPayload(userId, binding + ":header"));
                     return;
                 }
@@ -88,11 +88,11 @@ namespace EchoPhase.Security.Antiforgery
         {
             var context = GetContext();
 
-            if (!context.Request.Cookies.TryGetValue(CookieName, out var cookie) ||
+            if (!context.Request.Cookies.TryGetValue(CookieName, out string? cookie) ||
                 string.IsNullOrEmpty(cookie))
                 throw new InvalidOperationException("CSRF cookie missing.");
 
-            var header = context.Request.Headers[HeaderName].FirstOrDefault();
+            string? header = context.Request.Headers[HeaderName].FirstOrDefault();
             if (string.IsNullOrEmpty(header))
                 throw new InvalidOperationException("CSRF header missing.");
 
@@ -111,8 +111,8 @@ namespace EchoPhase.Security.Antiforgery
                 throw new InvalidOperationException("CSRF token tampered or invalid.");
             }
 
-            var cookieBinding = cookiePayload.Random.Replace(":cookie", "");
-            var headerBinding = headerPayload.Random.Replace(":header", "");
+            string cookieBinding = cookiePayload.Random.Replace(":cookie", "");
+            string headerBinding = headerPayload.Random.Replace(":header", "");
 
             if (cookieBinding != headerBinding)
                 throw new InvalidOperationException("CSRF token binding mismatch.");
@@ -123,7 +123,7 @@ namespace EchoPhase.Security.Antiforgery
             if (cookiePayload.UserId != headerPayload.UserId)
                 throw new InvalidOperationException("CSRF token user mismatch.");
 
-            var currentUserId = context.User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? "anonymous";
+            string currentUserId = context.User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? "anonymous";
             if (cookiePayload.UserId != currentUserId)
                 throw new InvalidOperationException("CSRF token user mismatch.");
 
@@ -135,8 +135,8 @@ namespace EchoPhase.Security.Antiforgery
 
         private CsrfPayload Decrypt(string token)
         {
-            var normalized = FromUrlSafeBase64(token);
-            var json = Encoding.UTF8.GetString(_aes.Decrypt(normalized));
+            string normalized = FromUrlSafeBase64(token);
+            string json = Encoding.UTF8.GetString(_aes.Decrypt(normalized));
             return JsonSerializer.Deserialize<CsrfPayload>(json)
                    ?? throw new InvalidOperationException("Invalid CSRF token.");
         }

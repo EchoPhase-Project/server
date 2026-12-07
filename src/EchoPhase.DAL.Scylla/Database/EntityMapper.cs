@@ -23,7 +23,7 @@ namespace EchoPhase.DAL.Scylla.Database
         public static object Map(Row row, Type entityType, IEntityBuilder builder)
         {
             var plan = Plans.GetOrAdd((entityType, builder), key => BuildPlan(key.Item1, key.Item2));
-            var entity = plan.Create();
+            object entity = plan.Create();
 
             foreach (var column in plan.Columns)
             {
@@ -60,7 +60,7 @@ namespace EchoPhase.DAL.Scylla.Database
             var create = Expression.Lambda<Func<object>>(Expression.Convert(Expression.New(entityType), typeof(object))).Compile();
 
             var columns = new List<Column>();
-            foreach (var propertyName in builder.GetMappedProperties())
+            foreach (string propertyName in builder.GetMappedProperties())
             {
                 var prop = entityType.GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance);
                 if (prop is not { CanWrite: true })
@@ -92,7 +92,7 @@ namespace EchoPhase.DAL.Scylla.Database
                     ? typeof(Dictionary<,>).MakeGenericType(target.GetGenericArguments())
                     : target;
                 var result = Reflect.Create<System.Collections.IDictionary>(concrete);
-                foreach (var key in map.Keys)
+                foreach (object? key in map.Keys)
                     result[key] = map[key];
                 return result;
             }
@@ -101,7 +101,7 @@ namespace EchoPhase.DAL.Scylla.Database
             {
                 var element = target.GetElementType() ?? (target.IsGenericType ? target.GetGenericArguments()[0] : typeof(object));
                 var list = Reflect.Create<System.Collections.IList>(typeof(List<>).MakeGenericType(element));
-                foreach (var item in items)
+                foreach (object? item in items)
                     list.Add(item);
                 if (target.IsArray)
                 {

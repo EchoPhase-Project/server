@@ -122,8 +122,8 @@ namespace EchoPhase.Scripting.Engine
             if (op == BinaryOp.Or)
                 return Boxes.Bool(Values.ToBool(left.Evaluate(variables)) || Values.ToBool(right.Evaluate(variables)));
 
-            var l = left.Evaluate(variables);
-            var r = right.Evaluate(variables);
+            object? l = left.Evaluate(variables);
+            object? r = right.Evaluate(variables);
             return Apply(op, l, r);
         }
 
@@ -172,13 +172,13 @@ namespace EchoPhase.Scripting.Engine
 
         /// <summary>number OP other.</summary>
         internal static bool CompareNumberWith(BinaryOp op, double number, object? other)
-            => Values.TryNumber(other, out var otherNumber)
+            => Values.TryNumber(other, out double otherNumber)
                 ? CompareDoubles(op, number, otherNumber)
                 : Unordered(op, $"Cannot order {Values.Describe(number)} and {Values.Describe(other)}.");
 
         /// <summary>other OP number.</summary>
         internal static bool CompareWithNumber(BinaryOp op, object? other, double number)
-            => Values.TryNumber(other, out var otherNumber)
+            => Values.TryNumber(other, out double otherNumber)
                 ? CompareDoubles(op, otherNumber, number)
                 : Unordered(op, $"Cannot order {Values.Describe(other)} and {Values.Describe(number)}.");
 
@@ -190,7 +190,7 @@ namespace EchoPhase.Scripting.Engine
         // Numbers (numeric strings included, as before) add; otherwise text joins.
         private static object Add(object? l, object? r)
         {
-            if (Values.TryNumber(l, out var ln) && Values.TryNumber(r, out var rn))
+            if (Values.TryNumber(l, out double ln) && Values.TryNumber(r, out double rn))
                 return ln + rn;
             if (Values.Unwrap(l) is string || Values.Unwrap(r) is string)
                 return Values.Format(l) + Values.Format(r);
@@ -239,7 +239,7 @@ namespace EchoPhase.Scripting.Engine
         // result they return is built anew, never a view of the array.
         public override object? Evaluate(IDictionary<string, object?> variables)
         {
-            var values = ArgumentArrays.Rent(arguments.Length);
+            object?[] values = ArgumentArrays.Rent(arguments.Length);
             try
             {
                 for (int i = 0; i < arguments.Length; i++)
@@ -319,7 +319,7 @@ namespace EchoPhase.Scripting.Engine
                         Walk(clause + 1, scope, result, frames);
                     break;
                 case ForClause each:
-                    var source = each.Source.Evaluate(scope);
+                    object? source = each.Source.Evaluate(scope);
                     if (Values.Unwrap(source) is IList list)
                     {
                         for (int i = 0; i < list.Count; i++)
@@ -329,7 +329,7 @@ namespace EchoPhase.Scripting.Engine
                         }
                         break;
                     }
-                    foreach (var item in Iterate(source))
+                    foreach (object? item in Iterate(source))
                     {
                         Budget.Spend(1);
                         Walk(clause + 1, Bind(each.Names, item, scope, frames, clause), result, frames);
@@ -378,7 +378,7 @@ namespace EchoPhase.Scripting.Engine
                 return scope;
             }
 
-            var values = new object?[names.Length];
+            object?[] values = new object?[names.Length];
             parts.CopyTo(values, 0);
             return new ScopeN(names, values, outer);
         }
@@ -502,7 +502,7 @@ namespace EchoPhase.Scripting.Engine
             if (Parameters.Length == 0)
                 return Run(_variables);
 
-            var values = new object?[Parameters.Length];
+            object?[] values = new object?[Parameters.Length];
             Array.Copy(arguments, values, Math.Min(arguments.Length, values.Length));
             return Run(new ScopeN(Parameters, values, _variables));
         }
@@ -544,7 +544,7 @@ namespace EchoPhase.Scripting.Engine
 
         private object? With1(object? a)
         {
-            var scope = Bound1(a, out var reused);
+            var scope = Bound1(a, out bool reused);
             try
             {
                 return Run(scope);
@@ -558,7 +558,7 @@ namespace EchoPhase.Scripting.Engine
 
         private double With1Number(object? a)
         {
-            var scope = Bound1(a, out var reused);
+            var scope = Bound1(a, out bool reused);
             try
             {
                 return RunNumber(scope);
@@ -572,7 +572,7 @@ namespace EchoPhase.Scripting.Engine
 
         private object? With2(object? a, object? b)
         {
-            var scope = Bound2(a, b, out var reused);
+            var scope = Bound2(a, b, out bool reused);
             try
             {
                 return Run(scope);
@@ -586,7 +586,7 @@ namespace EchoPhase.Scripting.Engine
 
         private double With2Number(object? a, object? b)
         {
-            var scope = Bound2(a, b, out var reused);
+            var scope = Bound2(a, b, out bool reused);
             try
             {
                 return RunNumber(scope);
@@ -655,7 +655,7 @@ namespace EchoPhase.Scripting.Engine
 
         public override object? Evaluate(IDictionary<string, object?> variables)
         {
-            var current = target.Evaluate(variables);
+            object? current = target.Evaluate(variables);
             // for over an array: foreach over the interface would allocate an enumerator per read.
             for (int i = 0; i < segments.Length; i++)
             {
@@ -693,7 +693,7 @@ namespace EchoPhase.Scripting.Engine
 
         public override object? Evaluate(IDictionary<string, object?> variables)
         {
-            var current = Lookup(variables, Root);
+            object? current = Lookup(variables, Root);
 
             var path = Segments;
             for (int i = 0; i < path.Length; i++)
@@ -709,7 +709,7 @@ namespace EchoPhase.Scripting.Engine
 
         /// <summary>A variable by name; an unknown one is an error (a typo should not pass silently).</summary>
         internal static object? Lookup(IDictionary<string, object?> variables, string name)
-            => BoundScope.Find(variables, name, out var value) ? value : throw new KeyNotFoundException($"Variable '{name}' not found.");
+            => BoundScope.Find(variables, name, out object? value) ? value : throw new KeyNotFoundException($"Variable '{name}' not found.");
 
         internal static object? Step(object current, PathSegment segment, IDictionary<string, object?> variables) => segment switch
         {
@@ -734,7 +734,7 @@ namespace EchoPhase.Scripting.Engine
             {
                 case IList list:
                     var items = new List<object?>();
-                    foreach (var i in SliceIndices(list.Count, start, end, by))
+                    foreach (int i in SliceIndices(list.Count, start, end, by))
                     {
                         Budget.Spend(1);
                         items.Add(list[i]);
@@ -742,7 +742,7 @@ namespace EchoPhase.Scripting.Engine
                     return items;
                 case string text:
                     var chars = new System.Text.StringBuilder();
-                    foreach (var i in SliceIndices(text.Length, start, end, by))
+                    foreach (int i in SliceIndices(text.Length, start, end, by))
                         chars.Append(text[i]);
                     Budget.Spend(chars.Length);
                     return chars.ToString();
@@ -760,7 +760,7 @@ namespace EchoPhase.Scripting.Engine
             {
                 if (Values.Unwrap(bound) is null)
                     return whenNull;
-                var i = WholeNumber(bound, what);
+                int i = WholeNumber(bound, what);
                 if (i < 0)
                     return Math.Max(i + length, step < 0 ? -1 : 0);
                 return i >= length ? (step < 0 ? length - 1 : length) : i;
@@ -774,7 +774,7 @@ namespace EchoPhase.Scripting.Engine
 
         private static int WholeNumber(object? value, string what)
         {
-            var number = Values.ToNumber(value);
+            double number = Values.ToNumber(value);
             if (number != Math.Floor(number))
                 throw new InvalidOperationException($"A slice {what} must be a whole number, not {Values.Format(number)}.");
             return (int)Math.Clamp(number, int.MinValue + 1, int.MaxValue);
@@ -782,8 +782,8 @@ namespace EchoPhase.Scripting.Engine
 
         internal static object? Member(object current, string name) => current switch
         {
-            IDictionary<string, object?> dict => dict.TryGetValue(name, out var v) ? v : null,
-            IReadOnlyDictionary<string, object?> dict => dict.TryGetValue(name, out var v) ? v : null,
+            IDictionary<string, object?> dict => dict.TryGetValue(name, out object? v) ? v : null,
+            IReadOnlyDictionary<string, object?> dict => dict.TryGetValue(name, out object? v) ? v : null,
             JsonElement { ValueKind: JsonValueKind.Object } json => json.TryGetProperty(name, out var p) ? Values.FromJson(p) : null,
             JsonElement => null,
             string => null,
@@ -796,13 +796,13 @@ namespace EchoPhase.Scripting.Engine
             switch (Values.Unwrap(current))
             {
                 case IList list:
-                    var i = ListIndex(index, list.Count);
+                    int i = ListIndex(index, list.Count);
                     return i >= 0 && i < list.Count ? list[i] : null;
                 case string s:
-                    var c = ListIndex(index, s.Length);
+                    int c = ListIndex(index, s.Length);
                     return c >= 0 && c < s.Length ? s[c].ToString() : null;
                 case IDictionary<string, object?> dict:
-                    return dict.TryGetValue(Values.Format(index), out var v) ? v : null;
+                    return dict.TryGetValue(Values.Format(index), out object? v) ? v : null;
                 default:
                     throw new InvalidOperationException($"{Values.Describe(current)} cannot be indexed.");
             }
@@ -811,10 +811,10 @@ namespace EchoPhase.Scripting.Engine
         /// <summary>A whole-number index; negative counts from the end (-1 is the last).</summary>
         internal static int ListIndex(object? index, int count)
         {
-            var number = Values.ToNumber(index);
+            double number = Values.ToNumber(index);
             if (number != Math.Floor(number))
                 throw new InvalidOperationException($"Index {Values.Format(number)} is not a whole number.");
-            var i = (int)number;
+            int i = (int)number;
             return i < 0 ? count + i : i;
         }
     }

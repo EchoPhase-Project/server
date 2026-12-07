@@ -215,7 +215,7 @@ namespace EchoPhase.DAL.Scylla.Cql
             EnsureComposable(node.Method.Name);
             var lambda = GetLambda(node);
 
-            if (!TryGetColumn(lambda.Body, lambda.Parameters[0], out var column, out _))
+            if (!TryGetColumn(lambda.Body, lambda.Parameters[0], out string? column, out _))
                 throw new NotSupportedException("ORDER BY supports only a mapped column");
 
             if (reset)
@@ -233,7 +233,7 @@ namespace EchoPhase.DAL.Scylla.Cql
             if (node.Arguments[1].Type != typeof(int))
                 throw new NotSupportedException("Take(Range) cannot be translated to CQL");
 
-            var count = Evaluate(node.Arguments[1]) is int taken
+            int count = Evaluate(node.Arguments[1]) is int taken
                 ? Math.Max(0, taken)
                 : throw new NotSupportedException("Take needs a count.");
             Limit = Limit.HasValue ? Math.Min(Limit.Value, count) : count;
@@ -282,7 +282,7 @@ namespace EchoPhase.DAL.Scylla.Cql
                     return;
 
                 case UnaryExpression { NodeType: ExpressionType.Not } ue
-                    when TryGetColumn(ue.Operand, parameter, out var negated, out var negatedType) && IsBoolean(negatedType):
+                    when TryGetColumn(ue.Operand, parameter, out string? negated, out var negatedType) && IsBoolean(negatedType):
                     AddClause(negated, "=", false, Restriction.Equality);
                     return;
 
@@ -293,7 +293,7 @@ namespace EchoPhase.DAL.Scylla.Cql
                     TranslateContains(mc, parameter);
                     return;
 
-                case var _ when TryGetColumn(expr, parameter, out var flag, out var flagType) && IsBoolean(flagType):
+                case var _ when TryGetColumn(expr, parameter, out string? flag, out var flagType) && IsBoolean(flagType):
                     AddClause(flag, "=", true, Restriction.Equality);
                     return;
 
@@ -307,7 +307,7 @@ namespace EchoPhase.DAL.Scylla.Cql
             var nodeType = be.NodeType;
             var valueExpr = be.Right;
 
-            if (!TryGetColumn(be.Left, parameter, out var column, out _))
+            if (!TryGetColumn(be.Left, parameter, out string? column, out _))
             {
                 if (!TryGetColumn(be.Right, parameter, out column, out _))
                     throw new NotSupportedException($"Comparison must be between a mapped column and a value: {be}");
@@ -319,7 +319,7 @@ namespace EchoPhase.DAL.Scylla.Cql
             if (DependsOnParameter(valueExpr))
                 throw new NotSupportedException($"Comparison between two columns cannot be translated to CQL: {be}");
 
-            var value = Evaluate(valueExpr)
+            object value = Evaluate(valueExpr)
                 ?? throw new NotSupportedException("CQL cannot filter rows by null");
 
             AddClause(column, ToCqlOperator(nodeType) ?? throw new NotSupportedException($"Unsupported comparison: {be}"), value,
@@ -348,14 +348,14 @@ namespace EchoPhase.DAL.Scylla.Cql
                 throw new NotSupportedException($"This overload of Contains cannot be translated to CQL: {mc}");
             }
 
-            if (TryGetColumn(item, parameter, out var column, out var itemType) && !DependsOnParameter(collection))
+            if (TryGetColumn(item, parameter, out string? column, out var itemType) && !DependsOnParameter(collection))
             {
                 if (Evaluate(collection) is not IEnumerable values)
                     throw new NotSupportedException("Contains() requires a non-null collection of values");
 
                 // The driver serializes IN ? as list<T>, so the bound value must be strongly typed.
                 var list = Reflect.Create<IList>(typeof(List<>).MakeGenericType(itemType));
-                foreach (var value in values)
+                foreach (object? value in values)
                     list.Add(value);
 
                 AddClause(column, "IN", list, Restriction.In);
@@ -364,7 +364,7 @@ namespace EchoPhase.DAL.Scylla.Cql
 
             if (TryGetColumn(collection, parameter, out column, out _) && !DependsOnParameter(item))
             {
-                var value = Evaluate(item)
+                object value = Evaluate(item)
                     ?? throw new NotSupportedException("CQL cannot filter rows by null");
 
                 _where.Add($"{column} CONTAINS ?");
@@ -388,7 +388,7 @@ namespace EchoPhase.DAL.Scylla.Cql
         // A value compared with a column, as the column holds it (its property's converter).
         private object? Provider(string column, object? value)
         {
-            var property = PropertyOf(column);
+            string? property = PropertyOf(column);
             return property is null ? value : Builder.ToProvider(property, value);
         }
 
@@ -397,11 +397,11 @@ namespace EchoPhase.DAL.Scylla.Cql
 
         private IList ConvertList(string column, IList values)
         {
-            var property = PropertyOf(column);
+            string? property = PropertyOf(column);
             if (property is null || Builder.GetConverter(property) is not { } converter)
                 return values;
             var list = Reflect.Create<IList>(typeof(List<>).MakeGenericType(converter.ProviderType));
-            foreach (var value in values)
+            foreach (object? value in values)
                 list.Add(converter.ToProvider(value));
             return list;
         }
@@ -471,8 +471,8 @@ namespace EchoPhase.DAL.Scylla.Cql
                 return true;
 
             // Clustering restrictions must form a prefix, with at most the last one being a range.
-            var prefixEnded = false;
-            foreach (var column in clustering)
+            bool prefixEnded = false;
+            foreach (string column in clustering)
             {
                 if (!_restrictions.TryGetValue(column, out var restriction))
                 {
@@ -536,7 +536,7 @@ namespace EchoPhase.DAL.Scylla.Cql
 
         private Func<Row, TResult> BuildProjector()
         {
-            var shape = _selector?.ToString() ?? string.Empty;
+            string shape = _selector?.ToString() ?? string.Empty;
             if (shape.Contains("value(", StringComparison.Ordinal))
                 return CompileProjector();
             return Projectors.GetOrAdd((Builder, shape), _ => CompileProjector());

@@ -74,7 +74,7 @@ namespace EchoPhase.Server.Services.Blocks
             var startIds = start.StartIds ?? _validator.ManualStartIds(start.Program);
             if (startIds.Count == 0)
                 return Failure<BlockRun>(BlockRunErrors.Invalid, "Nothing to start: add a ManualTrigger or set startIds.");
-            foreach (var id in startIds)
+            foreach (int id in startIds)
                 if (start.Program.Blocks.All(b => b.Id != id))
                     return Failure<BlockRun>(BlockRunErrors.Invalid, $"Start block {id} does not exist.");
 

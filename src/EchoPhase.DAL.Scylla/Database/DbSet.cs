@@ -202,7 +202,7 @@ namespace EchoPhase.DAL.Scylla.Database
                 throw new InvalidOperationException(
                     $"Expected {pkNames.Count} key values, but got {keyValues.Length}");
 
-            var whereClause = string.Join(" AND ",
+            string whereClause = string.Join(" AND ",
                 pkNames.Select(pk => $"{builder.GetColumn(pk)} = ?"));
 
             return ($"SELECT * FROM {builder.GetFullTableName()} WHERE {whereClause} LIMIT 1", keyValues);

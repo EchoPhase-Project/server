@@ -59,12 +59,12 @@ namespace EchoPhase.Connections.Services
                 return Failure<OAuthAuthorization>(ConnectionErrors.Invalid,
                     "The OAuth app needs a client secret to complete the authorisation-code flow.");
 
-            var nonce = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-            var state = _protector.Protect(
+            string nonce = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+            string state = _protector.Protect(
                 JsonSerializer.Serialize(new State(userId, oauth.Name, name, appId, nonce)),
                 StateLifetime);
 
-            var url = oauth.BuildAuthorizeUrl(client.Value, oauth.PlatformApp.RedirectUri, oauth.PlatformApp.Scopes, state);
+            string url = oauth.BuildAuthorizeUrl(client.Value, oauth.PlatformApp.RedirectUri, oauth.PlatformApp.Scopes, state);
             return ServiceResult<OAuthAuthorization>.Success(new OAuthAuthorization(url, nonce));
         }
 

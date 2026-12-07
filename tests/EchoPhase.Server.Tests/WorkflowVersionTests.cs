@@ -187,7 +187,7 @@ namespace EchoPhase.Server.Tests
         public async Task AFileEditedAfterExport_ImportsButIsNotIntact()
         {
             var id = (await Workflows().CreateAsync(_owner.Id, null, null, "flow", Program("a"), false, Ct)).Ok().Workflow.Id;
-            var json = (await Workflows().ExportAsync(_owner.Id, id, null, Ct)).Ok().Json.Replace("\"a\"", "\"edited\"");
+            string json = (await Workflows().ExportAsync(_owner.Id, id, null, Ct)).Ok().Json.Replace("\"a\"", "\"edited\"");
 
             var imported = (await Workflows().ImportAsync(_owner.Id, null, json, "copy", null, Ct)).Ok();
 

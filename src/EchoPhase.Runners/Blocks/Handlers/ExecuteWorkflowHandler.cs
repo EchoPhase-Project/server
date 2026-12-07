@@ -47,7 +47,7 @@ namespace EchoPhase.Runners.Blocks.Handlers
             if (startIds.Count == 0)
                 throw new InvalidOperationException($"Workflow {param.Workflow} has nothing to start: add a ManualTrigger.");
 
-            var input = param.Input.ValueKind == JsonValueKind.Undefined ? call.Input : BlockValues.Evaluate(param.Input, call.Scope);
+            object? input = param.Input.ValueKind == JsonValueKind.Undefined ? call.Input : BlockValues.Evaluate(param.Input, call.Scope);
             var sub = new BlockExecutionContext(program, context.Services, context.UserId, context.CancellationToken)
             {
                 Limits = context.Limits,
@@ -64,7 +64,7 @@ namespace EchoPhase.Runners.Blocks.Handlers
             await runner.RunAsync(sub, startIds, input);
 
             context.Steps = sub.Steps;
-            foreach (var line in sub.Output)
+            foreach (string line in sub.Output)
                 context.Output.Add(line);
 
             if (sub.Errors is [var error, ..])

@@ -24,7 +24,7 @@ namespace EchoPhase.Security.Authorization
             _builders = builders
                 .Select(b =>
                 {
-                    var prefix = b.GetType()
+                    string prefix = b.GetType()
                         .GetCustomAttributes(typeof(PolicyPrefixAttribute), inherit: false)
                         .OfType<PolicyPrefixAttribute>()
                         .FirstOrDefault()
