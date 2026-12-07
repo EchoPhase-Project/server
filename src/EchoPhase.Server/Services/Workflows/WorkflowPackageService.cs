@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text.Json.Serialization;
 using EchoPhase.DAL.Postgres;
 using EchoPhase.DAL.Postgres.Configurations;
+using EchoPhase.DAL.Postgres.Extensions;
 using EchoPhase.DAL.Postgres.Models;
 using EchoPhase.Runners.Blocks.Models;
 using EchoPhase.Types.Changes;
@@ -511,10 +512,7 @@ namespace EchoPhase.Server.Services.Workflows
             =>
             [
                 package.OwnerId,
-                .. await _db.WorkflowPackageShares.AsNoTracking()
-                    .Where(s => s.PackageId == package.Id)
-                    .Select(s => s.UserId)
-                    .ToListAsync(ct),
+                .. await _db.PackageSharedWithAsync(package.Id, ct),
             ];
 
         // `rowChanged`: false for a change beside the row (a share, an install

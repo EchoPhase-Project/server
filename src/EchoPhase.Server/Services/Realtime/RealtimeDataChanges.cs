@@ -34,34 +34,32 @@ namespace EchoPhase.Server.Services.Realtime
             CancellationToken ct = default)
             => SendAsync(kind, "removed", Removed(kind, new ItemRemovedData(id)), audience, ct);
 
-        /// <summary>The event of a change of an item of this kind.</summary>
-        public static object Changed(DataKind kind, ItemChangedData item) => kind switch
+        // Each kind's events: one row to add with a kind (RealtimeDataChangesTests
+        // fails for a kind without one). The profile cannot be removed.
+        private static readonly Dictionary<DataKind, (Func<ItemChangedData, object> Changed, Func<ItemRemovedData, object>? Removed)> Events = new()
         {
-            DataKind.Note => new NoteChangedEvent(item),
-            DataKind.Package => new PackageChangedEvent(item),
-            DataKind.Workflow => new WorkflowChangedEvent(item),
-            DataKind.File => new FileChangedEvent(item),
-            DataKind.Session => new SessionChangedEvent(item),
-            DataKind.ApiClient => new ApiClientChangedEvent(item),
-            DataKind.Connection => new ConnectionChangedEvent(item),
-            DataKind.User => new UserChangedEvent(item),
-            DataKind.Notification => new NotificationChangedEvent(item),
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "This kind has no change event."),
+            [DataKind.Note] = (i => new NoteChangedEvent(i), i => new NoteRemovedEvent(i)),
+            [DataKind.Package] = (i => new PackageChangedEvent(i), i => new PackageRemovedEvent(i)),
+            [DataKind.Workflow] = (i => new WorkflowChangedEvent(i), i => new WorkflowRemovedEvent(i)),
+            [DataKind.File] = (i => new FileChangedEvent(i), i => new FileRemovedEvent(i)),
+            [DataKind.Session] = (i => new SessionChangedEvent(i), i => new SessionRemovedEvent(i)),
+            [DataKind.ApiClient] = (i => new ApiClientChangedEvent(i), i => new ApiClientRemovedEvent(i)),
+            [DataKind.Connection] = (i => new ConnectionChangedEvent(i), i => new ConnectionRemovedEvent(i)),
+            [DataKind.User] = (i => new UserChangedEvent(i), null),
+            [DataKind.Notification] = (i => new NotificationChangedEvent(i), i => new NotificationRemovedEvent(i)),
         };
 
+        /// <summary>The event of a change of an item of this kind.</summary>
+        public static object Changed(DataKind kind, ItemChangedData item)
+            => Events.TryGetValue(kind, out var events)
+                ? events.Changed(item)
+                : throw new ArgumentOutOfRangeException(nameof(kind), kind, "This kind has no change event.");
+
         /// <summary>The event of an item of this kind gone for its users.</summary>
-        public static object Removed(DataKind kind, ItemRemovedData item) => kind switch
-        {
-            DataKind.Note => new NoteRemovedEvent(item),
-            DataKind.Package => new PackageRemovedEvent(item),
-            DataKind.Workflow => new WorkflowRemovedEvent(item),
-            DataKind.File => new FileRemovedEvent(item),
-            DataKind.Session => new SessionRemovedEvent(item),
-            DataKind.ApiClient => new ApiClientRemovedEvent(item),
-            DataKind.Connection => new ConnectionRemovedEvent(item),
-            DataKind.Notification => new NotificationRemovedEvent(item),
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "This kind has no removal event."),
-        };
+        public static object Removed(DataKind kind, ItemRemovedData item)
+            => Events.TryGetValue(kind, out var events) && events.Removed is { } removed
+                ? removed(item)
+                : throw new ArgumentOutOfRangeException(nameof(kind), kind, "This kind has no removal event.");
 
         private async Task SendAsync(DataKind kind, string change, object message, IReadOnlyCollection<Guid> audience,
             CancellationToken ct)

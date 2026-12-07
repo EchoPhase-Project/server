@@ -2,6 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using EchoPhase.DAL.Abstractions.Repository;
+using EchoPhase.DAL.Postgres.Extensions;
 using EchoPhase.DAL.Postgres.Models;
 using EchoPhase.DAL.Postgres.Repositories.Queries;
 using Microsoft.EntityFrameworkCore;
@@ -81,10 +82,7 @@ namespace EchoPhase.DAL.Postgres.Repositories
 
         /// <summary>The users a package is shared with (besides its owner).</summary>
         public Task<List<Guid>> SharedWithAsync(Guid packageId, CancellationToken ct = default)
-            => _context.WorkflowPackageShares.AsNoTracking()
-                .Where(s => s.PackageId == packageId)
-                .Select(s => s.UserId)
-                .ToListAsync(ct);
+            => _context.PackageSharedWithAsync(packageId, ct);
 
         /// <summary>One of the user's packages, tracked; null when it is not theirs.</summary>
         public Task<WorkflowPackage?> PackageAsync(Guid ownerId, Guid id, CancellationToken ct = default)
