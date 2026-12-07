@@ -33,6 +33,7 @@ namespace EchoPhase.WebSockets
 
         private readonly IRoleService _roleService;
         private readonly GatewayDispatcher _dispatcher;
+        private readonly GatewayLogGaps _gaps;
         private readonly IGatewayEventLog _log;
         private readonly TimeProvider _time;
         private readonly WebSocketOptions _options;
@@ -44,7 +45,8 @@ namespace EchoPhase.WebSockets
             IGatewayEventLog log,
             TimeProvider time,
             IOptions<WebSocketOptions> options,
-            ILogger<WebSocketService> logger)
+            ILogger<WebSocketService> logger,
+            GatewayLogGaps? gaps = null)
         {
             _roleService = roleService;
             _dispatcher = dispatcher;
@@ -52,6 +54,7 @@ namespace EchoPhase.WebSockets
             _time = time;
             _options = options.Value;
             _logger = logger;
+            _gaps = gaps ?? new GatewayLogGaps();
         }
 
         /// <summary>To one connection, whatever its intents (protocol replies).</summary>
@@ -108,8 +111,10 @@ namespace EchoPhase.WebSockets
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    // The live path does not depend on the log: a client that
-                    // missed this one resyncs.
+                    // The live path does not depend on the log. A client that
+                    // missed this one replays from before it: the gap makes
+                    // that replay answer resync (GatewayReplay).
+                    _gaps.Missed(recipients, _time.GetUtcNow());
                     _logger.LogWarning(ex, "Could not log event {Type} {Id}", e.Type, e.Id);
                 }
                 return Encoding.UTF8.GetBytes(json);

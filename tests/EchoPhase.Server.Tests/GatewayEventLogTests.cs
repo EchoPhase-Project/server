@@ -79,6 +79,7 @@ namespace EchoPhase.Server.Tests
         private readonly WebSocketConnectionManager _manager;
         private readonly GatewayDispatcher _dispatcher;
         private readonly Guid _user = Guid.NewGuid();
+        private readonly GatewayLogGaps _gaps = new();
 
         public GatewayEventLogTests()
         {
@@ -105,11 +106,11 @@ namespace EchoPhase.Server.Tests
 
         private WebSocketService Sockets(IGatewayEventLog? log = null)
             => new(DispatchProxy.Create<IRoleService, NoRoles>(), _dispatcher, log ?? Log(), _time,
-                Options.Create(_options), NullLogger<WebSocketService>.Instance);
+                Options.Create(_options), NullLogger<WebSocketService>.Instance, _gaps);
 
         private HandshakeHandler Handshake(WebSocketService sockets)
             => new(sockets, new IntentAuthorization(_intents, new ResourcePermissionsBitMask()), Backplane,
-                new GatewayReplay(Log(), _intents, _time, Options.Create(_options), NullLogger<GatewayReplay>.Instance),
+                new GatewayReplay(Log(), _intents, _time, Options.Create(_options), NullLogger<GatewayReplay>.Instance, _gaps),
                 Options.Create(_options));
 
         private (WebSocketConnection Connection, RecordingSocket Socket) Connect(string intent = Intents.Blocks,
@@ -172,6 +173,22 @@ namespace EchoPhase.Server.Tests
             await SendAsync("block_run.completed", sockets: Sockets(new FailingLog()));
 
             Assert.Single(socket.Messages);
+        }
+
+        [Fact]
+        public async Task AnEventTheLogMissed_MakesAReplayFromBeforeItResync()
+        {
+            var (gone, socket) = Connect();
+            await SendAsync("a");
+            var last = LastId(socket);
+            _manager.Remove(gone);
+            _time.Advance(TimeSpan.FromSeconds(30));
+            await SendAsync("lost", sockets: Sockets(new FailingLog()));
+
+            var (again, next) = Connect();
+            await ReconnectAsync(again, last);
+
+            Assert.True(Ack(next).GetProperty("resync").GetBoolean());
         }
 
         [Fact]

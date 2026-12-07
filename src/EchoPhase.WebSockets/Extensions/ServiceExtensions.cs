@@ -31,6 +31,7 @@ namespace EchoPhase.WebSockets.Extensions
             services.AddScoped<IntentAuthorization>();
             // No log by default: nothing replayed. The server registers its store.
             services.TryAddScoped<IGatewayEventLog, NullGatewayEventLog>();
+            services.AddSingleton<GatewayLogGaps>();
             services.AddScoped<GatewayReplay>();
 
             // Scoped: resolved from the connection's request scope.

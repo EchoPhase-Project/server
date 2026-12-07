@@ -29,7 +29,10 @@ happened.
   order. (The todo named `timeuuid`; UUIDv7 is what the project already
   uses for notifications and runs, and gives the same order.)
 - A failed write is logged and the event is still published: the live
-  path does not depend on the log.
+  path does not depend on the log. The server remembers when the log
+  missed an event of each user (in memory, for the log's time to live), and
+  a replay from before that time answers `resync` instead of silently
+  lacking the event. (Added 2026-12-07, after a review.)
 - The handshake takes `lastEventId`. For a shared connection, the server
   holds live events, reads the log from 5 seconds before that id, sends
   the ack, then the missed events in `Replay` messages (op 10, 100 per

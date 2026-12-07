@@ -25,6 +25,7 @@ namespace EchoPhase.WebSockets.EventLog
     /// </summary>
     public class GatewayReplay
     {
+        private readonly GatewayLogGaps _gaps;
         private readonly IGatewayEventLog _log;
         private readonly IntentsBitMask _intents;
         private readonly TimeProvider _time;
@@ -32,9 +33,10 @@ namespace EchoPhase.WebSockets.EventLog
         private readonly ILogger<GatewayReplay> _logger;
 
         public GatewayReplay(IGatewayEventLog log, IntentsBitMask intents, TimeProvider time,
-            IOptions<WebSocketOptions> options, ILogger<GatewayReplay> logger)
+            IOptions<WebSocketOptions> options, ILogger<GatewayReplay> logger, GatewayLogGaps? gaps = null)
         {
             _log = log;
+            _gaps = gaps ?? new GatewayLogGaps();
             _intents = intents;
             _time = time;
             _options = options.Value;
@@ -49,7 +51,11 @@ namespace EchoPhase.WebSockets.EventLog
             if (_log is NullGatewayEventLog)
                 return GatewayReplayResult.None;
             var at = EventIds.TimeOf(lastEventId);
-            if (at is null || at < _time.GetUtcNow() - _options.EventLogTtl)
+            var horizon = _time.GetUtcNow() - _options.EventLogTtl;
+            if (at is null || at < horizon)
+                return GatewayReplayResult.ResyncNeeded;
+            // The log failed to keep an event since then: the replay would lack it.
+            if (_gaps.MissedSince(connection.UserId, at.Value - _options.ReplayOverlap, horizon))
                 return GatewayReplayResult.ResyncNeeded;
 
             IReadOnlyList<GatewayLoggedEvent> rows;
