@@ -18,7 +18,7 @@ Get the tools from mise. Run `mise install --locked`, then run
 | Build the solution | `dotnet build EchoPhase.slnx` |
 | Run all tests | `mise run test` |
 | Run some tests | `mise run test -- --filter-class '*Argon2*'` |
-| Examine the code style | `mise run lint` (to correct the style, run `mise run format`) |
+| Examine the code style and the ast-grep rules | `mise run lint` (to correct the style, run `mise run format`) |
 | Export the API contract | `mise run openapi` |
 | Export the gateway protocol | `mise run asyncapi` (to examine it, run `mise run asyncapi:validate`) |
 | Find incompatible changes in the contract | `mise run openapi:check` (this task uses the registry, refer to `docs/contributing/api.md`) |

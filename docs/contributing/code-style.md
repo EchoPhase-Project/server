@@ -70,3 +70,25 @@ If a file must use a banned API, add a section for its path to
 `.editorconfig` with `dotnet_diagnostic.RS0030.severity = none`. Write the
 reason in a comment above it. Do not use `#pragma` for it, because the
 exceptions must stay in one place.
+
+## Structural rules (ast-grep)
+
+`mise run lint` also runs ast-grep with the rules in `.ast-grep/rules/`.
+These rules find the shape or the order of code, which the compiler and
+the analyzers do not see.
+
+- Each rule has a test in `.ast-grep/tests/` with valid and invalid
+  examples. `ast-grep test` runs them before the scan.
+- If a rule must not apply to one place, write
+  `// ast-grep-ignore: <rule id>` on the line before it. Write the reason
+  in a comment above that line.
+- If a review finds a mistake that can occur again, and the mistake is a
+  shape of code, add a rule for it.
+
+The rules now:
+
+- `catch-all-swallows-cancellation`: an async `catch (Exception)` must let
+  `OperationCanceledException` through. Add
+  `when (ex is not OperationCanceledException)`, catch the cancellation
+  before it, or rethrow. Then a stopped service or a client that went away
+  does not look like a success.
