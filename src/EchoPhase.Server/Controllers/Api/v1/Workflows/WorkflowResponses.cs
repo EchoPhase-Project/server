@@ -50,9 +50,10 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
     /// <param name="Program">Its blocks, the edges between them and how it runs.</param>
     /// <param name="Webhooks">Where its WebhookTriggers listen.</param>
     /// <param name="Schedules">Its ScheduleTriggers and when each fires next.</param>
+    /// <param name="Stamp">Changes on every save (also of its name or its switch): a workflow.changed event with this stamp is a change already held.</param>
     public sealed record WorkflowResponse(Guid Id, Guid PackageId, Guid Key, string Name, bool Active, int Version, string ContentHash,
         DateTime CreatedAt, DateTime UpdatedAt, BlockProgram Program,
-        IReadOnlyList<WorkflowWebhookResponse> Webhooks, IReadOnlyList<WorkflowScheduleResponse> Schedules)
+        IReadOnlyList<WorkflowWebhookResponse> Webhooks, IReadOnlyList<WorkflowScheduleResponse> Schedules, Guid Stamp)
     {
         public static WorkflowResponse From(WorkflowDetails details)
         {
@@ -64,7 +65,8 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
                     .Select(b => new WorkflowWebhookResponse(b.Id, $"/api/v1/hooks/{w.Id}/{b.Id}",
                         ((WebhookTriggerParams)BlockParamsBinder.Bind(typeof(WebhookTriggerParams), b.Params)).Respond))
                     .ToList(),
-                w.Schedules.Select(s => new WorkflowScheduleResponse(s.BlockId, s.Cron, s.TimeZone, s.NextRunAt)).ToList());
+                w.Schedules.Select(s => new WorkflowScheduleResponse(s.BlockId, s.Cron, s.TimeZone, s.NextRunAt)).ToList(),
+                w.ConcurrencyStamp);
         }
     }
 
