@@ -66,7 +66,9 @@ namespace EchoPhase.Server.Idempotency
                 return;
             }
 
-            var key = $"idempotency:{owner}:{http.Request.Method}:{http.Request.Path}:{Hash(value)}";
+            // The path as routing reads it: case does not make another action.
+            var path = http.Request.Path.Value?.ToLowerInvariant();
+            var key = $"idempotency:{owner}:{http.Request.Method}:{path}:{Hash(value)}";
             var bodyHash = await HashBodyAsync(http.Request, ct);
             var state = await _store.BeginAsync(key, bodyHash, Pending, ct);
             switch (state.Begin)

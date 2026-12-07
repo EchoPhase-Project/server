@@ -112,6 +112,15 @@ namespace EchoPhase.Server.Tests
             Assert.Equal("true", again.Http.Response.Headers[IdempotencyFilter.ReplayedHeader]);
         }
 
+        [Fact]
+        public async Task ThePathsCase_DoesNotMakeAnotherKey()
+        {
+            await SendAsync(Request(_ann, "{}", "k1", "/api/v1/notes"));
+            await SendAsync(Request(_ann, "{}", "k1", "/api/v1/Notes"));
+
+            Assert.Equal(1, _runs);
+        }
+
         [Theory]
         [InlineData(401)]
         [InlineData(403)]
