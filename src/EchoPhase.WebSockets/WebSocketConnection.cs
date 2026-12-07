@@ -116,24 +116,37 @@ namespace EchoPhase.WebSockets
                 _held ??= [];
         }
 
-        /// <summary>Sends the events held, in order, then sends live ones again.</summary>
+        /// <summary>
+        /// Sends the events held, in order, then sends live ones again. If a
+        /// send fails (the socket is gone), the hold ends all the same: events
+        /// must not pile up unsent behind it.
+        /// </summary>
         public async Task ReleaseAsync(CancellationToken ct)
         {
-            while (true)
+            try
             {
-                List<byte[]> batch;
-                lock (_holdLock)
+                while (true)
                 {
-                    if (_held is not { Count: > 0 } held)
+                    List<byte[]> batch;
+                    lock (_holdLock)
                     {
-                        _held = null;
-                        return;
+                        if (_held is not { Count: > 0 } held)
+                        {
+                            _held = null;
+                            return;
+                        }
+                        batch = held;
+                        _held = [];
                     }
-                    batch = held;
-                    _held = [];
+                    foreach (var bytes in batch)
+                        await SendAsync(bytes, ct);
                 }
-                foreach (var bytes in batch)
-                    await SendAsync(bytes, ct);
+            }
+            catch
+            {
+                lock (_holdLock)
+                    _held = null;
+                throw;
             }
         }
 

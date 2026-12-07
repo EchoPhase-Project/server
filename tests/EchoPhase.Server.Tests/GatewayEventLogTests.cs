@@ -255,6 +255,22 @@ namespace EchoPhase.Server.Tests
         }
 
         [Fact]
+        public async Task AReleaseThatFails_EndsTheHold_SoLaterEventsAreNotKeptUnsent()
+        {
+            var socket = new RecordingSocket();
+            var connection = new WebSocketConnection(Guid.NewGuid(), socket, new ClaimsPrincipal(), 0);
+            static byte[] Event(string type) => Encoding.UTF8.GetBytes($"{{\"type\":\"{type}\"}}");
+
+            connection.Hold();
+            await connection.SendEventAsync(Event("held"), TestContext.Current.CancellationToken);
+            socket.FailNext = true;
+            await Assert.ThrowsAsync<WebSocketException>(() => connection.ReleaseAsync(TestContext.Current.CancellationToken));
+            await connection.SendEventAsync(Event("later"), TestContext.Current.CancellationToken);
+
+            Assert.Equal(["later"], socket.Messages.Select(m => m.GetProperty("type").GetString()));
+        }
+
+        [Fact]
         public async Task AShardPool_OrAFirstConnect_GetsNoReplay()
         {
             var (gone, socket) = Connect();
@@ -277,6 +293,9 @@ namespace EchoPhase.Server.Tests
         {
             public List<JsonElement> Messages { get; init; } = [];
 
+            /// <summary>The next send fails, as on a socket that just went away.</summary>
+            public bool FailNext { get; set; }
+
             public override WebSocketCloseStatus? CloseStatus => null;
             public override string? CloseStatusDescription => null;
             public override WebSocketState State => WebSocketState.Open;
@@ -285,6 +304,11 @@ namespace EchoPhase.Server.Tests
             public override Task SendAsync(ArraySegment<byte> buffer, WebSocketMessageType messageType, bool endOfMessage,
                 CancellationToken cancellationToken)
             {
+                if (FailNext)
+                {
+                    FailNext = false;
+                    throw new WebSocketException("The socket went away.");
+                }
                 using var document = JsonDocument.Parse(Encoding.UTF8.GetString(buffer));
                 Messages.Add(document.RootElement.Clone());
                 return Task.CompletedTask;
