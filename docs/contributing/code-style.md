@@ -52,3 +52,21 @@ and `tests/Directory.Packages.props`. Do not set versions in a project file.
 
 Get the time from an injected `TimeProvider`. Do not use `DateTime.UtcNow`.
 Then the tests can control the time.
+
+## Banned APIs
+
+The build fails with RS0030 if code uses an API in `src/BannedSymbols.txt`
+or `src/BannedSymbols.Libraries.txt`. Microsoft.CodeAnalysis.BannedApiAnalyzers
+does the check, in the IDE too.
+
+- `DateTime.UtcNow` and the other clock properties: use `TimeProvider`.
+- `Console.Write`, `Console.WriteLine`, `Console.Out`, and `Console.Error`
+  outside `EchoPhase.Cli`: log through `ILogger`. The console is the
+  output of the CLI only.
+- `new HttpClient()`: use `IHttpClientFactory` and a named client with a
+  timeout. A new client for each call can use up the sockets.
+
+If a file must use a banned API, add a section for its path to
+`.editorconfig` with `dotnet_diagnostic.RS0030.severity = none`. Write the
+reason in a comment above it. Do not use `#pragma` for it, because the
+exceptions must stay in one place.

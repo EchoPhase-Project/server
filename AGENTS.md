@@ -117,6 +117,10 @@ The tests do not use a database or Docker. Do not start services for the tests.
 
 - Get the time from an injected `TimeProvider`. Do not use
   `DateTime.UtcNow`.
+- The build fails (RS0030) if code uses a banned API: the system clock,
+  the console outside `EchoPhase.Cli`, or `new HttpClient()`. The list is
+  in `src/BannedSymbols*.txt`. The exceptions are in `.editorconfig`, each
+  with its reason.
 - Do not ignore null values. Do not use `x!`, `null!`, or `default!`.
   Nullable warnings are errors, and `NullForgivingTests` fails if it finds
   one of these forms.
