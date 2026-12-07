@@ -108,9 +108,11 @@ namespace EchoPhase.Server
                     o.JsonWriterOptions = new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
                 });
                 builder.AddDebug();
+                // {Message:j}: values as JSON, so a line break in one (a request
+                // path, a name) is written as \n and cannot forge a log line.
                 builder.AddFile(
                     "Logs/logs-{Date}.txt",
-                    outputTemplate: "{Timestamp:o} {RequestId,13} [{Level:u3}] {Principal} {Message} ({EventId:x8}){NewLine}{Exception}");
+                    outputTemplate: "{Timestamp:o} {RequestId,13} [{Level:u3}] {Principal} {Message:j} ({EventId:x8}){NewLine}{Exception}");
             });
 
             services.Configure<RouteOptions>(options =>
