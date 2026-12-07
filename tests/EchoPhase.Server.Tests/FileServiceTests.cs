@@ -9,6 +9,7 @@ using EchoPhase.Files;
 using EchoPhase.Server.Controllers.Api.v1.Common;
 using EchoPhase.Server.Controllers.Api.v1.Files;
 using EchoPhase.Storage;
+using EchoPhase.Types.Changes;
 using EchoPhase.Types.Result;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -48,8 +49,10 @@ namespace EchoPhase.Server.Tests
         private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
         private readonly QuotaEvents _events = new();
+        private readonly RecordingDataChanges _changes = new();
 
-        private FileService Files() => new(_db, _storage, Options.Create(_options), _time, NullLogger<FileService>.Instance, _events);
+        private FileService Files() => new(_db, _storage, Options.Create(_options), _time, NullLogger<FileService>.Instance, _events,
+            _changes);
 
         private static MemoryStream Text(string value) => new(Encoding.UTF8.GetBytes(value));
 
@@ -59,6 +62,20 @@ namespace EchoPhase.Server.Tests
             await foreach (var _ in _storage.ListAsync(FileService.KeyPrefix, Ct))
                 count++;
             return count;
+        }
+
+        [Fact]
+        public async Task AnUploadAndADelete_TellTheOwnersOtherTabs_AndAnAvatarTellsTheProfile()
+        {
+            var file = (await Files().UploadAsync(_alice.Id, FilePurpose.Attachment, "a.txt", Text("x"), 1, Ct)).Ok();
+            Assert.True((await Files().DeleteAsync(_alice.Id, file.Id, Ct)).Successful);
+            Assert.False((await Files().DeleteAsync(_bob.Id, file.Id, Ct)).Successful);
+            (await Files().SetAvatarAsync(_alice.Id, "me.png", new MemoryStream(Png), Png.Length, Ct)).Ok();
+
+            Guid[] alice = [_alice.Id];
+            Assert.Equal([("changed", file.Id, alice), ("removed", file.Id, alice)],
+                _changes.Of(DataKind.File).Take(2));
+            Assert.Equal([("changed", _alice.Id, alice)], _changes.Of(DataKind.User));
         }
 
         [Fact]

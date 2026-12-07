@@ -19,6 +19,7 @@ using EchoPhase.Security.BitMasks;
 using EchoPhase.Security.Cryptography.Vaults;
 using EchoPhase.Security.Hashers;
 using EchoPhase.Server.Services.Realtime;
+using EchoPhase.Types.Changes;
 using EchoPhase.Types.Claims;
 using EchoPhase.WebSockets;
 using EchoPhase.WebSockets.Cluster;
@@ -53,6 +54,7 @@ namespace EchoPhase.Server.Tests
         private readonly Replica _a;
         private readonly Replica _b;
         private readonly User _alice;
+        private readonly RecordingDataChanges _changes = new();
 
         public SessionGatewayCloseTests()
         {
@@ -92,6 +94,15 @@ namespace EchoPhase.Server.Tests
             Assert.Null(laptopSocket.ClosedWith);
             Assert.Equal(PrincipalValidity.SessionEnded, await _a.RevalidateAsync(phone.Principal));
             Assert.Equal(PrincipalValidity.Valid, await _a.RevalidateAsync(laptop.Principal));
+
+            // The sessions page of the user's other devices: two sign-ins, one gone.
+            Guid[] alice = [_alice.Id];
+            Assert.Equal(
+            [
+                ("changed", phone.SessionId, alice),
+                ("changed", laptop.SessionId, alice),
+                ("removed", phone.SessionId, alice),
+            ], _changes.Of(DataKind.Session));
         }
 
         [Fact]
@@ -265,6 +276,7 @@ namespace EchoPhase.Server.Tests
             services.AddScoped<IJwtTokenProvider, JwtTokenProvider>();
             services.AddScoped<ISessionProvider, SessionProvider>();
             services.AddScoped<ISessionEvents, SessionEventsNotifier>();
+            services.AddSingleton<IDataChangeEvents>(_changes);
             services.AddScoped<RefreshSignInManager>();
 
             services.AddSingleton<WebSocketConnectionManager>();
