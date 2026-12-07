@@ -12,4 +12,13 @@
     <WarningsAsErrors>$(WarningsAsErrors);CS1572;CS1573</WarningsAsErrors>
   </PropertyGroup>
 
+  <!-- Banned APIs: a use is a build error (RS0030 in .editorconfig). The
+       exceptions are in .editorconfig, by path, each with its reason. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Libraries.txt"
+                     Condition="'$(MSBuildProjectName)' != 'EchoPhase.Cli'" />
+  </ItemGroup>
+
 </Project>

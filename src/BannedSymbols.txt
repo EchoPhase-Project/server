@@ -1,0 +1,6 @@
+# Banned for every project under src/ (Microsoft.CodeAnalysis.BannedApiAnalyzers, RS0030).
+# The time comes from an injected TimeProvider: a fake time can then test it.
+P:System.DateTime.Now;Inject a TimeProvider and call GetLocalNow()
+P:System.DateTime.UtcNow;Inject a TimeProvider and call GetUtcNow()
+P:System.DateTimeOffset.Now;Inject a TimeProvider and call GetLocalNow()
+P:System.DateTimeOffset.UtcNow;Inject a TimeProvider and call GetUtcNow()

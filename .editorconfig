@@ -332,3 +332,16 @@ dotnet_diagnostic.CA2208.severity = suggestion
 dotnet_diagnostic.CA2242.severity = warning
 # Banned APIs
 dotnet_diagnostic.RS0030.severity = error
+
+# Banned API exceptions (src/BannedSymbols*.txt), each with its reason.
+# Entity defaults: a service sets the times from its TimeProvider.
+[src/EchoPhase.DAL.Postgres/Models/**.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+# The script functions now() and today(): the engine is pure and has no services.
+[src/EchoPhase.Scripting/Engine/Functions.Dates.cs]
+dotnet_diagnostic.RS0030.severity = none
+
+# Times and lines printed for a person reading a console log, not stored.
+[{src/EchoPhase.DAL.Scylla/Loggers/ConsoleQueryLogger.cs,src/EchoPhase.Server/Middlewares/RequestLoggingMiddleware.cs}]
+dotnet_diagnostic.RS0030.severity = none

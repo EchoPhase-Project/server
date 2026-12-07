@@ -27,6 +27,8 @@
     <PackageVersion Include="Microsoft.AspNetCore.Identity" Version="2.3.9" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.3" />
     <PackageVersion Include="Cronos" Version="0.11.1" />
+    <!-- Banned APIs (src/BannedSymbols*.txt): the system clock, the console in libraries, new HttpClient. -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="5.9.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Scripting" Version="5.9.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis" Version="5.9.0" />

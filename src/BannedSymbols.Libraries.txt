@@ -1,0 +1,10 @@
+# Banned for the libraries and the host, not for EchoPhase.Cli (its output is the console).
+# Logs go through ILogger: the console is the CLI's output, and stdout must stay clean.
+M:System.Console.Write(System.String);Log through ILogger
+M:System.Console.WriteLine(System.String);Log through ILogger
+M:System.Console.WriteLine;Log through ILogger
+P:System.Console.Out;Log through ILogger
+P:System.Console.Error;Log through ILogger
+# A named client from IHttpClientFactory: a timeout, pooled connections, no socket exhaustion.
+M:System.Net.Http.HttpClient.#ctor;Use IHttpClientFactory and a named client with a timeout
+M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler);Use IHttpClientFactory and a named client with a timeout
