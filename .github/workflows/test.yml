@@ -7,6 +7,10 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+# Read only by default; a job that needs more says so itself.
+permissions:
+  contents: read
+
 # Tools come from mise.toml / mise.lock through jdx/mise-action (it adds
 # --locked itself when mise.lock exists), the commands from mise-tasks/: the
 # same versions and commands as on a developer machine. Each job installs only
