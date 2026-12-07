@@ -5,7 +5,8 @@
     ":semanticCommits",
     ":semanticCommitTypeAll(build)",
     "group:allNonMajor",
-    "schedule:weekly"
+    "schedule:weekly",
+    "helpers:pinGitHubActionDigests"
   ],
   "timezone": "Europe/Moscow",
   "minimumReleaseAge": "3 days",
