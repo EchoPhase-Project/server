@@ -232,7 +232,7 @@ namespace EchoPhase.Notes
             await _db.SaveChangesAsync(ct);
             share.User = user;
             if (await _db.Notes.AsNoTracking().FirstOrDefaultAsync(n => n.Id == noteId, ct) is { } shared)
-                await ChangedAsync(shared, ct);
+                await ChangedAsync(shared, ct, rowChanged: false);
 
             if (isNew)
             {
@@ -262,7 +262,7 @@ namespace EchoPhase.Notes
             await _db.SaveChangesAsync(ct);
             await _changes.RemovedAsync(DataKind.Note, noteId, [sharedWith], ct);
             if (await _db.Notes.AsNoTracking().FirstOrDefaultAsync(n => n.Id == noteId, ct) is { } note)
-                await ChangedAsync(note, ct);
+                await ChangedAsync(note, ct, rowChanged: false);
             return ServiceResult.Success();
         }
 
@@ -401,8 +401,11 @@ namespace EchoPhase.Notes
                     .ToListAsync(ct),
             ];
 
-        private async Task ChangedAsync(Note note, CancellationToken ct)
-            => await _changes.ChangedAsync(DataKind.Note, note.Id, note.ConcurrencyStamp,
+        // `rowChanged`: false for a change beside the row (a share, an install
+        // count), whose stamp stays the same: then no stamp, so the users'
+        // tabs that hold that stamp load it again all the same.
+        private async Task ChangedAsync(Note note, CancellationToken ct, bool rowChanged = true)
+            => await _changes.ChangedAsync(DataKind.Note, note.Id, rowChanged ? note.ConcurrencyStamp : null,
                 await AudienceAsync(note, ct), ct);
 
         private async Task TellAsync(Func<Task> tell)

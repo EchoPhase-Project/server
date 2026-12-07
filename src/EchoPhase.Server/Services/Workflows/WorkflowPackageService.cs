@@ -402,7 +402,7 @@ namespace EchoPhase.Server.Services.Workflows
                 share = new WorkflowPackageShare { PackageId = id, UserId = user.Id, CreatedAt = Now() };
                 _db.WorkflowPackageShares.Add(share);
                 await _db.SaveChangesAsync(ct);
-                await ChangedAsync(owned.Value.Package, ct);
+                await ChangedAsync(owned.Value.Package, ct, rowChanged: false);
             }
             share.User = user;
             return ServiceResult<WorkflowPackageShare>.Success(share);
@@ -424,7 +424,7 @@ namespace EchoPhase.Server.Services.Workflows
             _db.WorkflowPackageShares.Remove(share);
             await _db.SaveChangesAsync(ct);
             await _changes.RemovedAsync(DataKind.Package, id, [sharedWith], ct);
-            await ChangedAsync(view.Package, ct);
+            await ChangedAsync(view.Package, ct, rowChanged: false);
             return ServiceResult.Success();
         }
 
@@ -502,7 +502,7 @@ namespace EchoPhase.Server.Services.Workflows
                 install.InstalledAt = now;
                 await _db.SaveChangesAsync(ct);
                 // One install more on the source's card.
-                await ChangedAsync(source, ct);
+                await ChangedAsync(source, ct, rowChanged: false);
             }
             await _changes.ChangedAsync(DataKind.Package, package.Id, package.ConcurrencyStamp, [userId], ct);
 
@@ -523,8 +523,11 @@ namespace EchoPhase.Server.Services.Workflows
                     .ToListAsync(ct),
             ];
 
-        private async Task ChangedAsync(WorkflowPackage package, CancellationToken ct)
-            => await _changes.ChangedAsync(DataKind.Package, package.Id, package.ConcurrencyStamp,
+        // `rowChanged`: false for a change beside the row (a share, an install
+        // count), whose stamp stays the same: then no stamp, so the users'
+        // tabs that hold that stamp load it again all the same.
+        private async Task ChangedAsync(WorkflowPackage package, CancellationToken ct, bool rowChanged = true)
+            => await _changes.ChangedAsync(DataKind.Package, package.Id, rowChanged ? package.ConcurrencyStamp : null,
                 await AudienceAsync(package, ct), ct);
 
         // The publish's workflows as a package version's content.

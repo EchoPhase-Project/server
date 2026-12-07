@@ -186,6 +186,10 @@ namespace EchoPhase.Server.Tests
                 ("changed", package, ann),
                 ("removed", package, ann),
             ], _changes.Of(DataKind.Package));
+            // The share and the leave do not save the package: no stamp.
+            var packageEvents = _changes.Sent.Where(e => e.Kind == DataKind.Package).ToList();
+            Assert.Null(packageEvents[1].Stamp);
+            Assert.Null(packageEvents[3].Stamp);
         }
 
         [Fact]

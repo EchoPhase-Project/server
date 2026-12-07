@@ -328,8 +328,11 @@ namespace EchoPhase.Server.Tests
                 ("changed", note.Id, Users(_alice, _bob)),
                 ("removed", note.Id, Users(_alice, _bob)),
             ], _changes.Of(DataKind.Note));
-            // The stamp after the save: a tab holding it knows the change.
+            // The stamp after the save: a tab holding it knows the change. A
+            // share does not save the note: no stamp, so every tab loads it.
             Assert.Equal(edited.ConcurrencyStamp, _changes.Sent[3].Stamp);
+            Assert.Null(_changes.Sent[1].Stamp);
+            Assert.Null(_changes.Sent[5].Stamp);
         }
 
         [Fact]
