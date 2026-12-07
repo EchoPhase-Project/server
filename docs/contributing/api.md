@@ -33,7 +33,8 @@ Use an existing controller as the reference
 ## Gateway events
 
 - Write each gateway event as a `sealed record` with
-  `[RealtimeEvent(type, intent)]` in `Server/Realtime/RealtimeEvents.cs`.
+  `[RealtimeEvent(type, intent)]` in `Server/Realtime/` (`RealtimeEvents.cs`,
+  or `DataChangeEvents.cs` for a change of the data).
   Add it to `RealtimeEvents.All`. Do not send an anonymous object.
   The OpenAPI and AsyncAPI documents use only this list.
 - Write `/// <param>` docs for the record and its data. These docs become

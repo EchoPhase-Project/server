@@ -11,7 +11,7 @@ namespace EchoPhase.Server.Realtime
     // access. Sent by RealtimeDataChanges (IDataChangeEvents).
 
     /// <param name="Id">The item.</param>
-    /// <param name="Stamp">Its concurrency stamp after the change; absent when it has none. Equal to the stamp held: the change is known already.</param>
+    /// <param name="Stamp">Its concurrency stamp after the change; null when it has none, or when the change is beside it (a share), so load the item again. Equal to the stamp held: the change is known already.</param>
     public sealed record ItemChangedData(Guid Id, Guid? Stamp);
 
     /// <param name="Id">The item.</param>
@@ -194,7 +194,7 @@ namespace EchoPhase.Server.Realtime
     }
 
     /// <summary>The user's profile changed (name, user name, picture, time zone): load it again.</summary>
-    /// <param name="User">The user's id.</param>
+    /// <param name="User">The user's id; its stamp is always null.</param>
     [RealtimeEvent(TypeName, Intents.Account)]
     public sealed record UserChangedEvent(ItemChangedData User)
     {
