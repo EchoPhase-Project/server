@@ -154,14 +154,14 @@ namespace EchoPhase.Files
                 query = query.Where(f => f.Purpose == kind);
             if (cursor is not null)
             {
-                if (OpaqueCursor.Decode(cursor, 1) is not [var last] || OpaqueCursor.Id(last) is not { } after)
-                    return Fail<FilePage>(FileErrors.Invalid, "The cursor is not one this list gave.", "cursor");
+                if (OpaqueCursor.IdOf(cursor) is not { } after)
+                    return Fail<FilePage>(FileErrors.Invalid, OpaqueCursor.NotGiven, "cursor");
                 query = query.Where(f => f.Id > after);
             }
             // One more than asked: whether there is a next page.
             var rows = await query.OrderBy(f => f.Id).Take(limit + 1).ToListAsync(cancellationToken);
             var page = rows.Take(limit).ToList();
-            var next = rows.Count > limit ? OpaqueCursor.Encode(page[^1].Id.ToString("N")) : null;
+            var next = rows.Count > limit ? OpaqueCursor.OfId(page[^1].Id) : null;
             return ServiceResult<FilePage>.Success(new FilePage(page, next));
         }
 

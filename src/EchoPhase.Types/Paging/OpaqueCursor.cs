@@ -17,6 +17,9 @@ namespace EchoPhase.Types.Paging
     {
         private const char Separator = '|';
 
+        /// <summary>The message of the 400 for a cursor a list did not give.</summary>
+        public const string NotGiven = "The cursor is not one this list gave.";
+
         public static string Encode(params string[] parts)
             => Base64Url.EncodeToString(Encoding.UTF8.GetBytes(string.Join(Separator, parts)));
 
@@ -48,5 +51,25 @@ namespace EchoPhase.Types.Paging
 
         /// <summary>A cursor value read as an id; null when it is not one.</summary>
         public static Guid? Id(string value) => Guid.TryParseExact(value, "N", out var id) ? id : null;
+
+        /// <summary>The cursor of a list ordered by id alone: the last item's id.</summary>
+        public static string OfId(Guid id) => Encode(id.ToString("N"));
+
+        /// <summary>The id of an <see cref="OfId"/> cursor; null when it is not one.</summary>
+        public static Guid? IdOf(string? cursor) => Decode(cursor, 1) is [var value] ? Id(value) : null;
+
+        /// <summary>
+        /// The cursor of a list ordered by a flag (pinned, own), then a time,
+        /// then the id: the last item's three values.
+        /// </summary>
+        public static string OfFlagTimeId(bool flag, DateTime time, Guid id)
+            => Encode(flag ? "1" : "0", Time(time), id.ToString("N"));
+
+        /// <summary>The values of an <see cref="OfFlagTimeId"/> cursor; null when it is not one.</summary>
+        public static (bool Flag, DateTime Time, Guid Id)? FlagTimeIdOf(string? cursor)
+            => Decode(cursor, 3) is [var flag and ("0" or "1"), var time, var id]
+               && Time(time) is { } at && Id(id) is { } value
+                ? (flag == "1", at, value)
+                : null;
     }
 }

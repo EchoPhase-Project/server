@@ -102,7 +102,7 @@ namespace EchoPhase.Server.Services.Workflows
             if (cursor is not null)
             {
                 if (MineCursor.Parse(cursor) is not { } after)
-                    return Fail<PackagePage>(ErrorCodes.Invalid, "The cursor is not one this list gave.", "cursor");
+                    return Fail<PackagePage>(ErrorCodes.Invalid, OpaqueCursor.NotGiven, "cursor");
                 // After the last one seen in (own, updated, id) order, all descending.
                 packages = packages.Where(p => (after.Own && p.OwnerId != userId)
                     || ((p.OwnerId == userId) == after.Own
@@ -125,14 +125,10 @@ namespace EchoPhase.Server.Services.Workflows
         // Where a page of the user's packages ended, opaque to clients.
         private sealed record MineCursor(bool Own, DateTime UpdatedAt, Guid Id)
         {
-            public override string ToString()
-                => OpaqueCursor.Encode(Own ? "1" : "0", OpaqueCursor.Time(UpdatedAt), Id.ToString("N"));
+            public override string ToString() => OpaqueCursor.OfFlagTimeId(Own, UpdatedAt, Id);
 
             public static MineCursor? Parse(string cursor)
-                => OpaqueCursor.Decode(cursor, 3) is [var own and ("0" or "1"), var time, var id]
-                   && OpaqueCursor.Time(time) is { } updatedAt && OpaqueCursor.Id(id) is { } value
-                    ? new MineCursor(own == "1", updatedAt, value)
-                    : null;
+                => OpaqueCursor.FlagTimeIdOf(cursor) is var (own, updatedAt, id) ? new MineCursor(own, updatedAt, id) : null;
         }
 
         /// <summary>
@@ -157,7 +153,7 @@ namespace EchoPhase.Server.Services.Workflows
             if (cursor is not null)
             {
                 if (ExploreCursor.Parse(cursor) is not { } after)
-                    return Fail<PackagePage>(ErrorCodes.Invalid, "The cursor is not one this list gave.", "cursor");
+                    return Fail<PackagePage>(ErrorCodes.Invalid, OpaqueCursor.NotGiven, "cursor");
                 // After the last one seen in (installs, updated, id) order, all descending.
                 packages = packages.Where(p => p.Installs.Count < after.Installs
                     || (p.Installs.Count == after.Installs

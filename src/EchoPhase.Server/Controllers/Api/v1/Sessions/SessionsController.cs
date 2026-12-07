@@ -10,6 +10,7 @@ using EchoPhase.Security.Authentication.Jwt.Providers;
 using EchoPhase.Security.Authorization.Attributes;
 using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Controllers.Api.v1.Common;
+using EchoPhase.Types.Paging;
 using EchoPhase.Types.Result;
 using Microsoft.AspNetCore.Mvc;
 
@@ -39,7 +40,7 @@ namespace EchoPhase.Server.Controllers.Api.v1.Sessions
             CancellationToken ct = default)
         {
             if (cursor is not null && CursorEncoder.Decode(cursor) is null)
-                return Failure(new ServiceError(ErrorCodes.Invalid, "The cursor is not one this list gave.", "cursor"));
+                return Failure(new ServiceError(ErrorCodes.Invalid, OpaqueCursor.NotGiven, "cursor"));
             var page = await _sessionProvider.GetSessionsAsync(User.GetUserId(),
                 new CursorOptions { After = cursor, Limit = limit }, ct);
             return Ok(new CursorPageResponse<SessionResponse>(

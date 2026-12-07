@@ -40,5 +40,18 @@ namespace EchoPhase.Types.Tests
             Assert.Null(OpaqueCursor.Time(value));
             Assert.Null(OpaqueCursor.Id(value));
         }
+
+        [Fact]
+        public void TheIdAndTheFlagTimeIdCursors_ReadBackWhatTheyHold_AndRefuseEachOther()
+        {
+            var id = Guid.NewGuid();
+            var at = new DateTime(2026, 12, 7, 10, 0, 0, DateTimeKind.Utc).AddTicks(7);
+
+            Assert.Equal(id, OpaqueCursor.IdOf(OpaqueCursor.OfId(id)));
+            Assert.Equal((true, at, id), OpaqueCursor.FlagTimeIdOf(OpaqueCursor.OfFlagTimeId(true, at, id)));
+            Assert.Null(OpaqueCursor.IdOf(OpaqueCursor.OfFlagTimeId(false, at, id)));
+            Assert.Null(OpaqueCursor.FlagTimeIdOf(OpaqueCursor.OfId(id)));
+            Assert.Null(OpaqueCursor.FlagTimeIdOf(OpaqueCursor.Encode("2", OpaqueCursor.Time(at), id.ToString("N"))));
+        }
     }
 }

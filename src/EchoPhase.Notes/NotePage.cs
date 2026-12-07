@@ -15,13 +15,10 @@ namespace EchoPhase.Notes
     public sealed record NoteCursor(bool Pinned, DateTime UpdatedAt, Guid Id)
     {
         public static string Encode(NoteCursor cursor)
-            => OpaqueCursor.Encode(cursor.Pinned ? "1" : "0", OpaqueCursor.Time(cursor.UpdatedAt), cursor.Id.ToString("N"));
+            => OpaqueCursor.OfFlagTimeId(cursor.Pinned, cursor.UpdatedAt, cursor.Id);
 
         /// <summary>The cursor, or null for one that cannot be read.</summary>
         public static NoteCursor? Decode(string? text)
-            => OpaqueCursor.Decode(text, 3) is [var pinned and ("0" or "1"), var time, var id]
-               && OpaqueCursor.Time(time) is { } updatedAt && OpaqueCursor.Id(id) is { } value
-                ? new NoteCursor(pinned == "1", updatedAt, value)
-                : null;
+            => OpaqueCursor.FlagTimeIdOf(text) is var (pinned, updatedAt, id) ? new NoteCursor(pinned, updatedAt, id) : null;
     }
 }

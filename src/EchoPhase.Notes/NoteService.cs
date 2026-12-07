@@ -5,6 +5,7 @@ using EchoPhase.DAL.Postgres;
 using EchoPhase.DAL.Postgres.Configurations;
 using EchoPhase.DAL.Postgres.Models;
 using EchoPhase.Types.Changes;
+using EchoPhase.Types.Paging;
 using EchoPhase.Types.Result;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -78,7 +79,7 @@ namespace EchoPhase.Notes
         {
             NoteCursor? after = null;
             if (cursor is not null && (after = NoteCursor.Decode(cursor)) is null)
-                return Fail<NotePage>(NoteErrors.Invalid, "The cursor is not one this list gave.", "cursor");
+                return Fail<NotePage>(NoteErrors.Invalid, OpaqueCursor.NotGiven, "cursor");
             var size = Math.Clamp(limit, 1, MaxPage);
             var notes = _db.Notes.AsNoTracking()
                 .Where(n => n.OwnerId == userId || n.Shares.Any(s => s.UserId == userId));

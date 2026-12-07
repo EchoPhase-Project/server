@@ -43,13 +43,13 @@ namespace EchoPhase.Server.Controllers.Api.v1.Notifications
             Guid? after = null;
             if (cursor is not null)
             {
-                if (OpaqueCursor.Decode(cursor, 1) is not [var last] || OpaqueCursor.Id(last) is not { } id)
-                    return Failure(new ServiceError(ErrorCodes.Invalid, "The cursor is not one this list gave.", "cursor"));
+                if (OpaqueCursor.IdOf(cursor) is not { } id)
+                    return Failure(new ServiceError(ErrorCodes.Invalid, OpaqueCursor.NotGiven, "cursor"));
                 after = id;
             }
             var inbox = await _notifications.InboxAsync(User.GetUserId(), limit, after, ct);
             return Ok(new NotificationInboxResponse(inbox.Items.Select(NotificationResponse.From).ToList(),
-                inbox.Next is { } next ? OpaqueCursor.Encode(next.ToString("N")) : null, inbox.Unread));
+                inbox.Next is { } next ? OpaqueCursor.OfId(next) : null, inbox.Unread));
         }
 
         [HttpPost("{id:guid}/read")]
