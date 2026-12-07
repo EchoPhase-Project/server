@@ -80,10 +80,12 @@ namespace EchoPhase.Cli.Commands.User.ApiClients
     public class CreateCommand : AsyncCommand<CreateSettings>
     {
         private readonly UserRepository _users;
+        private readonly TimeProvider _time;
         private readonly IApiClientService _clients;
 
-        public CreateCommand(UserRepository users, IApiClientService clients)
+        public CreateCommand(UserRepository users, IApiClientService clients, TimeProvider time)
         {
+            _time = time;
             _users = users;
             _clients = clients;
         }
@@ -101,7 +103,7 @@ namespace EchoPhase.Cli.Commands.User.ApiClients
                     g => g.SelectMany(p => p[1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                           .Distinct(StringComparer.Ordinal).ToArray(),
                     StringComparer.Ordinal);
-            DateTimeOffset? expiresAt = settings.ExpiresInDays is { } days ? DateTimeOffset.UtcNow.AddDays(days) : null;
+            DateTimeOffset? expiresAt = settings.ExpiresInDays is { } days ? _time.GetUtcNow().AddDays(days) : null;
 
             var result = await _clients.CreateAsync(user.Id, settings.ClientName, new ApiClientGrant(permissions), expiresAt, cancellationToken);
             if (!result.Successful)

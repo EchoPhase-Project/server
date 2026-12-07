@@ -51,13 +51,16 @@ namespace EchoPhase.Server.Services.Workflows
         private readonly ConcurrentDictionary<Guid, DiscordWebSocketSubscription> _subscriptions = new();
         // connections that failed for good, and until when not to reopen them
         private readonly ConcurrentDictionary<(Guid UserId, string Connection), DateTimeOffset> _failed = new();
+        private readonly TimeProvider _time;
 
         public DiscordTriggerService(
-            DiscordWebSocketManager gateway, IServiceScopeFactory scopes, ILogger<DiscordTriggerService> logger)
+            DiscordWebSocketManager gateway, IServiceScopeFactory scopes, ILogger<DiscordTriggerService> logger,
+            TimeProvider time)
         {
             _gateway = gateway;
             _scopes = scopes;
             _logger = logger;
+            _time = time;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -166,7 +169,7 @@ namespace EchoPhase.Server.Services.Workflows
                 {
                     if (_open.ContainsKey((userId, name)))
                         continue;
-                    if (_failed.TryGetValue((userId, name), out var until) && until > DateTimeOffset.UtcNow)
+                    if (_failed.TryGetValue((userId, name), out var until) && until > _time.GetUtcNow())
                         continue;
 
                     var credential = await connections.ResolveAsync(new ConnectionRef(userId, name), ConnectionProviders.Discord, ct);
@@ -230,7 +233,7 @@ namespace EchoPhase.Server.Services.Workflows
             if (_open.TryGetValue(key, out var open) && open.Id == failure.ConnectionId)
             {
                 _open.TryRemove(key, out _);
-                _failed[key] = DateTimeOffset.UtcNow + FailureHold;
+                _failed[key] = _time.GetUtcNow() + FailureHold;
             }
             return Task.CompletedTask;
         }
