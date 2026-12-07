@@ -114,19 +114,6 @@ namespace EchoPhase.Server.Extensions
                         .AllowAnyOrigin()
                         .AllowAnyMethod()
                         .AllowAnyHeader());
-
-                options.AddPolicy("AllowSpecificOrigin",
-                    builder => builder
-                        .WithOrigins("https://twitch.app")
-                        .AllowAnyMethod()
-                        .AllowAnyHeader()
-                        .AllowCredentials());
-
-                options.AddPolicy("AllowLocalhost",
-                    builder => builder
-                        .WithOrigins("https://localhost")
-                        .AllowAnyHeader()
-                        .AllowAnyMethod());
             });
 
             return services;
