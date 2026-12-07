@@ -2,7 +2,6 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using EchoPhase.DAL.Scylla.Entities;
-using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Interfaces.Services;
 using EchoPhase.Server.Realtime;
 
@@ -41,7 +40,7 @@ namespace EchoPhase.Server.Services.Blocks
             => _events.SendMessageToUsersAsync(
                 new HashSet<Guid> { userId },
                 message,
-                new HashSet<string> { Intents.Blocks },
+                RealtimeEvents.IntentsOf<T>(),
                 ct);
     }
 }

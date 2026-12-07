@@ -9,7 +9,7 @@ namespace EchoPhase.Server.Services.Realtime
 {
     /// <summary>
     /// Sends the gateway events for changes of the data
-    /// (<see cref="DataChangeEvents"/>): to the users who may read the item,
+    /// (DataChangeEvents.cs): to the users who may read the item,
     /// with the intent of its kind, over the gateway only (not to webhooks:
     /// they are for what happens, not for the state of the user's pages). A
     /// failure is logged, never thrown: the change is saved already, and the
@@ -68,11 +68,9 @@ namespace EchoPhase.Server.Services.Realtime
         {
             if (audience.Count == 0)
                 return;
-            var intent = message.GetType().GetCustomAttributes(typeof(RealtimeEventAttribute), false)
-                .OfType<RealtimeEventAttribute>().Single().Intent;
             try
             {
-                await _sockets.SendMessageToUsersAsync(new HashSet<Guid>(audience), message, new HashSet<string> { intent }, ct);
+                await _sockets.SendMessageToUsersAsync(new HashSet<Guid>(audience), message, RealtimeEvents.IntentsOf(message), ct);
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {

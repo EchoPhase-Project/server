@@ -1,7 +1,6 @@
 // Copyright (c) 2025-2026 EchoPhase. Licensed under the BSD-3-Clause License.
 // See the LICENCE file in the repository root for full licence text.
 
-using System.Reflection;
 using System.Text.Json.Nodes;
 using EchoPhase.Server.Realtime;
 using EchoPhase.WebSockets.Constants;
@@ -34,8 +33,7 @@ namespace EchoPhase.Server.OpenApi
 
             foreach (var type in RealtimeEvents.All)
             {
-                var attribute = type.GetCustomAttribute<RealtimeEventAttribute>()
-                    ?? throw new InvalidOperationException($"{type.Name} is listed as an event but has no [RealtimeEvent].");
+                var attribute = RealtimeEvents.AttributeOf(type);
                 context.SchemaGenerator.GenerateSchema(type, context.SchemaRepository);
                 if (!context.SchemaRepository.Schemas.TryGetValue(type.Name, out var generated) || generated is not OpenApiSchema schema)
                     throw new InvalidOperationException($"No schema was made for the event {type.Name}.");

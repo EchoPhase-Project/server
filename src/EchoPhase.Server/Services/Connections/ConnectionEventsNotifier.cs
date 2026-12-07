@@ -3,7 +3,6 @@
 
 using EchoPhase.Connections.Models;
 using EchoPhase.Connections.Services;
-using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Interfaces.Services;
 using EchoPhase.Server.Realtime;
 
@@ -25,7 +24,7 @@ namespace EchoPhase.Server.Services.Connections
             => _events.SendMessageToUsersAsync(
                 new HashSet<Guid> { userId },
                 new ConnectionReauthRequiredEvent(connection),
-                new HashSet<string> { Intents.Connections },
+                RealtimeEvents.IntentsOf<ConnectionReauthRequiredEvent>(),
                 ct);
     }
 }

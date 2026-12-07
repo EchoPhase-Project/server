@@ -1,6 +1,8 @@
 // Copyright (c) 2025-2026 EchoPhase. Licensed under the BSD-3-Clause License.
 // See the LICENCE file in the repository root for full licence text.
 
+using System.Collections.Concurrent;
+using System.Reflection;
 using EchoPhase.Connections.Models;
 using EchoPhase.Security.Authentication.Impersonation;
 using EchoPhase.Security.BitMasks.Constants;
@@ -30,6 +32,22 @@ namespace EchoPhase.Server.Realtime
     /// <summary>The gateway's events, in one list: the contract is made from it.</summary>
     public static class RealtimeEvents
     {
+        private static readonly ConcurrentDictionary<Type, RealtimeEventAttribute> Attributes = new();
+
+        /// <summary>The [RealtimeEvent] of an event record; throws for a type that is not one.</summary>
+        public static RealtimeEventAttribute AttributeOf(Type type)
+            => Attributes.GetOrAdd(type, t => t.GetCustomAttribute<RealtimeEventAttribute>()
+                ?? throw new InvalidOperationException($"{t.Name} is not a gateway event: it has no [RealtimeEvent]."));
+
+        /// <summary>
+        /// The intents a connection needs to get this event, from its record:
+        /// the one place, so the sender and the contract cannot differ.
+        /// </summary>
+        public static HashSet<string> IntentsOf(object message) => [AttributeOf(message.GetType()).Intent];
+
+        /// <inheritdoc cref="IntentsOf(object)"/>
+        public static HashSet<string> IntentsOf<TEvent>() => [AttributeOf(typeof(TEvent)).Intent];
+
         public static readonly IReadOnlyList<Type> All =
         [
             typeof(BlockRunStartedEvent),

@@ -1,7 +1,6 @@
 // Copyright (c) 2025-2026 EchoPhase. Licensed under the BSD-3-Clause License.
 // See the LICENCE file in the repository root for full licence text.
 
-using System.Reflection;
 using ByteBard.AsyncAPI;
 using ByteBard.AsyncAPI.Models;
 using EchoPhase.Cli.Commands.Contract;
@@ -57,8 +56,7 @@ namespace EchoPhase.Server.Realtime
                 messages[op.ToString()] = Protocol(op, payload, summary);
             foreach (var type in RealtimeEvents.All)
             {
-                var attribute = type.GetCustomAttribute<RealtimeEventAttribute>()
-                    ?? throw new InvalidOperationException($"{type.Name} is listed as an event but has no [RealtimeEvent].");
+                var attribute = RealtimeEvents.AttributeOf(type);
                 messages[type.Name] = new AsyncApiMessage
                 {
                     Name = attribute.Type,

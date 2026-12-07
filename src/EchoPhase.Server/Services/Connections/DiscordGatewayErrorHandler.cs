@@ -5,7 +5,6 @@ using EchoPhase.Clients.Abstractions;
 using EchoPhase.Clients.Discord.WebSocket;
 using EchoPhase.Connections;
 using EchoPhase.Connections.Services;
-using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Interfaces.Services;
 using EchoPhase.Server.Realtime;
 
@@ -59,7 +58,7 @@ namespace EchoPhase.Server.Services.Connections
                 [failure.UserId],
                 new DiscordGatewayFailedEvent(new DiscordGatewayFailedData(
                     failure.ConnectionId, failure.TokenName, failure.CloseCode, failure.Message)),
-                [Intents.Connections],
+                RealtimeEvents.IntentsOf<DiscordGatewayFailedEvent>(),
                 ct);
 
             _logger.LogWarning("Told user {UserId} that Discord gateway {Connection} stopped: {Message}",

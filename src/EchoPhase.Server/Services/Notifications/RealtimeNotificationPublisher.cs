@@ -3,7 +3,6 @@
 
 using EchoPhase.DAL.Scylla.Entities;
 using EchoPhase.Notifications;
-using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Controllers.Api.v1.Notifications;
 using EchoPhase.Server.Interfaces.Services;
 using EchoPhase.Server.Realtime;
@@ -27,7 +26,7 @@ namespace EchoPhase.Server.Services.Notifications
             => _events.SendMessageToUsersAsync(
                 new HashSet<Guid> { notification.UserId },
                 new NotificationCreatedEvent(NotificationResponse.From(notification)),
-                new HashSet<string> { Intents.Notifications },
+                RealtimeEvents.IntentsOf<NotificationCreatedEvent>(),
                 ct);
     }
 }

@@ -2,7 +2,6 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using EchoPhase.Security.Authentication.Impersonation;
-using EchoPhase.Security.BitMasks.Constants;
 using EchoPhase.Server.Interfaces.Services;
 using EchoPhase.Server.Realtime;
 
@@ -24,7 +23,7 @@ namespace EchoPhase.Server.Services.Impersonation
             => _events.SendMessageToUsersAsync(
                 new HashSet<Guid> { targetId },
                 new ImpersonationStartedEvent(notice),
-                new HashSet<string> { Intents.Impersonation },
+                RealtimeEvents.IntentsOf<ImpersonationStartedEvent>(),
                 ct);
     }
 }
