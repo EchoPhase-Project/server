@@ -98,20 +98,23 @@ namespace EchoPhase.Server.Idempotency
             {
                 var executed = await next();
                 http.Response.Body = original;
-                buffer.Position = 0;
-                await buffer.CopyToAsync(original, ct);
 
+                // Kept before the answer goes out, and not with the request's
+                // token: an answer the client did not get must still be kept,
+                // so its retry gets it instead of running the action again.
                 var failed = executed.Exception is not null && !executed.ExceptionHandled;
-                if (!failed && http.Response.StatusCode < 500 && buffer.Length <= MaxKeptBody)
+                if (!failed && Keeps(http.Response.StatusCode) && buffer.Length <= MaxKeptBody)
                 {
                     var headers = http.Response.Headers
                         .Where(h => !NotKept.Contains(h.Key))
                         .ToDictionary(h => h.Key, h => h.Value.ToString(), StringComparer.OrdinalIgnoreCase);
-                    // Not the request's token: a lost answer must still be kept.
                     await _store.CompleteAsync(key, bodyHash,
                         new IdempotentResponse(http.Response.StatusCode, headers, buffer.ToArray()), Kept, CancellationToken.None);
                     kept = true;
                 }
+
+                buffer.Position = 0;
+                await buffer.CopyToAsync(original, ct);
             }
             finally
             {
@@ -120,6 +123,12 @@ namespace EchoPhase.Server.Idempotency
                     await _store.AbandonAsync(key, CancellationToken.None);
             }
         }
+
+        // An answer the action decided: not a server error (5xx), and not a
+        // refusal of the request itself (401, 403: a stale CSRF token or a
+        // session), which a retry with the same key may get past.
+        private static bool Keeps(int status)
+            => status < 500 && status != StatusCodes.Status401Unauthorized && status != StatusCodes.Status403Forbidden;
 
         // Whom the key belongs to, and the key itself (null: none sent).
         private async Task<(string Owner, string? Value)> KeyOfAsync(HttpContext http, CancellationToken ct)

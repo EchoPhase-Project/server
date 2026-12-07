@@ -46,19 +46,31 @@ namespace EchoPhase.Server.Tests
         }
 
         // Runs the request through the filter; the action answers 201 with run N, or `status`.
+        // `dropped`: the client goes away after the action ran, before its answer arrives.
         private async Task<(int Status, string Body, IActionResult? Result, HttpContext Http)> SendAsync(
-            HttpContext http, IdempotencySource source = IdempotencySource.User, int status = 201)
+            HttpContext http, IdempotencySource source = IdempotencySource.User, int status = 201, bool dropped = false)
         {
+            using var aborted = new CancellationTokenSource();
+            http.RequestAborted = aborted.Token;
             var action = new ActionContext(http, new RouteData(), new ActionDescriptor());
             var context = new ResourceExecutingContext(action, [], new List<IValueProviderFactory>());
-            await Filter(source).OnResourceExecutionAsync(context, async () =>
+            try
             {
-                _runs++;
-                http.Response.StatusCode = status;
-                http.Response.ContentType = "application/json";
-                await http.Response.WriteAsync($"{{\"run\":{_runs}}}");
-                return new ResourceExecutedContext(action, []);
-            });
+                await Filter(source).OnResourceExecutionAsync(context, async () =>
+                {
+                    _runs++;
+                    http.Response.StatusCode = status;
+                    http.Response.ContentType = "application/json";
+                    await http.Response.WriteAsync($"{{\"run\":{_runs}}}");
+                    if (dropped)
+                        await aborted.CancelAsync();
+                    return new ResourceExecutedContext(action, []);
+                });
+            }
+            catch (OperationCanceledException) when (dropped)
+            {
+                // The client is gone: nobody reads this answer.
+            }
             if (context.Result is { } result and not ObjectResult)
                 await result.ExecuteResultAsync(action);
             var body = Encoding.UTF8.GetString(((MemoryStream)http.Response.Body).ToArray());
@@ -87,6 +99,28 @@ namespace EchoPhase.Server.Tests
             Assert.Equal(first.Body, again.Body);
             Assert.Equal("true", again.Http.Response.Headers[IdempotencyFilter.ReplayedHeader]);
             Assert.Equal("application/json", again.Http.Response.ContentType);
+        }
+
+        [Fact]
+        public async Task AnAnswerTheClientDidNotGet_IsStillKept()
+        {
+            await SendAsync(Request(_ann, "{\"t\":1}", "k1"), dropped: true);
+            var again = await SendAsync(Request(_ann, "{\"t\":1}", "k1"));
+
+            Assert.Equal(1, _runs);
+            Assert.Equal((201, "{\"run\":1}"), (again.Status, again.Body));
+            Assert.Equal("true", again.Http.Response.Headers[IdempotencyFilter.ReplayedHeader]);
+        }
+
+        [Theory]
+        [InlineData(401)]
+        [InlineData(403)]
+        public async Task ARefusedRequest_IsNotKept_SoItsRetryRuns(int status)
+        {
+            await SendAsync(Request(_ann, "{}", "k1"), status: status);
+            await SendAsync(Request(_ann, "{}", "k1"));
+
+            Assert.Equal(2, _runs);
         }
 
         [Fact]
