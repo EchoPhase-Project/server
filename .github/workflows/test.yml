@@ -110,6 +110,9 @@ jobs:
     name: API contract
     runs-on: ubuntu-latest
     needs: test
+    # It runs the AsyncAPI CLI through npx (dependencies not locked): read only.
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout repository
@@ -117,6 +120,7 @@ jobs:
         with:
           # The contract check finds this build's series from the tags.
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up tools
         uses: jdx/mise-action@v5

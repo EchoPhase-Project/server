@@ -46,13 +46,6 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Log in to GHCR
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          echo "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-
       # Same rule as the in-cluster pipeline: no breaking change within the
       # release's compatibility series (the version is the tag's: the
       # checkout is shallow, without the history the script would read).
@@ -65,6 +58,16 @@ jobs:
           ECHOPHASE_VERSION="${CONTRACT_VERSION#v}" mise run asyncapi
           scripts/asyncapi.sh validate artifacts/asyncapi.json
           CONTRACT_VERSION="${CONTRACT_VERSION#v}" scripts/contract-check.sh "$REGISTRY/openapi" artifacts/openapi.json
+
+      # After the contract step: that one runs the AsyncAPI CLI through npx
+      # (its dependencies are not locked), and must not see the token that
+      # can write packages.
+      - name: Log in to GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          echo "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
       - name: Server image
         id: server
