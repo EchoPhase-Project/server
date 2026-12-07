@@ -223,6 +223,9 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
         [RequirePermission(Resources.Workflows, Permissions.Create)]
         [ProducesResponseType<PackageResponse>(StatusCodes.Status201Created)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
+        [Idempotent]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status422UnprocessableEntity)]
         public async Task<IActionResult> Create([FromBody] PackageRequest dto, CancellationToken ct)
         {
             var result = await _packages.CreateAsync(User.GetUserId(), dto.ToInput(), ct);

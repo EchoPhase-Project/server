@@ -4,6 +4,7 @@
 using System.Reflection;
 using System.Text.Json;
 using EchoPhase.Server.Controllers.Api;
+using EchoPhase.Server.Idempotency;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
@@ -44,6 +45,29 @@ namespace EchoPhase.Server.Tests
                 .Order(StringComparer.Ordinal)
                 .ToList();
             Assert.True(others.Count == 0, "Derive these from ApiControllerBase:\n" + string.Join("\n", others));
+        }
+
+        /// <summary>
+        /// An [Idempotent] action answers 409 (the first call still runs) and
+        /// 422 (the key with another body): the contract must say so.
+        /// </summary>
+        [Fact]
+        public void EveryIdempotentAction_Declares409And422()
+        {
+            var missing = Controllers()
+                .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+                .Where(m => m.GetCustomAttribute<IdempotentAttribute>() is not null)
+                .Where(m =>
+                {
+                    var statuses = m.GetCustomAttributes<ProducesResponseTypeAttribute>().Select(p => p.StatusCode).ToHashSet();
+                    return !statuses.Contains(StatusCodes.Status409Conflict) || !statuses.Contains(StatusCodes.Status422UnprocessableEntity);
+                })
+                .Select(m => $"{m.DeclaringType?.Name}.{m.Name}")
+                .ToList();
+
+            Assert.True(missing.Count == 0, "Declare 409 and 422 on:\n" + string.Join("\n", missing));
+            Assert.NotEmpty(Controllers().SelectMany(t => t.GetMethods())
+                .Where(m => m.GetCustomAttribute<IdempotentAttribute>() is not null));
         }
 
         [Fact]

@@ -63,6 +63,9 @@ namespace EchoPhase.Server.Controllers.Api.v1.Workflows
         [ProducesResponseType<WorkflowResponse>(StatusCodes.Status201Created)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status404NotFound)]
+        [Idempotent]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status422UnprocessableEntity)]
         public async Task<IActionResult> Create([FromBody] SaveWorkflowRequest dto, CancellationToken ct = default)
         {
             var result = await _workflows.CreateAsync(User.GetUserId(), User.GetActorId(), dto.PackageId, dto.Name, dto.Program,

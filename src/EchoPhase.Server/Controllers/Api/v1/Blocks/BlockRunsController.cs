@@ -120,6 +120,8 @@ namespace EchoPhase.Server.Controllers.Api.v1.Blocks
         [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status404NotFound)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status409Conflict)]
+        [Idempotent]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status422UnprocessableEntity)]
         public async Task<IActionResult> Retry(Guid runId, [FromQuery] string workflow = "original", CancellationToken ct = default)
         {
             if (workflow is not ("original" or "current"))
