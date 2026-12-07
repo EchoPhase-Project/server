@@ -72,7 +72,6 @@ namespace EchoPhase.Notifications
             return notification;
         }
 
-        /// <summary>The user's newest notifications and how many of them are unread.</summary>
         /// <summary>
         /// A page of the user's notifications, newest first: the first page, or
         /// those older than <paramref name="after"/> (the last one of the page
@@ -106,7 +105,10 @@ namespace EchoPhase.Notifications
         {
             var unread = (await _store.ListAsync(userId, _options.InboxSize, ct: ct)).Where(n => !n.Read).ToList();
             foreach (var notification in unread)
-                await MarkAsync(notification, ct);
+                await MarkAsync(notification, ct, tell: false);
+            // One event for all of them: the other tabs load the inbox once.
+            if (unread.Count > 0)
+                await _changes.ChangedAsync(DataKind.Notification, unread[0].Id, null, [userId], ct);
             return unread.Count;
         }
 
@@ -121,7 +123,7 @@ namespace EchoPhase.Notifications
         }
 
         // Rewritten with the time it has left, so reading does not extend its life.
-        private async Task MarkAsync(Notification notification, CancellationToken ct)
+        private async Task MarkAsync(Notification notification, CancellationToken ct, bool tell = true)
         {
             if (notification.Read)
                 return;
@@ -131,7 +133,8 @@ namespace EchoPhase.Notifications
             notification.Read = true;
             await _store.SaveAsync(notification, left, ct);
             // The bell in the user's other tabs: one unread less.
-            await _changes.ChangedAsync(DataKind.Notification, notification.Id, null, [notification.UserId], ct);
+            if (tell)
+                await _changes.ChangedAsync(DataKind.Notification, notification.Id, null, [notification.UserId], ct);
         }
 
         private static string Cut(string? text, int max)

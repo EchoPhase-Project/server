@@ -5,6 +5,7 @@ using EchoPhase.Configuration.Notifications;
 using EchoPhase.DAL.Scylla.Entities;
 using EchoPhase.Notifications;
 using EchoPhase.Server.Controllers.Api.v1.Notifications;
+using EchoPhase.Types.Changes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -20,6 +21,7 @@ namespace EchoPhase.Server.Tests
         private readonly RecordingPublisher _publisher = new();
         private readonly NotificationsOptions _options = new() { Ttl = TimeSpan.FromDays(30), InboxSize = 3 };
         private readonly Guid _user = Guid.NewGuid();
+        private readonly RecordingDataChanges _changes = new();
 
         public NotificationServiceTests()
         {
@@ -32,7 +34,7 @@ namespace EchoPhase.Server.Tests
         private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
         private NotificationService Service() =>
-            new(_store, _publisher, Options.Create(_options), _time, NullLogger<NotificationService>.Instance);
+            new(_store, _publisher, Options.Create(_options), _time, NullLogger<NotificationService>.Instance, _changes);
 
         private Task<Notification> Send(string title = "Hi", string link = "")
             => Service().SendAsync(_user, new NotificationMessage(NotificationKinds.Workflow, title, "body", link,
@@ -48,6 +50,27 @@ namespace EchoPhase.Server.Tests
             Assert.Equal(1, inbox.Unread);
             Assert.Equal(sent.Id, Assert.Single(_publisher.Published).Id);
             Assert.Equal("v", NotificationResponse.From(sent).Params["k"]);
+        }
+
+        [Fact]
+        public async Task ReadAndDelete_TellTheUsersOtherTabs_AndMarkAllReadTellsOnce()
+        {
+            var a = await Send("a");
+            var b = await Send("b");
+            var c = await Send("c");
+
+            Assert.True((await Service().MarkReadAsync(_user, a.Id, Ct)).Successful);
+            Assert.True((await Service().DeleteAsync(_user, b.Id, Ct)).Successful);
+            Assert.False((await Service().DeleteAsync(_user, Guid.NewGuid(), Ct)).Successful);
+            await Service().MarkAllReadAsync(_user, Ct);
+
+            Guid[] user = [_user];
+            Assert.Equal(
+            [
+                ("changed", a.Id, user),
+                ("removed", b.Id, user),
+                ("changed", c.Id, user),
+            ], _changes.Of(DataKind.Notification));
         }
 
         [Fact]
