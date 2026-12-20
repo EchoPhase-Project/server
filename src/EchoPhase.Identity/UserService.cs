@@ -144,9 +144,6 @@ namespace EchoPhase.Identity
             return result;
         }
 
-        public Task<IdentityResult> DeleteUserAsync(User user)
-            => _userManager.DeleteAsync(user);
-
         public async Task<User?> GetAsync(ClaimsPrincipal principal)
         {
             string? sub = principal.FindFirstValue(JwtRegisteredClaimNames.Sub);
@@ -246,12 +243,6 @@ namespace EchoPhase.Identity
             return root
                 ? Path.Combine(_environment.ContentRootPath, result)
                 : result;
-        }
-
-        public async Task<IdentityResult> UpdateSecurityStampAsync(User user)
-        {
-            await _cacheContext.Entry<SecurityStamp>(user.Id.ToString()).RemoveAsync();
-            return await _userManager.UpdateSecurityStampAsync(user);
         }
     }
 }

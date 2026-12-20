@@ -23,7 +23,6 @@ namespace EchoPhase.Identity
         /// not taken); sessions survive it, tokens carry the user's id.
         /// </summary>
         Task<IdentityResult> UpdateProfileAsync(User user, string? name, string? timeZone, string? username = null);
-        Task<IdentityResult> DeleteUserAsync(User user);
         Task<User?> GetAsync(ClaimsPrincipal userPrincipal);
         Task<string> GetOrSetCodeAsync(User user);
         Task<IDictionary<Guid, string>> GetOrSetCodesAsync(params IEnumerable<User> users);
@@ -32,6 +31,5 @@ namespace EchoPhase.Identity
         bool UserExists(Guid id);
         bool UserExists(string username);
         string GetProfileImagePath(Guid userId, string filename, bool root = false);
-        Task<IdentityResult> UpdateSecurityStampAsync(User user);
     }
 }
