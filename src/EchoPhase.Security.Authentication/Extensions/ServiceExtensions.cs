@@ -4,6 +4,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using EchoPhase.DAL.Postgres;
 using EchoPhase.DAL.Postgres.Models;
+using EchoPhase.Security.Authentication.Accounts;
 using EchoPhase.Security.Authentication.ApiClients;
 using EchoPhase.Security.Authentication.Impersonation;
 using EchoPhase.Security.Authentication.Jwt;
@@ -88,6 +89,7 @@ namespace EchoPhase.Security.Authentication.Extensions
             services.AddScoped<IApiClientService, ApiClientService>();
             services.TryAddScoped<IImpersonationEvents, NullImpersonationEvents>();
             services.AddScoped<IImpersonationService, ImpersonationService>();
+            services.AddScoped<IAccountAdminService, AccountAdminService>();
             services.TryAddScoped<ISessionEvents, NullSessionEvents>();
             services.AddScoped<ISessionProvider, SessionProvider>();
             services.AddScoped<IAuthenticationService, AuthenticationService>();
