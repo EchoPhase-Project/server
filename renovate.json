@@ -5,18 +5,33 @@
     ":semanticCommits",
     ":semanticCommitTypeAll(build)",
     "group:allNonMajor",
-    "schedule:weekly",
     "helpers:pinGitHubActionDigests"
   ],
+  "schedule": ["on monday"],
   "timezone": "Europe/Moscow",
   "minimumReleaseAge": "3 days",
   "lockFileMaintenance": {
     "enabled": true,
     "schedule": [
-      "before 6am on monday"
+      "on monday"
     ]
   },
   "packageRules": [
+    {
+      "description": "Stay on .NET 10 (LTS) until .NET 12 (LTS): no .NET 11 majors. Remove with the move to .NET 12 (todo/server/dotnet-12.md)",
+      "matchPackageNames": [
+        "Microsoft.AspNetCore.**",
+        "Microsoft.EntityFrameworkCore**",
+        "Microsoft.Extensions.**",
+        "Microsoft.Bcl.**",
+        "System.**",
+        "Npgsql.**",
+        "dotnet-ef",
+        "dotnet",
+        "mcr.microsoft.com/dotnet/**"
+      ],
+      "allowedVersions": "<11"
+    },
     {
       "description": "CI and pipeline images: ci(deps)",
       "matchManagers": [
