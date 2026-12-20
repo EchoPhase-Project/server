@@ -37,6 +37,11 @@ namespace EchoPhase.Cli.Commands.Prune
     /// a record (left behind by a failed delete).
     /// Meant for a CronJob.
     /// </summary>
+    /// <remarks>
+    /// Deletes in the database directly, not through the services the API
+    /// uses: maintenance that has no API action and must run without one.
+    /// It sends no data change events.
+    /// </remarks>
     public class PruneCommand : AsyncCommand<PruneSettings>
     {
         private readonly PostgresContext _db;

@@ -32,3 +32,19 @@ All commands are in `EchoPhase.Cli`. Do not put a command in `Server`:
 operations that the command uses. Implement the interface in `Server` and
 register it in `Startup.cs`. `IWorkflowEditor` and `WorkflowEditor` show this
 pattern.
+
+### A command that changes data
+
+If a command changes data, call the same service as the API. Do not write to
+the database, and do not call `UserManager` directly. Then the permission
+checks, the audit, the data change events, and the session revocation are
+the same for the webapp, the CLI, and other clients.
+
+Some maintenance commands must work when the API does not run. Only these
+commands can change the database directly: migrations and `prune`. Write the
+reason in a comment in the command.
+
+A CLI client in a separate binary will use only the API, with a token. Thus,
+it can do only the actions that the API permits for that token. Do not give
+the client a path around the API. A path around the API also goes around the
+permission checks.
