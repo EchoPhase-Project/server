@@ -52,6 +52,10 @@ namespace EchoPhase.Cli.Commands.Storage
     }
 
     /// <summary>Uploads a file, or stdin when no file is given, under a key.</summary>
+    /// <remarks>
+    /// One object by its key, past FileService: maintenance of the bucket,
+    /// with no API action. A user's file record stays as it is.
+    /// </remarks>
     public class PutCommand : AsyncCommand<PutSettings>
     {
         private readonly IObjectStorage _storage;
@@ -172,6 +176,10 @@ namespace EchoPhase.Cli.Commands.Storage
     }
 
     /// <summary>Removes an object.</summary>
+    /// <remarks>
+    /// One object by its key, past FileService: maintenance of the bucket,
+    /// with no API action. A user's file record stays as it is.
+    /// </remarks>
     public class DeleteCommand : AsyncCommand<DeleteSettings>
     {
         private readonly IObjectStorage _storage;

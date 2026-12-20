@@ -113,8 +113,9 @@ The tests do not use a database or Docker. Do not start services for the tests.
 - Register each command in `Server/Extensions/HostExtensions.cs`. Give it a
   description and examples. Write the output to stdout. Write logs to stderr.
 - If a command changes data, call the same service as the API. Do not write
-  to the database or call `UserManager` directly. Only maintenance commands
-  that must work without the API are an exception: migrations and `prune`.
+  to the database directly. Do not call `UserManager` directly.
+- Only these maintenance commands can change the data directly: `migrate`,
+  `prune`, `storage put`, and `storage rm`.
 - A CLI client in a separate binary will use only the API. Thus, it can do
   only the actions that the API permits for its token.
 

@@ -36,15 +36,20 @@ pattern.
 ### A command that changes data
 
 If a command changes data, call the same service as the API. Do not write to
-the database, and do not call `UserManager` directly. Then the permission
-checks, the audit, the data change events, and the session revocation are
-the same for the webapp, the CLI, and other clients.
+the database directly. Do not call `UserManager` directly. Then the audit,
+the data change events, and the session revocation are the same for the
+webapp, the CLI, and other clients.
 
-Some maintenance commands must work when the API does not run. Only these
-commands can change the database directly: migrations and `prune`. Write the
-reason in a comment in the command.
+The services do not examine permissions: the controllers do. The CLI is a
+tool for the administrator of the server, so it has all permissions.
+
+Some maintenance commands must work when the API does not run, or they have
+no action in the API. Only these commands can change the data directly:
+`migrate`, `prune`, `storage put`, and `storage rm`. The `storage` commands
+change one object by its key, and the file records stay as they are. Write
+the reason in a comment in the command.
 
 A CLI client in a separate binary will use only the API, with a token. Thus,
 it can do only the actions that the API permits for that token. Do not give
-the client a path around the API. A path around the API also goes around the
-permission checks.
+the client a path around the API. Such a path also skips the permission
+checks.

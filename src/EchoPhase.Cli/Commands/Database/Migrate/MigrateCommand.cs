@@ -7,6 +7,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EchoPhase.Cli.Commands.Database.Migrate
 {
+    /// <remarks>
+    /// Changes the databases directly, not through the services the API
+    /// uses: it must run before the server, with no API to call.
+    /// </remarks>
     public class MigrateCommand : AsyncCommand<MigrateSettings>
     {
         private readonly PostgresContext _pgContext;
