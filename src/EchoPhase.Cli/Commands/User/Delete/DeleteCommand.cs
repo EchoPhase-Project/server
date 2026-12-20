@@ -3,10 +3,8 @@
 
 using System.ComponentModel;
 using EchoPhase.DAL.Postgres.Repositories;
-using EchoPhase.Security.Authentication.Jwt.Providers;
-using Microsoft.AspNetCore.Identity;
-using RoleNames = EchoPhase.Security.BitMasks.Constants.Roles;
-using UserModel = EchoPhase.DAL.Postgres.Models.User;
+using EchoPhase.Identity;
+using EchoPhase.Security.Authentication.Accounts;
 
 namespace EchoPhase.Cli.Commands.User.Delete
 {
@@ -25,14 +23,14 @@ namespace EchoPhase.Cli.Commands.User.Delete
     public class DeleteCommand : AsyncCommand<DeleteSettings>
     {
         private readonly UserRepository _users;
-        private readonly UserManager<UserModel> _userManager;
-        private readonly ISessionProvider _sessions;
+        private readonly IAccountAdminService _accounts;
+        private readonly IRoleService _roles;
 
-        public DeleteCommand(UserRepository users, UserManager<UserModel> userManager, ISessionProvider sessions)
+        public DeleteCommand(UserRepository users, IAccountAdminService accounts, IRoleService roles)
         {
             _users = users;
-            _userManager = userManager;
-            _sessions = sessions;
+            _accounts = accounts;
+            _roles = roles;
         }
 
         public override async Task<int> ExecuteAsync(CommandContext context, DeleteSettings settings, CancellationToken cancellationToken)
@@ -40,8 +38,8 @@ namespace EchoPhase.Cli.Commands.User.Delete
             if (await UserLookup.FindAsync(_users, settings.Username, cancellationToken) is not { } user)
                 return CliExit.Failure;
 
-            var admins = await _userManager.GetUsersInRoleAsync(RoleNames.Admin);
-            if (UserDeletion.IsLastAdmin(user.Id, admins.Select(a => a.Id)))
+            // Before the prompt: nobody types the name to learn it is refused.
+            if (await _roles.IsOnlyAdminAsync(user))
             {
                 AnsiConsole.MarkupLineInterpolated($"[red]'{settings.Username}' is the only admin; make someone else admin first.[/]");
                 return CliExit.Failure;
@@ -65,11 +63,10 @@ namespace EchoPhase.Cli.Commands.User.Delete
                 }
             }
 
-            await _sessions.RevokeAllAsync(user.Id, cancellationToken);
-            var result = await _userManager.DeleteAsync(user);
-            if (!result.Succeeded)
+            var result = await _accounts.DeleteAsync(user, cancellationToken);
+            if (!result.Successful)
             {
-                AnsiConsole.MarkupLineInterpolated($"[red]{string.Join(" ", result.Errors.Select(e => e.Description))}[/]");
+                AnsiConsole.MarkupLineInterpolated($"[red]{result.Error.Message}[/]");
                 return CliExit.Failure;
             }
 
@@ -81,13 +78,6 @@ namespace EchoPhase.Cli.Commands.User.Delete
 
     public static class UserDeletion
     {
-        /// <summary>Whether the user is an admin and no one else is.</summary>
-        public static bool IsLastAdmin(Guid userId, IEnumerable<Guid> adminIds)
-        {
-            var admins = adminIds.ToHashSet();
-            return admins.Contains(userId) && admins.Count == 1;
-        }
-
         /// <summary>The typed confirmation is the user name, exactly (surrounding spaces aside).</summary>
         public static bool Confirms(string? typed, string username)
             => string.Equals(typed?.Trim(), username, StringComparison.Ordinal);

@@ -2,8 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using EchoPhase.DAL.Postgres.Repositories;
-using Microsoft.AspNetCore.Identity;
-using UserModel = EchoPhase.DAL.Postgres.Models.User;
+using EchoPhase.Security.Authentication.Accounts;
 
 namespace EchoPhase.Cli.Commands.User.Unlock
 {
@@ -15,12 +14,12 @@ namespace EchoPhase.Cli.Commands.User.Unlock
     public class UnlockCommand : AsyncCommand<UnlockSettings>
     {
         private readonly UserRepository _users;
-        private readonly UserManager<UserModel> _userManager;
+        private readonly IAccountAdminService _accounts;
 
-        public UnlockCommand(UserRepository users, UserManager<UserModel> userManager)
+        public UnlockCommand(UserRepository users, IAccountAdminService accounts)
         {
             _users = users;
-            _userManager = userManager;
+            _accounts = accounts;
         }
 
         public override async Task<int> ExecuteAsync(CommandContext context, UnlockSettings settings, CancellationToken cancellationToken)
@@ -28,12 +27,10 @@ namespace EchoPhase.Cli.Commands.User.Unlock
             if (await UserLookup.FindAsync(_users, settings.Username, cancellationToken) is not { } user)
                 return CliExit.Failure;
 
-            var result = await _userManager.SetLockoutEndDateAsync(user, null);
-            if (result.Succeeded)
-                result = await _userManager.ResetAccessFailedCountAsync(user);
-            if (!result.Succeeded)
+            var result = await _accounts.UnlockAsync(user, cancellationToken);
+            if (!result.Successful)
             {
-                AnsiConsole.MarkupLineInterpolated($"[red]{string.Join(" ", result.Errors.Select(e => e.Description))}[/]");
+                AnsiConsole.MarkupLineInterpolated($"[red]{result.Error.Message}[/]");
                 return CliExit.Failure;
             }
 

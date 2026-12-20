@@ -4,9 +4,8 @@
 using System.ComponentModel;
 using EchoPhase.DAL.Abstractions.Repository;
 using EchoPhase.DAL.Postgres.Repositories;
+using EchoPhase.Security.Authentication.Accounts;
 using EchoPhase.Security.Authentication.Jwt.Providers;
-using Microsoft.AspNetCore.Identity;
-using UserModel = EchoPhase.DAL.Postgres.Models.User;
 
 namespace EchoPhase.Cli.Commands.User.Sessions
 {
@@ -22,13 +21,13 @@ namespace EchoPhase.Cli.Commands.User.Sessions
     {
         private readonly UserRepository _users;
         private readonly ISessionProvider _sessions;
-        private readonly UserManager<UserModel> _userManager;
+        private readonly IAccountAdminService _accounts;
 
-        public SessionsCommand(UserRepository users, ISessionProvider sessions, UserManager<UserModel> userManager)
+        public SessionsCommand(UserRepository users, ISessionProvider sessions, IAccountAdminService accounts)
         {
             _users = users;
             _sessions = sessions;
-            _userManager = userManager;
+            _accounts = accounts;
         }
 
         public override async Task<int> ExecuteAsync(CommandContext context, SessionsSettings settings, CancellationToken cancellationToken)
@@ -38,8 +37,12 @@ namespace EchoPhase.Cli.Commands.User.Sessions
 
             if (settings.RevokeAll)
             {
-                await _sessions.RevokeAllAsync(user.Id, cancellationToken);
-                await _userManager.UpdateSecurityStampAsync(user);
+                var ended = await _accounts.EndAllSessionsAsync(user, cancellationToken);
+                if (!ended.Successful)
+                {
+                    AnsiConsole.MarkupLineInterpolated($"[red]{ended.Error.Message}[/]");
+                    return CliExit.Failure;
+                }
                 if (settings.Verbose)
                     AnsiConsole.MarkupLineInterpolated($"[green]Every session of '{settings.Username}' is ended.[/]");
                 return settings.Continue ? CliExit.StartServer : CliExit.Success;

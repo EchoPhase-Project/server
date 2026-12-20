@@ -2,9 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using EchoPhase.DAL.Postgres.Repositories;
-using EchoPhase.Security.Authentication.Jwt.Providers;
-using Microsoft.AspNetCore.Identity;
-using UserModel = EchoPhase.DAL.Postgres.Models.User;
+using EchoPhase.Security.Authentication.Accounts;
 
 namespace EchoPhase.Cli.Commands.User.Password
 {
@@ -19,14 +17,12 @@ namespace EchoPhase.Cli.Commands.User.Password
     public class PasswordCommand : AsyncCommand<PasswordSettings>
     {
         private readonly UserRepository _users;
-        private readonly UserManager<UserModel> _userManager;
-        private readonly ISessionProvider _sessions;
+        private readonly IAccountAdminService _accounts;
 
-        public PasswordCommand(UserRepository users, UserManager<UserModel> userManager, ISessionProvider sessions)
+        public PasswordCommand(UserRepository users, IAccountAdminService accounts)
         {
             _users = users;
-            _userManager = userManager;
-            _sessions = sessions;
+            _accounts = accounts;
         }
 
         public override async Task<int> ExecuteAsync(CommandContext context, PasswordSettings settings, CancellationToken cancellationToken)
@@ -36,31 +32,12 @@ namespace EchoPhase.Cli.Commands.User.Password
 
             string password = UserLookup.ReadSecret("New password:");
 
-            // Validated before the old password is removed, so a rejected one
-            // does not leave the account without any.
-            var problems = new List<IdentityError>();
-            foreach (var validator in _userManager.PasswordValidators)
+            var result = await _accounts.SetPasswordAsync(user, password, cancellationToken);
+            if (!result.Successful)
             {
-                var check = await validator.ValidateAsync(_userManager, user, password);
-                problems.AddRange(check.Errors);
-            }
-            if (problems.Count > 0)
-            {
-                foreach (var problem in problems)
-                    AnsiConsole.MarkupLineInterpolated($"[red]{problem.Description}[/]");
+                AnsiConsole.MarkupLineInterpolated($"[red]{result.Error.Message}[/]");
                 return CliExit.Failure;
             }
-
-            var removed = await _userManager.RemovePasswordAsync(user);
-            var added = removed.Succeeded ? await _userManager.AddPasswordAsync(user, password) : removed;
-            if (!added.Succeeded)
-            {
-                AnsiConsole.MarkupLineInterpolated($"[red]{string.Join(" ", added.Errors.Select(e => e.Description))}[/]");
-                return CliExit.Failure;
-            }
-
-            await _sessions.RevokeAllAsync(user.Id, cancellationToken);
-            await _userManager.ResetAccessFailedCountAsync(user);
 
             if (settings.Verbose)
                 AnsiConsole.MarkupLineInterpolated($"[green]Password of '{settings.Username}' changed; their sessions are ended.[/]");

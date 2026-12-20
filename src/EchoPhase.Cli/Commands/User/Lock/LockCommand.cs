@@ -4,9 +4,7 @@
 using System.ComponentModel;
 using EchoPhase.Cli.Commands.Maintenance;
 using EchoPhase.DAL.Postgres.Repositories;
-using EchoPhase.Security.Authentication.Jwt.Providers;
-using Microsoft.AspNetCore.Identity;
-using UserModel = EchoPhase.DAL.Postgres.Models.User;
+using EchoPhase.Security.Authentication.Accounts;
 
 namespace EchoPhase.Cli.Commands.User.Lock
 {
@@ -34,15 +32,13 @@ namespace EchoPhase.Cli.Commands.User.Lock
     public class LockCommand : AsyncCommand<LockSettings>
     {
         private readonly UserRepository _users;
-        private readonly UserManager<UserModel> _userManager;
-        private readonly ISessionProvider _sessions;
+        private readonly IAccountAdminService _accounts;
         private readonly TimeProvider _time;
 
-        public LockCommand(UserRepository users, UserManager<UserModel> userManager, ISessionProvider sessions, TimeProvider time)
+        public LockCommand(UserRepository users, IAccountAdminService accounts, TimeProvider time)
         {
             _users = users;
-            _userManager = userManager;
-            _sessions = sessions;
+            _accounts = accounts;
             _time = time;
         }
 
@@ -55,18 +51,12 @@ namespace EchoPhase.Cli.Commands.User.Lock
                 ? _time.GetUtcNow() + duration
                 : DateTimeOffset.MaxValue;
 
-            // Identity ignores a lockout end while lockout is disabled for the user.
-            var result = await _userManager.SetLockoutEnabledAsync(user, true);
-            if (result.Succeeded)
-                result = await _userManager.SetLockoutEndDateAsync(user, until);
-            if (!result.Succeeded)
+            var result = await _accounts.LockAsync(user, until, cancellationToken);
+            if (!result.Successful)
             {
-                AnsiConsole.MarkupLineInterpolated($"[red]{string.Join(" ", result.Errors.Select(e => e.Description))}[/]");
+                AnsiConsole.MarkupLineInterpolated($"[red]{result.Error.Message}[/]");
                 return CliExit.Failure;
             }
-
-            await _sessions.RevokeAllAsync(user.Id, cancellationToken);
-            await _userManager.UpdateSecurityStampAsync(user);
 
             if (settings.Verbose)
             {
