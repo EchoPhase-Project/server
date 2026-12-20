@@ -13,5 +13,9 @@ namespace EchoPhase.Server.Tests
             Assert.True(result.Successful, $"Expected success, got {result.Error}");
             return result.Value;
         }
+
+        /// <summary>A result without a value that must have succeeded; fails the test with its error otherwise.</summary>
+        public static void Ok(this IServiceResult result)
+            => Assert.True(result.Successful, $"Expected success, got {result.Error}");
     }
 }

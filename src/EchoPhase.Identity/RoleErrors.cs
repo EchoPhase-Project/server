@@ -12,5 +12,7 @@ namespace EchoPhase.Identity
         public const string UnknownRole = "UnknownRole";
         /// <summary>Identity refused the change (its descriptions are in the message).</summary>
         public const string Invalid = ErrorCodes.Invalid;
+        /// <summary>The user is the only admin: the change would leave the server without one.</summary>
+        public const string LastAdmin = "LastAdmin";
     }
 }

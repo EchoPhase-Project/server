@@ -37,7 +37,7 @@ namespace EchoPhase.Identity
         /// </summary>
         /// <param name="user">The user to remove from roles.</param>
         /// <param name="roleNames">One or more collections of role names.</param>
-        /// <returns>Fails with <see cref="RoleErrors.UnknownRole"/> or <see cref="RoleErrors.Invalid"/>.</returns>
+        /// <returns>Fails with <see cref="RoleErrors.UnknownRole"/>, <see cref="RoleErrors.LastAdmin"/> (taking admin from the only admin) or <see cref="RoleErrors.Invalid"/>.</returns>
         Task<IServiceResult> RemoveFromRolesAsync(User user, params IEnumerable<string>[] roleNames);
 
         /// <summary>
@@ -45,8 +45,14 @@ namespace EchoPhase.Identity
         /// </summary>
         /// <param name="user">The user to remove from the role.</param>
         /// <param name="roleName">The name of the role.</param>
-        /// <returns>Fails with <see cref="RoleErrors.UnknownRole"/> or <see cref="RoleErrors.Invalid"/>.</returns>
+        /// <returns>Fails as <see cref="RemoveFromRolesAsync"/> does.</returns>
         Task<IServiceResult> RemoveFromRoleAsync(User user, string roleName);
+
+        /// <summary>
+        /// Whether the user is an admin and no one else is: taking admin away
+        /// from them, or deleting them, would leave the server without one.
+        /// </summary>
+        Task<bool> IsOnlyAdminAsync(User user);
 
         /// <summary>
         /// Checks if the specified user is in all the given roles asynchronously.

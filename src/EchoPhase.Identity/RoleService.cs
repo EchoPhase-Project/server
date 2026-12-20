@@ -102,12 +102,15 @@ namespace EchoPhase.Identity
         /// </summary>
         /// <param name="user">The user to remove from roles.</param>
         /// <param name="roleNames">One or more collections of role names.</param>
-        /// <returns>Fails with <see cref="RoleErrors.UnknownRole"/> or <see cref="RoleErrors.Invalid"/>.</returns>
+        /// <returns>Fails with <see cref="RoleErrors.UnknownRole"/>, <see cref="RoleErrors.LastAdmin"/> or <see cref="RoleErrors.Invalid"/>.</returns>
         public async Task<IServiceResult> RemoveFromRolesAsync(User user, params IEnumerable<string>[] roleNames)
         {
             string[] roles = roleNames.SelectMany(r => r).ToArray();
             if (Unknown(roles) is { } unknown)
                 return unknown;
+            if (roles.Contains(Roles.Admin) && await IsOnlyAdminAsync(user))
+                return ServiceResult.Failure(e => e.Set(RoleErrors.LastAdmin,
+                    "This is the only admin; make someone else admin first."));
 
             bool changed = false;
             foreach (string? roleName in roles)
@@ -124,6 +127,12 @@ namespace EchoPhase.Identity
             if (changed)
                 await InvalidateTokensAsync(user);
             return ServiceResult.Success();
+        }
+
+        public async Task<bool> IsOnlyAdminAsync(User user)
+        {
+            var admins = await _userManager.GetUsersInRoleAsync(Roles.Admin);
+            return admins.Count == 1 && admins[0].Id == user.Id;
         }
 
         /// <summary>

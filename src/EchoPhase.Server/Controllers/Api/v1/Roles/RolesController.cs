@@ -117,6 +117,7 @@ namespace EchoPhase.Server.Controllers.Api.v1.Roles
         [RequirePermission(Resources.Roles, Permissions.Assign)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType<ErrorBody>(StatusCodes.Status409Conflict)]
         [ProducesResponseType<ErrorBody>(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> RevokeRole(
             [FromRoute] string roleName,

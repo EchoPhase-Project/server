@@ -3,6 +3,7 @@
 
 using EchoPhase.Connections;
 using EchoPhase.Files;
+using EchoPhase.Identity;
 using EchoPhase.Security.Authentication;
 using EchoPhase.Security.Authentication.ApiClients;
 using EchoPhase.Server.Controllers.Api.v1.Common;
@@ -44,6 +45,7 @@ namespace EchoPhase.Server.Controllers.Api
                 => StatusCodes.Status401Unauthorized,
             ErrorCodes.Forbidden => StatusCodes.Status403Forbidden,
             ErrorCodes.Conflict or BlockRunErrors.AlreadyFinished or BlockRunErrors.NotFinished or ConnectionErrors.ReauthRequired
+                or RoleErrors.LastAdmin
                 => StatusCodes.Status409Conflict,
             BlockRunErrors.TooManyActive => StatusCodes.Status429TooManyRequests,
             ConnectionErrors.Upstream => StatusCodes.Status502BadGateway,
