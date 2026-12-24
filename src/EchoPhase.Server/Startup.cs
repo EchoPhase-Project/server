@@ -208,6 +208,8 @@ namespace EchoPhase.Server
             services.AddSingleton<BlockRunRegistry>();
             services.AddSingleton<BlockRunQueue>();
             services.AddSingleton<BlockRunRecovery>();
+            // Before the services that start runs: its StartAsync recovers the runs left by a restart.
+            services.AddHostedService<BlockRunWorker>();
             services.AddScoped<BlockRunService>();
             services.AddScoped<BlockRunEventsNotifier>();
             services.AddScoped<WorkflowService>();
@@ -227,7 +229,6 @@ namespace EchoPhase.Server
             // One recorder per run, read by the worker for the run's execution data.
             services.AddScoped<ExecutionRecorder>();
             services.AddScoped<IBlockRunObserver>(sp => sp.GetRequiredService<ExecutionRecorder>());
-            services.AddHostedService<BlockRunWorker>();
 
             // Every event to a user is kept a day, to replay after a reconnect
             // (before AddWebSocket, whose default keeps nothing).

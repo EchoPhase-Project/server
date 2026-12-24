@@ -55,10 +55,19 @@ namespace EchoPhase.Server.Services.Blocks
             _time = time;
         }
 
+        /// <summary>
+        /// Recovers first: the host starts the other services (the scheduler,
+        /// the triggers) and the API after this, so a run queued again gets its
+        /// slot before a new run can take it.
+        /// </summary>
+        public override async Task StartAsync(CancellationToken cancellationToken)
+        {
+            await RecoverInterruptedAsync(cancellationToken);
+            await base.StartAsync(cancellationToken);
+        }
+
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            await RecoverInterruptedAsync(stoppingToken);
-
             try
             {
                 await Parallel.ForEachAsync(
