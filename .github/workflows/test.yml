@@ -73,7 +73,14 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          # GitHub often has no free macOS runner for a long time: a macOS
+          # failure is shown, but it does not fail the run or block the
+          # jobs that need the tests.
+          - os: macos-latest
+            optional: true
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.optional == true }}
     permissions:
       contents: read
       id-token: write # Codecov upload with OIDC, no token
