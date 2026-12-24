@@ -199,14 +199,6 @@ namespace EchoPhase.Server.Tests
             Assert.Null(await Next(last.Queue));
         }
 
-        /// <summary>Replaces the start kept with a run's marker.</summary>
-        private async Task KeepStart(Guid runId, string start)
-        {
-            using var db = _scylla.Context();
-            db.ActiveBlockRuns.Add(new ActiveBlockRun { RunId = runId, UserId = _user, Start = start });
-            await db.SaveChangesAsync(Ct);
-        }
-
         [Theory]
         [InlineData("""{ "program": { "blocks": [ { "id": 1, "type": "NoSuchBlock" } ] }, "startIds": [1] }""")] // no longer reads
         [InlineData("""{ "program": { "blocks": [ { "id": 1, "type": "Print", "params": {} } ] }, "startIds": [1] }""")] // no longer valid
@@ -214,7 +206,11 @@ namespace EchoPhase.Server.Tests
         public async Task AStartThatCannotRunNow_IsInterrupted(string start)
         {
             var run = await Start(NewProcess(), new BlockRunStart(Program()));
-            await KeepStart(run.RunId, start);
+            using (var db = _scylla.Context())
+            {
+                db.ActiveBlockRuns.Add(new ActiveBlockRun { RunId = run.RunId, UserId = _user, Start = start });
+                await db.SaveChangesAsync(Ct);
+            }
 
             var next = NewProcess();
             Assert.Equal((0, 1), await Restart(next));
