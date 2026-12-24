@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using EchoPhase.Configuration.Runner;
 using EchoPhase.Configuration.Runner.Blocks;
 using EchoPhase.DAL.Scylla;
@@ -26,8 +27,10 @@ namespace EchoPhase.Server.Services.Blocks
     /// </summary>
     public class BlockRunWorker : BackgroundService
     {
-        // The result in the same form as the run's start inside it.
-        private static readonly JsonSerializerOptions PayloadJson = BlockRunStartJson.Json;
+        private static readonly JsonSerializerOptions PayloadJson = new(JsonSerializerDefaults.Web)
+        {
+            Converters = { new JsonStringEnumConverter() }
+        };
 
         private readonly BlockRunQueue _queue;
         private readonly BlockRunRegistry _registry;
@@ -219,7 +222,7 @@ namespace EchoPhase.Server.Services.Blocks
                 ExecutionDataPolicy.Errors => run.Status != BlockRunStatus.Succeeded,
                 _ => false
             };
-            var (payload, errorCount, tooLarge) = BuildPayload(context, keepExecution ? recorder : null, Start(job));
+            var (payload, errorCount, tooLarge) = BuildPayload(context, keepExecution ? recorder : null, job.Start);
             run.ErrorCount = errorCount;
             if (tooLarge && run.Status == BlockRunStatus.Succeeded)
                 run.Status = BlockRunStatus.Failed;
@@ -263,16 +266,8 @@ namespace EchoPhase.Server.Services.Blocks
                 : new WebhookResponse(StatusCodes.Status200OK, new { runId = run.RunId, status = run.Status }, none);
         }
 
-        /// <summary>
-        /// What started the run, kept with its result for a retry: the program
-        /// as it ran, the start blocks and the input. Dropped when it would
-        /// take more than half the result's room (a retry then says so).
-        /// </summary>
-        private object? Start(BlockRunJob job)
-            => BlockRunStartJson.Of(job.Program, job.StartIds, job.Input, _options.MaxResultBytes / 2);
-
         private (string Payload, int ErrorCount, bool TooLarge) BuildPayload(
-            IBlockExecutionContext? context, ExecutionRecorder? recorder, object? start)
+            IBlockExecutionContext? context, ExecutionRecorder? recorder, JsonElement? start)
         {
             var errors = context?.Errors.ToList() ?? [];
 

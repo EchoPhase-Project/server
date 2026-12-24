@@ -96,6 +96,8 @@ namespace EchoPhase.Server.Services.Blocks
                     $"At most {_options.MaxActivePerUser} runs may be queued or running at once.");
 
             object? input = Eval.Plain(start.Input);
+            // Written once: kept with the marker for a restart, and with the result for a retry.
+            var kept = BlockRunStartJson.Of(start.Program, startIds, input, _options.MaxResultBytes / 2);
             try
             {
                 // Stored before it is queued, so the worker always finds the row.
@@ -110,13 +112,11 @@ namespace EchoPhase.Server.Services.Blocks
                     UserId = userId,
                     // A restart queues it again from this; not when a webhook caller
                     // waits for the answer: that request ends with the old process.
-                    Start = start.Reply is null
-                        ? BlockRunStartJson.Of(start.Program, startIds, input, _options.MaxResultBytes / 2)?.GetRawText()
-                        : null
+                    Start = start.Reply is null ? kept?.GetRawText() : null
                 });
                 await _db.SaveChangesAsync(ct);
 
-                if (!_queue.TryEnqueue(new BlockRunJob(run, start.Program, startIds, input, cancelled, start.Reply)))
+                if (!_queue.TryEnqueue(new BlockRunJob(run, start.Program, startIds, input, cancelled, kept, start.Reply)))
                 {
                     await ForgetAsync(run);
                     _registry.Release(run.RunId);

@@ -86,11 +86,13 @@ namespace EchoPhase.Server.Services.Blocks
             BlockProgram program;
             List<int> startIds;
             object? input;
+            JsonElement kept;
             try
             {
                 using var json = JsonDocument.Parse(start);
-                (var kept, startIds, var plain) = BlockRunStartJson.Read(json.RootElement);
-                program = BlockRunStartJson.ProgramOf(kept);
+                kept = json.RootElement.Clone();
+                (var keptProgram, startIds, var plain) = BlockRunStartJson.Read(kept);
+                program = BlockRunStartJson.ProgramOf(keptProgram);
                 input = Eval.Plain(plain);
             }
             catch (Exception ex) when (ex is JsonException or NotSupportedException)
@@ -105,7 +107,7 @@ namespace EchoPhase.Server.Services.Blocks
             if (_registry.TryReserve(run.UserId, run.RunId, _options.MaxActivePerUser) is not { } cancelled)
                 return false;
 
-            var job = new BlockRunJob(run, program, startIds, input, cancelled);
+            var job = new BlockRunJob(run, program, startIds, input, cancelled, kept);
             if (_queue.TryEnqueue(job))
                 return true;
             _registry.Release(run.RunId);

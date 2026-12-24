@@ -16,7 +16,7 @@ namespace EchoPhase.Server.Services.Blocks
     /// </summary>
     public static class BlockRunStartJson
     {
-        internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+        private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
         {
             Converters = { new JsonStringEnumConverter() }
         };

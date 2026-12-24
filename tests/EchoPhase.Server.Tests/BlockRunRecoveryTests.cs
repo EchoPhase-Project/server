@@ -113,6 +113,7 @@ namespace EchoPhase.Server.Tests
             Assert.Equal([1], job.StartIds);
             Assert.Equal(2, job.Program.Blocks.Count);
             Assert.Equal("""{"name":"Anna"}""", JsonSerializer.Serialize(job.Input));
+            Assert.Equal(2, Assert.NotNull(job.Start).GetProperty("program").GetProperty("blocks").GetArrayLength());
             Assert.Null(job.Reply);
             Assert.Equal(BlockRunStatus.Queued, await StatusOf(run.RunId));
             Assert.True(await MarkerOf(run.RunId)); // removed when the run finishes
@@ -142,8 +143,11 @@ namespace EchoPhase.Server.Tests
         public async Task ARunAWebhookCallerWaitedFor_IsInterrupted()
         {
             // The caller's request ended with the old process: running it now answers no one.
-            var run = await Start(NewProcess(),
+            var before = NewProcess();
+            var run = await Start(before,
                 new BlockRunStart(Program(), Reply: new WebhookReply(WebhookRespondMode.OnFinish)));
+            // Not with the marker, but still with the job: the result keeps it for a retry.
+            Assert.NotNull(Must.Present(await Next(before.Queue)).Start);
 
             var next = NewProcess();
             Assert.Equal((0, 1), await Restart(next));
