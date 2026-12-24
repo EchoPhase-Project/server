@@ -53,8 +53,8 @@ The tests do not use a database or Docker. Do not start services for the tests.
 ### Code style
 
 - Start each `.cs` file with the licence header. The exact text is in
-  `.editorconfig`, in `file_header_template`. Migrations do not have this
-  header.
+  `.editorconfig`, in `file_header_template`. Scylla migrations also have
+  this header. The generated Postgres migrations do not have it.
 - Use block-scoped namespaces. The namespace must agree with the folder.
 - Put each brace on a separate line.
 - Use explicit constructors with `_camelCase` fields. Do not use primary
