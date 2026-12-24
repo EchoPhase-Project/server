@@ -307,7 +307,19 @@ namespace EchoPhase.Server.Services.Blocks
         public async Task<IServiceResult> CancelAsync(Guid userId, Guid runId, CancellationToken ct = default)
         {
             if (_registry.TryCancel(userId, runId))
+            {
+                // Stored at once for a run still waiting: a restart before a worker
+                // takes it would otherwise queue it again. A running run (or one the
+                // worker takes meanwhile) ends as cancelled through its token.
+                if (await FindAsync(userId, runId, ct) is { Status: BlockRunStatus.Queued } queued)
+                {
+                    queued.Status = BlockRunStatus.Cancelled;
+                    queued.FinishedAt = _time.GetUtcNow();
+                    _db.BlockRuns.Add(queued, History);
+                    await _db.SaveChangesAsync(CancellationToken.None);
+                }
                 return ServiceResult.Success();
+            }
 
             var run = await FindAsync(userId, runId, ct);
             return run is null

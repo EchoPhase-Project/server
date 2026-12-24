@@ -170,6 +170,21 @@ namespace EchoPhase.Server.Tests
         }
 
         [Fact]
+        public async Task ARunCancelledWhileQueued_StaysCancelled()
+        {
+            var before = NewProcess();
+            var run = await Start(before, new BlockRunStart(Program()));
+            Assert.True((await Service(before).CancelAsync(_user, run.RunId, Ct)).Successful);
+
+            var next = NewProcess();
+            Assert.Equal((0, 0), await Restart(next));
+
+            Assert.Null(await Next(next.Queue));
+            Assert.Equal(BlockRunStatus.Cancelled, await StatusOf(run.RunId));
+            Assert.False(await MarkerOf(run.RunId));
+        }
+
+        [Fact]
         public async Task ARunQueuedAgain_CountsAgainstTheActiveLimit()
         {
             var before = NewProcess();
