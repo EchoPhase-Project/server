@@ -29,6 +29,7 @@ namespace EchoPhase.Server.Tests
         private readonly BlockRunRegistry _registry = new();
         private readonly BlockRunQueue _queue;
         private readonly Guid _user = Guid.NewGuid();
+        private IWorkflowSource _workflows = new NoWorkflows();
 
         public BlockRunServiceTests()
         {
@@ -42,7 +43,7 @@ namespace EchoPhase.Server.Tests
         private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
         private BlockRunService Service() => new(_scylla.Context(), _queue, _registry, Options.Create(_options), _time,
-            new BlockProgramValidator(Types), new NoWorkflows());
+            new BlockProgramValidator(Types), _workflows);
 
         private static BlockProgram Program() => JsonSerializer.Deserialize<BlockProgram>("""
             { "blocks": [ { "id": 1, "type": "ManualTrigger", "params": {} },
@@ -152,12 +153,98 @@ namespace EchoPhase.Server.Tests
             Assert.Equal(BlockRunErrors.NotFinished, (await Service().RetryAsync(_user, null, run.RunId, false, Ct)).Error.Code);
         }
 
+        /// <summary>A failed run of a workflow, with <paramref name="start"/> kept in its result.</summary>
+        private async Task<BlockRun> FailedRun(Guid workflowId, object? start)
+        {
+            var run = (await Service().StartAsync(_user, null,
+                new BlockRunStart(Program(), Workflow: new RunWorkflow(workflowId, Guid.NewGuid())), Ct)).Ok();
+            _registry.Release(run.RunId);
+            Assert.NotNull(await Next()); // the first run's job
+            using var db = _scylla.Context();
+            run.Status = BlockRunStatus.Failed;
+            db.BlockRuns.Add(run);
+            db.BlockRunResults.Add(new BlockRunResult
+            {
+                UserId = _user,
+                RunId = run.RunId,
+                Payload = JsonSerializer.Serialize(new { output = Array.Empty<string>(), start })
+            });
+            await db.SaveChangesAsync(Ct);
+            return run;
+        }
+
+        /// <summary>The next job in the queue, or null if none comes soon.</summary>
+        private async Task<BlockRunJob?> Next()
+        {
+            using var none = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+            try
+            {
+                await foreach (var job in _queue.ReadAllAsync(none.Token))
+                    return job;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            return null;
+        }
+
+        [Fact]
+        public async Task Retry_StartsTheRunAgain_FromTheStartKeptWithItsResult()
+        {
+            var input = JsonSerializer.SerializeToElement(new { n = 3 });
+            var run = await FailedRun(Guid.NewGuid(),
+                BlockRunStartJson.Of(Program(), [1], JsonSerializer.Deserialize<object>(input.GetRawText()), 64 * 1024));
+
+            var retry = (await Service().RetryAsync(_user, null, run.RunId, false, Ct)).Ok();
+
+            var job = Must.Present(await Next());
+            Assert.Equal(retry.RunId, job.Run.RunId);
+            Assert.Equal(BlockRunTriggers.Retry, job.Run.Trigger);
+            Assert.Equal([1], job.StartIds);
+            Assert.Equal("""{"n":3}""", JsonSerializer.Serialize(job.Input));
+        }
+
+        [Fact]
+        public async Task Retry_WhenTheKeptProgramNoLongerReads_IsRefused_ButTheCurrentWorkflowRuns()
+        {
+            // A block type removed since the run, for example.
+            var workflowId = Guid.NewGuid();
+            var run = await FailedRun(workflowId, new
+            {
+                program = new { blocks = new[] { new { id = 1, type = "NoSuchBlock", @params = new { } } } },
+                startIds = new[] { 1 },
+                input = (object?)null
+            });
+            _workflows = new OneWorkflow(new SavedProgram(workflowId, Guid.NewGuid(), Program()));
+
+            Assert.Equal(BlockRunErrors.NotFound, (await Service().RetryAsync(_user, null, run.RunId, false, Ct)).Error.Code);
+
+            var retry = (await Service().RetryAsync(_user, null, run.RunId, true, Ct)).Ok();
+            Assert.Equal(retry.RunId, Must.Present(await Next()).Run.RunId);
+        }
+
         [Fact]
         public async Task Cancel_OfAQueuedRun_Succeeds()
         {
             var run = await Start();
 
             Assert.True((await Service().CancelAsync(_user, run.RunId, Ct)).Successful);
+        }
+
+        private sealed class OneWorkflow : IWorkflowSource
+        {
+            private readonly SavedProgram _saved;
+
+            public OneWorkflow(SavedProgram saved)
+            {
+                _saved = saved;
+            }
+
+            public Task<SavedProgram?> FindAsync(Guid userId, Guid workflowId, CancellationToken ct)
+                => Task.FromResult(workflowId == _saved.WorkflowId ? _saved : null);
+
+            public Task<SavedProgram?> FindInPackageAsync(Guid userId, Guid packageId, Guid key, CancellationToken ct)
+                => Task.FromResult<SavedProgram?>(null);
         }
 
         private sealed class NoWorkflows : IWorkflowSource

@@ -40,9 +40,12 @@ namespace EchoPhase.Server.Services.Blocks
             }
         }
 
-        /// <summary>The program, start blocks and input of a start written by <see cref="Of"/>.</summary>
+        /// <summary>
+        /// The program (still JSON: read it with <see cref="ProgramOf"/> when it is used),
+        /// start blocks and input of a start written by <see cref="Of"/>.
+        /// </summary>
         /// <exception cref="JsonException">The JSON is not such a start.</exception>
-        public static (BlockProgram Program, List<int> StartIds, JsonElement? Input) Read(JsonElement start)
+        public static (JsonElement Program, List<int> StartIds, JsonElement? Input) Read(JsonElement start)
         {
             if (start.ValueKind != JsonValueKind.Object
                 || !start.TryGetProperty("program", out var program)
@@ -50,9 +53,14 @@ namespace EchoPhase.Server.Services.Blocks
                 throw new JsonException("Not a run's start.");
 
             return (
-                program.Deserialize<BlockProgram>(BlockParamsBinder.Options) ?? throw new JsonException("The start has no program."),
+                program,
                 startIds.Deserialize<List<int>>() ?? [],
                 start.TryGetProperty("input", out var input) && input.ValueKind != JsonValueKind.Null ? input.Clone() : null);
         }
+
+        /// <summary>The program of a start.</summary>
+        /// <exception cref="JsonException">It no longer reads, e.g. a block type was removed since.</exception>
+        public static BlockProgram ProgramOf(JsonElement program)
+            => program.Deserialize<BlockProgram>(BlockParamsBinder.Options) ?? throw new JsonException("The start has no program.");
     }
 }

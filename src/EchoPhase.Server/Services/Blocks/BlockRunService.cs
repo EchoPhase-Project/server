@@ -277,15 +277,30 @@ namespace EchoPhase.Server.Services.Blocks
             if (!payload.RootElement.TryGetProperty("start", out var start) || start.ValueKind != JsonValueKind.Object)
                 return Failure<BlockRun>(BlockRunErrors.NotFound, "The run's start was too large to keep; start it again instead.");
 
-            var (program, startIds, input) = BlockRunStartJson.Read(start);
+            SavedProgram? current = null;
             if (currentWorkflow)
             {
                 if (run.WorkflowId is not { } workflowId)
                     return Failure<BlockRun>(BlockRunErrors.Invalid, "The run is not a workflow's; retry it as it ran.");
-                var current = await _workflows.FindAsync(userId, workflowId, ct);
+                current = await _workflows.FindAsync(userId, workflowId, ct);
                 if (current is null)
                     return Failure<BlockRun>(BlockRunErrors.NotFound, "The run's workflow no longer exists.");
-                program = current.Program;
+            }
+
+            List<int> startIds;
+            JsonElement? input;
+            BlockProgram program;
+            try
+            {
+                (var kept, startIds, input) = BlockRunStartJson.Read(start);
+                // The kept program only when it is used: the current workflow may run where it no longer reads.
+                program = current?.Program ?? BlockRunStartJson.ProgramOf(kept);
+            }
+            catch (JsonException)
+            {
+                return Failure<BlockRun>(BlockRunErrors.NotFound, currentWorkflow
+                    ? "The run's start can no longer be read; start it again instead."
+                    : "The program the run started with can no longer be read; retry it with the current workflow.");
             }
 
             return await StartAsync(userId, actorId,

@@ -197,36 +197,5 @@ namespace EchoPhase.Server.Tests
             var third = await Service(next).StartAsync(_user, null, new BlockRunStart(Program()), Ct);
             Assert.Equal(BlockRunErrors.TooManyActive, third.Error.Code);
         }
-
-        [Fact]
-        public async Task ARetry_StartsTheRunAgain_FromTheStartKeptWithItsResult()
-        {
-            var process = NewProcess();
-            var input = JsonSerializer.SerializeToElement(new { n = 3 });
-            var run = await Start(process, new BlockRunStart(Program(), [1], input));
-            process.Registry.Release(run.RunId);
-            using (var db = _scylla.Context())
-            {
-                run.Status = BlockRunStatus.Failed;
-                db.BlockRuns.Add(run);
-                var start = BlockRunStartJson.Of(Program(), [1], JsonSerializer.Deserialize<object>(input.GetRawText()), 64 * 1024);
-                db.BlockRunResults.Add(new BlockRunResult
-                {
-                    UserId = _user,
-                    RunId = run.RunId,
-                    Payload = JsonSerializer.Serialize(new { output = Array.Empty<string>(), start })
-                });
-                await db.SaveChangesAsync(Ct);
-            }
-            Assert.NotNull(await Next(process.Queue)); // the first run's job
-
-            var retry = (await Service(process).RetryAsync(_user, null, run.RunId, false, Ct)).Ok();
-
-            var job = Must.Present(await Next(process.Queue));
-            Assert.Equal(retry.RunId, job.Run.RunId);
-            Assert.Equal(BlockRunTriggers.Retry, job.Run.Trigger);
-            Assert.Equal([1], job.StartIds);
-            Assert.Equal("""{"n":3}""", JsonSerializer.Serialize(job.Input));
-        }
     }
 }

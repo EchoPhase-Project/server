@@ -86,7 +86,7 @@ namespace EchoPhase.Server.Services.Blocks
                 // The limit as for a new run: a run beyond it (the limit was lowered) is interrupted.
                 if (_registry.TryReserve(run.UserId, run.RunId, _options.MaxActivePerUser) is not { } cancelled)
                     return false;
-                job = new BlockRunJob(run, program, startIds, Eval.Plain(input), cancelled);
+                job = new BlockRunJob(run, BlockRunStartJson.ProgramOf(program), startIds, Eval.Plain(input), cancelled);
             }
             catch (JsonException)
             {
