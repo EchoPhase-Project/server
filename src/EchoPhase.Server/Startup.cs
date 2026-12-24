@@ -265,26 +265,6 @@ namespace EchoPhase.Server
                 .AddCheck("self", () => HealthCheckResult.Healthy())
                 .AddCheck<WarmupHealthCheck>("warmup", tags: [WarmupHealthCheck.Tag]);
 
-            /*
-			services.AddHealthChecks()
-				.AddNpgSql(Configuration.GetConnectionString("DefaultConnection"),
-						name: "PostgreSQL",
-						failureStatus: HealthStatus.Unhealthy)
-				.AddRedis(Configuration["Redis:ConnectionString"],
-						name: "Redis",
-						failureStatus: HealthStatus.Unhealthy)
-				.AddDiskStorageHealthCheck(options =>
-						options.AddDrive(Path.GetPathRoot(AppContext.BaseDirectory),
-						minimumFreeMegabytes: 1000),
-                        name: "Disk Storage",
-						failureStatus: HealthStatus.Degraded);
-
-			services.AddHealthChecksUI(setup =>
-			{
-				setup.AddHealthCheckEndpoint("Basic Health Check", "https://localhost:5001/health");
-				setup.SetEvaluationTimeInSeconds(60);
-			}).AddInMemoryStorage();
-			*/
         }
 
         /// <summary>
