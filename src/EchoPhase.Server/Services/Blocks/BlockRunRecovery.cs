@@ -8,7 +8,9 @@ using EchoPhase.DAL.Scylla;
 using EchoPhase.DAL.Scylla.Entities;
 using EchoPhase.DAL.Scylla.Linq;
 using EchoPhase.DAL.Scylla.Models;
+using EchoPhase.Runners.Blocks.Models;
 using EchoPhase.Runners.Blocks.Runs;
+using EchoPhase.Runners.Blocks.Validation;
 using EchoPhase.Scripting;
 using Microsoft.Extensions.Options;
 
@@ -27,14 +29,17 @@ namespace EchoPhase.Server.Services.Blocks
         private readonly BlockRunRegistry _registry;
         private readonly BlocksOptions _options;
         private readonly TimeProvider _time;
+        private readonly BlockProgramValidator _validator;
 
         public BlockRunRecovery(
-            BlockRunQueue queue, BlockRunRegistry registry, IOptions<RunnerOptions> options, TimeProvider time)
+            BlockRunQueue queue, BlockRunRegistry registry, IOptions<RunnerOptions> options, TimeProvider time,
+            BlockProgramValidator validator)
         {
             _queue = queue;
             _registry = registry;
             _options = options.Value.Blocks;
             _time = time;
+            _validator = validator;
         }
 
         /// <summary>The runs queued again and the runs marked interrupted.</summary>
@@ -78,21 +83,29 @@ namespace EchoPhase.Server.Services.Blocks
             if (start is null)
                 return false;
 
-            BlockRunJob job;
+            BlockProgram program;
+            List<int> startIds;
+            object? input;
             try
             {
                 using var json = JsonDocument.Parse(start);
-                var (program, startIds, input) = BlockRunStartJson.Read(json.RootElement);
-                // The limit as for a new run: a run beyond it (the limit was lowered) is interrupted.
-                if (_registry.TryReserve(run.UserId, run.RunId, _options.MaxActivePerUser) is not { } cancelled)
-                    return false;
-                job = new BlockRunJob(run, BlockRunStartJson.ProgramOf(program), startIds, Eval.Plain(input), cancelled);
+                (var kept, startIds, var plain) = BlockRunStartJson.Read(json.RootElement);
+                program = BlockRunStartJson.ProgramOf(kept);
+                input = Eval.Plain(plain);
             }
-            catch (JsonException)
+            catch (Exception ex) when (ex is JsonException or NotSupportedException)
             {
                 return false;
             }
 
+            // Checked again as for a new run: a block's params may have changed meaning since.
+            if (_validator.Validate(program, _options.MaxBlocks).Count > 0)
+                return false;
+            // The limit as for a new run: a run beyond it (the limit was lowered) is interrupted.
+            if (_registry.TryReserve(run.UserId, run.RunId, _options.MaxActivePerUser) is not { } cancelled)
+                return false;
+
+            var job = new BlockRunJob(run, program, startIds, input, cancelled);
             if (_queue.TryEnqueue(job))
                 return true;
             _registry.Release(run.RunId);

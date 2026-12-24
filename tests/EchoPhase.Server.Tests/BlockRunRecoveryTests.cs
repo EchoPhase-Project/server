@@ -65,7 +65,8 @@ namespace EchoPhase.Server.Tests
         private async Task<(int Queued, int Interrupted)> Restart(Process process)
         {
             using var db = _scylla.Context();
-            return await new BlockRunRecovery(process.Queue, process.Registry, Options.Create(_options), _time)
+            return await new BlockRunRecovery(process.Queue, process.Registry, Options.Create(_options), _time,
+                    new BlockProgramValidator(Types))
                 .RecoverAsync(db, Ct);
         }
 
@@ -166,6 +167,31 @@ namespace EchoPhase.Server.Tests
             }
 
             Assert.Equal((0, 1), await Restart(NewProcess()));
+            Assert.Equal(BlockRunStatus.Interrupted, await StatusOf(run.RunId));
+        }
+
+        /// <summary>Replaces the start kept with a run's marker.</summary>
+        private async Task KeepStart(Guid runId, string start)
+        {
+            using var db = _scylla.Context();
+            db.ActiveBlockRuns.Add(new ActiveBlockRun { RunId = runId, UserId = _user, Start = start });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        [Theory]
+        [InlineData("""{ "program": { "blocks": [ { "id": 1, "type": "NoSuchBlock" } ] }, "startIds": [1] }""")] // no longer reads
+        [InlineData("""{ "program": { "blocks": [ { "id": 1, "type": "Print", "params": {} } ] }, "startIds": [1] }""")] // no longer valid
+        [InlineData("""{ "startIds": [1] }""")]
+        public async Task AStartThatCannotRunNow_IsInterrupted(string start)
+        {
+            var run = await Start(NewProcess(), new BlockRunStart(Program()));
+            await KeepStart(run.RunId, start);
+
+            var next = NewProcess();
+            Assert.Equal((0, 1), await Restart(next));
+
+            Assert.Null(await Next(next.Queue));
+            Assert.False(next.Registry.IsActive(run.RunId));
             Assert.Equal(BlockRunStatus.Interrupted, await StatusOf(run.RunId));
         }
 
