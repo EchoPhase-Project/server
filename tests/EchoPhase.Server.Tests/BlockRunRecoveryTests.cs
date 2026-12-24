@@ -157,21 +157,46 @@ namespace EchoPhase.Server.Tests
         }
 
         [Fact]
-        public async Task AMarkerWithoutAStart_IsInterrupted()
+        public async Task ARunWhoseStartWasTooLargeToKeep_IsInterrupted()
         {
-            // A marker written before the start was kept, or a start too large to keep.
+            _options.Blocks.MaxResultBytes = 100; // the start may take half
             var run = await Start(NewProcess(), new BlockRunStart(Program()));
-            using (var db = _scylla.Context())
-            {
-                // An insert does not write a null column: remove the marker, then write it without a start.
-                db.ActiveBlockRuns.Remove(new ActiveBlockRun { RunId = run.RunId, UserId = _user });
-                await db.SaveChangesAsync(Ct);
-                db.ActiveBlockRuns.Add(new ActiveBlockRun { RunId = run.RunId, UserId = _user });
-                await db.SaveChangesAsync(Ct);
-            }
 
             Assert.Equal((0, 1), await Restart(NewProcess()));
             Assert.Equal(BlockRunStatus.Interrupted, await StatusOf(run.RunId));
+        }
+
+        [Theory]
+        [InlineData(1, 2)] // the queue is smaller now
+        [InlineData(100, 1)] // the limit is lower now
+        public async Task ARunThatNoLongerFits_IsInterrupted_AndHoldsNoSlot(int queueCapacity, int maxActivePerUser)
+        {
+            var before = NewProcess();
+            var first = await Start(before, new BlockRunStart(Program()));
+            var second = await Start(before, new BlockRunStart(Program()));
+
+            _options.Blocks.QueueCapacity = queueCapacity;
+            _options.Blocks.MaxActivePerUser = maxActivePerUser;
+            var next = NewProcess();
+            Assert.Equal((1, 1), await Restart(next));
+
+            Assert.Equal(first.RunId, Must.Present(await Next(next.Queue)).Run.RunId);
+            Assert.Equal(BlockRunStatus.Interrupted, await StatusOf(second.RunId));
+            Assert.False(next.Registry.IsActive(second.RunId));
+            Assert.False(await MarkerOf(second.RunId));
+        }
+
+        [Fact]
+        public async Task ARunStillQueuedAtASecondRestart_IsQueuedAgainOnce()
+        {
+            var run = await Start(NewProcess(), new BlockRunStart(Program()));
+            Assert.Equal((1, 0), await Restart(NewProcess())); // that process stops before a worker takes it
+
+            var last = NewProcess();
+            Assert.Equal((1, 0), await Restart(last));
+
+            Assert.Equal(run.RunId, Must.Present(await Next(last.Queue)).Run.RunId);
+            Assert.Null(await Next(last.Queue));
         }
 
         /// <summary>Replaces the start kept with a run's marker.</summary>
