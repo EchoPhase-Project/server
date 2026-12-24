@@ -67,25 +67,35 @@ namespace EchoPhase.Server.Services.Workflows
                     ["scheduledAt"] = new DateTimeOffset(DateTime.SpecifyKind(schedule.NextRunAt, DateTimeKind.Utc)).ToString("O")
                 };
 
-                var result = await runs.StartAsync(workflow.UserId, null, new BlockRunStart(
-                    WorkflowService.Parse(workflow), [schedule.BlockId], input, new RunWorkflow(workflow.Id, workflow.PackageId),
-                    BlockRunTriggers.Schedule), ct);
-
-                if (result.Successful)
-                    started++;
-                else
-                    // E.g. the owner has too many runs: this time is skipped, not retried in a loop.
-                    _logger.LogWarning("Scheduled run of workflow {WorkflowId} block {BlockId} not started: {Error}",
-                        workflow.Id, schedule.BlockId, result.Error.Value);
-
+                // Moved and saved before the run starts: a stop or a failure after it
+                // skips this time at worst, never runs it twice.
                 if (CronSchedule.Next(schedule.Cron, schedule.TimeZone, now) is { } next)
                     schedule.NextRunAt = next.UtcDateTime;
                 else
                     workflows.RemoveSchedule(schedule);
+                await workflows.SaveAsync(CancellationToken.None);
+
+                try
+                {
+                    var result = await runs.StartAsync(workflow.UserId, null, new BlockRunStart(
+                        WorkflowService.Parse(workflow), [schedule.BlockId], input, new RunWorkflow(workflow.Id, workflow.PackageId),
+                        BlockRunTriggers.Schedule), ct);
+
+                    if (result.Successful)
+                        started++;
+                    else
+                        // E.g. the owner has too many runs: this time is skipped, not retried in a loop.
+                        _logger.LogWarning("Scheduled run of workflow {WorkflowId} block {BlockId} not started: {Error}",
+                            workflow.Id, schedule.BlockId, result.Error.Value);
+                }
+                // One broken workflow (e.g. a program that no longer reads) must not stop the others.
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogError(ex, "Scheduled run of workflow {WorkflowId} block {BlockId} could not be started.",
+                        workflow.Id, schedule.BlockId);
+                }
             }
 
-            if (due.Count > 0)
-                await workflows.SaveAsync(ct);
             return started;
         }
     }
