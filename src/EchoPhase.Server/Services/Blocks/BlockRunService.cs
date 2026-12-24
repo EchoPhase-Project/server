@@ -10,7 +10,6 @@ using EchoPhase.DAL.Scylla.Entities;
 using EchoPhase.DAL.Scylla.Linq;
 using EchoPhase.DAL.Scylla.Models;
 using EchoPhase.Runners.Blocks;
-using EchoPhase.Runners.Blocks.Handlers;
 using EchoPhase.Runners.Blocks.Models;
 using EchoPhase.Runners.Blocks.Runs;
 using EchoPhase.Runners.Blocks.Validation;
@@ -96,6 +95,7 @@ namespace EchoPhase.Server.Services.Blocks
                 return Failure<BlockRun>(BlockRunErrors.TooManyActive,
                     $"At most {_options.MaxActivePerUser} runs may be queued or running at once.");
 
+            object? input = Eval.Plain(start.Input);
             try
             {
                 // Stored before it is queued, so the worker always finds the row.
@@ -104,10 +104,19 @@ namespace EchoPhase.Server.Services.Blocks
                     _db.WorkflowRuns.Add(new WorkflowRun { WorkflowId = workflowId, RunId = run.RunId, UserId = userId }, History);
                 if (run.PackageId is { } packageId)
                     _db.PackageRuns.Add(new PackageRun { PackageId = packageId, RunId = run.RunId, UserId = userId }, History);
-                _db.ActiveBlockRuns.Add(new ActiveBlockRun { RunId = run.RunId, UserId = userId });
+                _db.ActiveBlockRuns.Add(new ActiveBlockRun
+                {
+                    RunId = run.RunId,
+                    UserId = userId,
+                    // A restart queues it again from this; not when a webhook caller
+                    // waits for the answer: that request ends with the old process.
+                    Start = start.Reply is null
+                        ? BlockRunStartJson.Of(start.Program, startIds, input, _options.MaxResultBytes / 2)?.GetRawText()
+                        : null
+                });
                 await _db.SaveChangesAsync(ct);
 
-                if (!_queue.TryEnqueue(new BlockRunJob(run, start.Program, startIds, Eval.Plain(start.Input), cancelled, start.Reply)))
+                if (!_queue.TryEnqueue(new BlockRunJob(run, start.Program, startIds, input, cancelled, start.Reply)))
                 {
                     await ForgetAsync(run);
                     _registry.Release(run.RunId);
@@ -268,7 +277,7 @@ namespace EchoPhase.Server.Services.Blocks
             if (!payload.RootElement.TryGetProperty("start", out var start) || start.ValueKind != JsonValueKind.Object)
                 return Failure<BlockRun>(BlockRunErrors.NotFound, "The run's start was too large to keep; start it again instead.");
 
-            BlockProgram program;
+            var (program, startIds, input) = BlockRunStartJson.Read(start);
             if (currentWorkflow)
             {
                 if (run.WorkflowId is not { } workflowId)
@@ -278,13 +287,6 @@ namespace EchoPhase.Server.Services.Blocks
                     return Failure<BlockRun>(BlockRunErrors.NotFound, "The run's workflow no longer exists.");
                 program = current.Program;
             }
-            else
-            {
-                program = start.GetProperty("program").Deserialize<BlockProgram>(BlockParamsBinder.Options) ?? new BlockProgram();
-            }
-
-            var startIds = start.GetProperty("startIds").Deserialize<List<int>>() ?? [];
-            var input = start.TryGetProperty("input", out var stored) ? stored.Clone() : (JsonElement?)null;
 
             return await StartAsync(userId, actorId,
                 new BlockRunStart(program, startIds, input, await WorkflowOfAsync(run, ct), BlockRunTriggers.Retry), ct);

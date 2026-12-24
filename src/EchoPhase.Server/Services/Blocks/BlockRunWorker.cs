@@ -4,16 +4,13 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using EchoPhase.Configuration.Runner;
 using EchoPhase.Configuration.Runner.Blocks;
 using EchoPhase.DAL.Scylla;
 using EchoPhase.DAL.Scylla.Entities;
-using EchoPhase.DAL.Scylla.Linq;
 using EchoPhase.DAL.Scylla.Models;
 using EchoPhase.Runners.Blocks;
 using EchoPhase.Runners.Blocks.Contexts;
-using EchoPhase.Runners.Blocks.Handlers;
 using EchoPhase.Runners.Blocks.Models;
 using EchoPhase.Runners.Blocks.Observers;
 using EchoPhase.Runners.Blocks.Runs;
@@ -29,13 +26,12 @@ namespace EchoPhase.Server.Services.Blocks
     /// </summary>
     public class BlockRunWorker : BackgroundService
     {
-        private static readonly JsonSerializerOptions PayloadJson = new(JsonSerializerDefaults.Web)
-        {
-            Converters = { new JsonStringEnumConverter() }
-        };
+        // The result in the same form as the run's start inside it.
+        private static readonly JsonSerializerOptions PayloadJson = BlockRunStartJson.Json;
 
         private readonly BlockRunQueue _queue;
         private readonly BlockRunRegistry _registry;
+        private readonly BlockRunRecovery _recovery;
         private readonly IServiceScopeFactory _scopes;
         private readonly BlocksOptions _options;
         private readonly ILogger<BlockRunWorker> _logger;
@@ -44,6 +40,7 @@ namespace EchoPhase.Server.Services.Blocks
         public BlockRunWorker(
             BlockRunQueue queue,
             BlockRunRegistry registry,
+            BlockRunRecovery recovery,
             IServiceScopeFactory scopes,
             IOptions<RunnerOptions> options,
             ILogger<BlockRunWorker> logger,
@@ -51,6 +48,7 @@ namespace EchoPhase.Server.Services.Blocks
         {
             _queue = queue;
             _registry = registry;
+            _recovery = recovery;
             _scopes = scopes;
             _options = options.Value.Blocks;
             _logger = logger;
@@ -71,7 +69,7 @@ namespace EchoPhase.Server.Services.Blocks
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
                 // Shutdown. Runs still queued stay in block_runs_active and are
-                // marked interrupted on the next start.
+                // queued again on the next start (BlockRunRecovery).
             }
         }
 
@@ -262,22 +260,7 @@ namespace EchoPhase.Server.Services.Blocks
         /// take more than half the result's room (a retry then says so).
         /// </summary>
         private object? Start(BlockRunJob job)
-        {
-            try
-            {
-                var start = JsonSerializer.SerializeToElement(new
-                {
-                    program = JsonSerializer.SerializeToElement(job.Program, BlockParamsBinder.Options),
-                    startIds = job.StartIds,
-                    input = job.Input
-                }, PayloadJson);
-                return Encoding.UTF8.GetByteCount(start.GetRawText()) <= _options.MaxResultBytes / 2 ? start : null;
-            }
-            catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException)
-            {
-                return null;
-            }
-        }
+            => BlockRunStartJson.Of(job.Program, job.StartIds, job.Input, _options.MaxResultBytes / 2);
 
         private (string Payload, int ErrorCount, bool TooLarge) BuildPayload(
             IBlockExecutionContext? context, ExecutionRecorder? recorder, object? start)
@@ -328,8 +311,8 @@ namespace EchoPhase.Server.Services.Blocks
         }
 
         /// <summary>
-        /// Runs left in block_runs_active by a previous process never finished:
-        /// record them as interrupted. Assumes a single instance, like the queue.
+        /// Runs left in block_runs_active by a previous process: queued again or
+        /// recorded as interrupted (<see cref="BlockRunRecovery"/>).
         /// </summary>
         private async Task RecoverInterruptedAsync(CancellationToken ct)
         {
@@ -337,29 +320,10 @@ namespace EchoPhase.Server.Services.Blocks
             {
                 await using var scope = _scopes.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<ScyllaContext>();
-
-                foreach (var active in await db.ActiveBlockRuns.ToListAsync(ct))
-                {
-                    if (_registry.IsActive(active.RunId))
-                        continue;
-
-                    var run = await db.BlockRuns
-                        .Where(r => r.UserId == active.UserId && r.RunId == active.RunId)
-                        .FirstOrDefaultAsync(ct);
-
-                    if (run is not null && !BlockRunStatus.IsFinished(run.Status))
-                    {
-                        run.Status = BlockRunStatus.Interrupted;
-                        run.FinishedAt = _time.GetUtcNow();
-                        db.BlockRuns.Add(run, History);
-                    }
-
-                    db.ActiveBlockRuns.Remove(active);
-                }
-
-                int recovered = await db.SaveChangesAsync(ct);
-                if (recovered > 0)
-                    _logger.LogWarning("Marked block runs interrupted by the previous shutdown ({Writes} writes).", recovered);
+                var (queued, interrupted) = await _recovery.RecoverAsync(db, ct);
+                if (queued > 0 || interrupted > 0)
+                    _logger.LogWarning("Block runs left by the previous shutdown: {Queued} queued again, {Interrupted} interrupted.",
+                        queued, interrupted);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

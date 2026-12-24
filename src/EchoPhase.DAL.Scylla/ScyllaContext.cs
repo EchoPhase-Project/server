@@ -94,6 +94,7 @@ namespace EchoPhase.DAL.Scylla
             {
                 [nameof(ActiveBlockRun.RunId)] = "run_id",
                 [nameof(ActiveBlockRun.UserId)] = "user_id",
+                [nameof(ActiveBlockRun.Start)] = "run_start",
             });
 
             builder.Entity<Notification>()

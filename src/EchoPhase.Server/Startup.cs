@@ -207,6 +207,7 @@ namespace EchoPhase.Server
             services.AddRunners();
             services.AddSingleton<BlockRunRegistry>();
             services.AddSingleton<BlockRunQueue>();
+            services.AddSingleton<BlockRunRecovery>();
             services.AddScoped<BlockRunService>();
             services.AddScoped<BlockRunEventsNotifier>();
             services.AddScoped<WorkflowService>();
