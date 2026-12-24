@@ -11,11 +11,18 @@ namespace EchoPhase.DAL.Scylla.Migrations
     {
         public string Id => "20261224_add_active_block_run_start";
 
-        public Task Up(ScyllaDatabase db, CancellationToken ct = default)
-            => db.ApplyMigrationAsync(m => m.AlterTable("block_runs_active", t => t.AddColumn("run_start", "text")), ct);
+        public async Task Up(ScyllaDatabase db, CancellationToken ct = default)
+        {
+            if (!await Validate(db, ct))
+                await db.ApplyMigrationAsync(m => m.AlterTable("block_runs_active", t => t.AddColumn("run_start", "text")), ct);
+        }
 
-        public Task Down(ScyllaDatabase db, CancellationToken ct = default)
-            => db.ApplyMigrationAsync(m => m.AlterTable("block_runs_active", t => t.DropColumn("run_start")), ct);
+        // Survives a half-applied Up: only if the column is there.
+        public async Task Down(ScyllaDatabase db, CancellationToken ct = default)
+        {
+            if (await Validate(db, ct))
+                await db.ApplyMigrationAsync(m => m.AlterTable("block_runs_active", t => t.DropColumn("run_start")), ct);
+        }
 
         public async Task<bool> Validate(ScyllaDatabase db, CancellationToken ct = default)
         {
