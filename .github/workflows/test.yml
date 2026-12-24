@@ -64,23 +64,17 @@ jobs:
       - name: Check formatting
         run: mise run lint
 
-  # The whole suite on every OS: tests need no database or Docker (EF InMemory,
-  # SQL/CQL translation only). macOS runners are ARM64, so Argon2 runs its
-  # portable (non-AVX) path there.
+  # The whole suite on Linux and Windows: tests need no database or Docker
+  # (EF InMemory, SQL/CQL translation only). macOS runs nightly in
+  # test-macos.yml: GitHub often has no free macOS runner, and a job that waits
+  # too long is cancelled, which failed this run.
   test:
     name: dotnet test (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        include:
-          # GitHub often has no free macOS runner for a long time: a macOS
-          # failure is shown, but it does not fail the run or block the
-          # jobs that need the tests.
-          - os: macos-latest
-            optional: true
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.optional == true }}
     permissions:
       contents: read
       id-token: write # Codecov upload with OIDC, no token

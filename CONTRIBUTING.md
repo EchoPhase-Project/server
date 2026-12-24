@@ -58,7 +58,8 @@ mise run openapi:check    # if you changed the API
 mise run migrations:check # if you changed the database model
 ```
 
-CI runs these checks on Linux, Windows, and macOS. CI also builds the image.
+CI runs these checks on Linux and Windows for each push. CI runs the tests
+on macOS each night if `main` changed. CI also builds the image.
 
 ## How the code is organised
 

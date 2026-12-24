@@ -1,0 +1,57 @@
+name: Tests (macOS)
+
+# Nightly, and only when main changed since the last successful run; or by
+# hand ("Run workflow"). Not on push: GitHub often has no free macOS runner,
+# and a job that waits too long is cancelled. macOS runners are ARM64, so
+# Argon2 runs its portable (non-AVX) path here.
+on:
+  schedule:
+    - cron: "0 3 * * *" # 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# As in test.yml: only the tools a job asks for.
+env:
+  MISE_AUTO_INSTALL: "false"
+
+jobs:
+  changed:
+    name: main changed
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read # the last successful run of this workflow
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Compare with the last successful run
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh run list -R "$GITHUB_REPOSITORY" -w test-macos.yml -s success -L 1 --json headSha -q '.[0].headSha')
+          if [ "$last" = "$GITHUB_SHA" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "main is unchanged since the last successful run ($last)."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    name: dotnet test (macos-latest)
+    needs: changed
+    if: needs.changed.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up tools
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          install_args: dotnet
+
+      - name: Run tests
+        run: mise run test

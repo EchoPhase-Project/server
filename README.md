@@ -214,7 +214,8 @@ request bodies).
 ## CI and releases
 
 - **GitHub Actions** (`.github/workflows/test.yml`): every push and PR, tests
-  on Linux, Windows and macOS, formatting, OpenAPI export, image build;
+  on Linux and Windows, formatting, OpenAPI export, image build; macOS tests
+  run nightly when `main` changed (`test-macos.yml`), or by hand;
   coverage from the Linux run goes to
   [Codecov](https://app.codecov.io/gh/EchoPhase-Project/server).
 - **Tags `vX.Y.Z`** (`publish.yml`): the `server` image and the API contract
